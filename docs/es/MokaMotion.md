@@ -147,4 +147,4 @@ En Windows los procesos externos no abren consola, admiten rutas Unicode, espaci
 
 ## Motor compartido
 
-Moka Motion usa `kite.MotionEngine` 3.9.0 para importar datos de seguimiento. [Auto Motion](AutoMotion.md) usa el mismo módulo para aplicar el seguimiento calculado a partir del vídeo.
+Moka Motion usa `kite.MotionEngine` para importar datos de seguimiento. [Motion de Hephaestus](AutoMotion.md) usa el mismo módulo para aplicar el seguimiento calculado a partir del vídeo.

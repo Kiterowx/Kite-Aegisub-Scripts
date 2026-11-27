@@ -28,4 +28,4 @@ Cada favorito ejecuta la acción original y su validación. Recarga Automation p
 
 **Settings** muestra los espacios de nombres y sus secciones. Selecciona una y pulsa Edit para cambiar sus valores JSON. Conserva claves y tipos: el JSON inválido o los cambios de estructura se rechazan sin perder el borrador. Save guarda la sección; Back vuelve sin guardarla. Puede ser necesario reabrir o recargar la macro propietaria para que lea los valores nuevos.
 
-La configuración, los favoritos y los catálogos de acciones se guardan en `kite.settings.json`. Puedes usar los demás scripts sin instalar Hotkeys.
+Hotkeys guarda los ajustes y los favoritos en `kite.settings.json`. Hephaestus guarda su lista de comandos en una caché aparte. Puedes usar los demás scripts sin instalar Hotkeys.

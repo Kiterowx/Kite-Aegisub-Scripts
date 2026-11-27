@@ -1,59 +1,52 @@
-# Auto Timing
+# Timing
 
-Part of [Hephaestus Fansubber](Hephaestus.md) **1.2.1**. Open **Hephaestus Fansubber → Automatons → Auto Timing** for timing, audio preparation, Scream Detector, SCXvid and waveform export.
+English | [Español](es/AutoTiming.md) | [Index](../README.md#documentation)
 
-| Entry | Purpose |
+Select the dialogue lines and choose **Hephaestus Fansubber → Automata → Timing → Open**. Review the waveform and frame boundaries, play the original audio or isolated vocals, and choose **Apply** to write the proposed intervals. **Timing modes** opens the detection and margin settings.
+
+| Command | Use |
 | --- | --- |
-| Timing | Adjust dialogue with Lazy, Busy or Legacy. |
-| Scream Detector | Mark relatively loud intervals for review. |
-| Audio → Isolator | Separate vocals while retaining the complete timeline. |
-| Audio → Signals | Generate timing data from synchronized isolated vocals. |
-| Audio → Complete | Separate vocals and generate signals, with optional video for keyframes. |
-| Keyframes | Extract an SCXvid log from a chosen video. |
-| Waveform | Export full audio, the selected span or each selected line. |
-| Settings | Choose the language and keyframe filename suffix. |
+| Audio → Separate vocals | Export vocals using the fast or quality profile. |
+| Audio → Signals | Export the timing set, silence and speech markers, the RMS envelope or spectral features from a vocal track. |
+| Audio → Complete | Separate vocals, generate signals and optionally export keyframes from a video. |
+| Scream Detector | Mark loud intervals for review. |
+| Keyframes | Export a keyframe log with SCXvid. |
+| Waveform | Export waveform data for the whole track, the selected span or each selected line. |
 
-## Prepare the audio
+Timing measures waveform positions from the start of the decoded audio track. If a container delays that track, use an audio file with the delay included as leading silence to align the waveform with video time. Keep that silence when preparing a vocal track. [Tools and models](FansubAutomatons.md#tools-and-models)
 
-Use **Hephaestus Fansubber → Install → Auto Timing**, then **Check → Auto Timing**. These operations share the suite's runtime and media tools.
+In **Signals**, **Timing set** writes the waveform, RMS envelope, silence intervals, speech intervals and flux markers. **Spectrum** writes a separate TSV with frequency-band energy and a speech score for each analysis window. In **Audio → Complete**, choose **Clear video** to skip keyframes.
 
-1. Open **Audio → Isolator** and choose the input audio or video and output folder.
-2. Select **quality** (BS-RoFormer) or **fast** (MDX-Net), with `opus` or `wav` output. The first use can download the profile's model.
-3. Run **Audio → Signals** on the isolated vocals. Preserve the original start and silent intervals so the data remains synchronized.
-4. Load the waveform JSON in Lazy or select the signal files in **Busy Files...**.
-
-**Audio → Complete** performs separation and signal generation together. **Video for keyframes (optional)** adds SCXvid processing. **Replace existing generated files** enables replacement of previous results; check the destination before running a long job.
-
-Signals produces `*_Retimes_30.txt`, `*_Retimes_40.txt` and `*_Retimes_50.txt` silence logs, `*_Retimes_vad.tsv`, `*_Retimes_flux.tsv`, `*_Retimes_spectrum.tsv`, `*.waveform.json` and `*_envelope.tsv`. Names follow the processed input. Listen to difficult boundaries: separation may retain music or remove part of a voice.
+For vocal separation, **Auto** can continue on CPU if CUDA runs out of memory. It retries the current audio segment and keeps the segments already processed. Choose **CUDA** to require the GPU for the entire export.
 
 ## Timing
 
-Auto Timing has two main methods, plus a separate Legacy path. Every control lives in this window and persists in the Auto Timing configuration.
+In **Timing modes**, choose **Lazy** to detect speech from waveform peaks in a JSON file. **Busy** uses the bundled `kite.Timing` module to combine silence intervals, voice activity detection (VAD), spectral flux, the RMS envelope and any available waveform data.
 
-- **Method:**
-- Lazy: reads spoken activity from a peaks JSON.
-- Busy: combines silence, VAD, flux, RMS envelope, and optional waveform data. It requires the bundled `kite.Timing` module.
-- **Mode for Lazy and Busy:**
-- Full + polish: detect the voice, then pad, chain, and snap to video keyframes.
-- Raw voice: move each line onto the detected voice start/end with no padding.
-- Post current: keep the current in/out and only run the final padding, chaining, and video-keyframe pass.
-- **Waveform JSON:** a peaks file (min/max samples). Type a path or pick one with Browse...; it is cached for the session, and Reload waveform cache forces a fresh read.
-- Keyframes come from the loaded video, the same way the audit markers read them. Full + polish and Post current need them; Raw voice does not.
-- Busy Files... opens only the file inputs used by Busy. If Busy is processed without a JSON or Busy files, this window opens first.
-- Legacy... opens the Legacy method selector and silence files. Legacy aligns line edges to silence clusters, does not use video keyframes, and writes [LZ ...] tags.
-- **Style filter:** All, All Default, Default+Alt, or an exact style, plus a second exact style in the extra box.
-- Problem lines are marked in Effect with [TM-...] markers (no voice, weak match, overlap, short, fast CPS), cleaned on the next run.
+| Mode for Lazy and Busy | Effect |
+| --- | --- |
+| Full + polish | Detect speech, add margins, chain adjacent lines and snap their boundaries to video keyframes. |
+| Raw voice | Set each line's start and end to the detected speech interval without adding margins. |
+| Post current | Start from the current line times, then apply margins, chaining and keyframe snapping. |
+
+Enter the path under **Waveform JSON** or choose the file with **Browse...**. Timing caches the peaks for the session. Choose **Reload waveform cache** to reread the file. **Full + polish** and **Post current** require keyframes from the video loaded in Aegisub. **Raw voice** uses the detected speech boundaries alone.
+
+**Busy Files...** opens the signal files for Busy. If you run detection with neither a waveform nor signal files, Busy prompts for input. **Legacy...** lets you choose a legacy method and its silence files. Legacy aligns line boundaries to silence clusters without video keyframes and writes `[LZ ...]` markers in the Effect field.
+
+Under **Style filter**, choose **All**, **All Default**, **Default + Alt** or an exact style name. The extra field accepts a second style name. Timing writes `[TM-...]` markers in the Effect field for missing speech, weak matches, overlaps, short lines and high reading speed. It clears previous timing markers on the next run.
 
 ## Detection and margins
 
-Lazy smooths the peak envelope, thresholds it, cleans the mask, and keeps the speech span each line is then padded around. Busy reuses the same final margins on its combined match.
+Lazy smooths the peak envelope and applies a threshold to find the speech interval. Busy applies the same final margins to the interval it finds from its combined signals.
 
-- **Search ± (ms):** how far beyond the line's own in/out to look for the voice (0 = stay inside the line).
-- **Smoothing (ms):** width of the envelope smoothing window.
-- **Auto threshold (Otsu):** choose the speech/silence cut automatically; off falls back to a percentile sensitivity.
-- **Bridge gaps / Drop islands (ms):** close micro-silences and discard micro-blips before the span is measured.
-- **Trim small edge spill:** drop a faint, well-separated blip stuck to a line edge so it does not stretch the timing.
-- **Margins · post-timing:** lead-in / lead-out, chain max out / in, KF snap end / start, voice-cut limit, duration floor, and the CPS flag — the default criteria that shape how the raw span becomes the final in/out.
+| Control | Effect |
+| --- | --- |
+| Search ± (ms) | Extends the search before and after the line. Set to 0 to search within the line. |
+| Smoothing (ms) | Sets the width of the smoothing window. |
+| Auto threshold (Otsu) | Sets the speech threshold automatically. Turn it off to use percentile-based sensitivity. |
+| Bridge gaps ≤ (ms) / Drop islands < (ms) | Fills short silences within speech and discards isolated bursts before measuring the interval. |
+| Trim small edge spill | Discards a faint burst near a line boundary when a gap separates it from the speech. |
+| Margins · post-timing | Sets lead-in and lead-out, chaining and keyframe snap limits, the voice-cut limit, minimum duration and the reading-speed threshold in characters per second. |
 
 ## Keyframes
 
@@ -63,26 +56,28 @@ Choose the input video and output folder. FFmpeg decodes the video and SCXvid cr
 
 ## Scream Detector
 
-Audio-level review tool. Runs FFmpeg astats on the loaded audio/video and writes the [SCREAM] marker to lines whose interval is statistically loud relative to the rest of the analysed set.
+Scream Detector analyses the loaded media with FFmpeg's `astats` filter. It marks loud lines with `[SCREAM]` in the Effect field for review.
 
-- **Average line dB:** mean power inside each subtitle interval. Closer to 0 is stricter.
-- **Strong sample dB:** samples above this value count as strong evidence.
-- **Strong sample ratio (%):** minimum percent of strong samples per interval.
-- **Minimum samples:** ignores lines with too little audio evidence.
-- **Robust z-score:** compares each line against the median/MAD of the analysed set.
-- **Apply to:** All dialogue or Selected lines only.
-- **Clear previous SCREAM marks:** removes earlier [SCREAM] in scope before writing new ones.
-- **Reuse existing analysis log:** skips FFmpeg if a previous log exists. Useful for recalibration.
+| Control | Effect |
+| --- | --- |
+| Average line dB | Sets the minimum average power for a line. A value closer to 0 requires louder audio. |
+| Strong sample dB | Sets the level at which a sample counts as loud. |
+| Strong sample ratio (%) | Sets the minimum percentage of the analysed interval at or above that level. |
+| Minimum samples | Skips lines with fewer samples than the specified count. |
+| Robust z-score | Applies an additional threshold based on the median and median absolute deviation of the line averages. Set to 0 to disable it. |
+| Apply to | Analyses all dialogue or only the selected lines. |
+| Clear previous SCREAM marks | Clears previous `[SCREAM]` markers in the chosen lines before writing new ones. |
+| Reuse existing analysis log | Lets you adjust thresholds without rerunning FFmpeg when the log matches the current media path. |
 
 ## Waveform
 
 | Command | Output |
 | --- | --- |
-| Full audio | The complete active audio. |
+| Full audio | One waveform file for the entire track. |
 | Selected span | Earliest selected start to latest selected end, including gaps. |
-| Each selected line | One file per selected dialogue. |
+| Each selected line | One waveform file per selected line. |
 
-The exporter uses the loaded audio or the video's audio and the shared FFmpeg configuration. JSON files are written beside the ASS, or beside the media for an unsaved project. Full export uses `Project.waveform.json`; partial exports add their time range.
+The exporter reads the loaded audio or the video's audio with the shared FFmpeg configuration. A full export for `Episode.ass` writes `Episode.waveform.json` beside the subtitle file. For an unsaved project, it uses the media filename and folder. Partial exports include the time range in milliseconds. **Each selected line** also adds a line number.
 
 Each successful export replaces a previous file with the same name. With **Each selected line**, completed files remain if a later line fails.
 
@@ -91,13 +86,3 @@ Audio is decoded as mono, 48 kHz, 16-bit PCM. The base level stores one minimum/
 `peaks` contains integer min/max pairs and `pointMs` must be positive and finite. Amplitude helps locate activity; identifying speech content requires listening.
 
 For lines at 10.0–11.5 s and 12.0–13.0 s, **Selected span** exports 10.0–13.0 s including the gap. **Each selected line** creates two independent files with their own offsets.
-
-## Settings and review
-
-Timing keeps its source, method, detection and margin settings. Scream Detector stores its own criteria. Recognized settings migrate once from Chrono. **Settings** offers English, Spanish and Portuguese and the keyframe suffix.
-
-Start with **Raw voice** on a short section and listen to its boundaries. Adjust the search range and thresholds, then use **Full + polish** for margins, chaining and keyframe snapping. `[TM-...]` and `[SCREAM]` markers identify intervals for review.
-
-## Timing validation
-
-Before applying timing, the tool checks prospective later overlaps, including cases involving more than three rows. Originally overlapping lines retain their specific handling. The waveform reader rejects incomplete pairs and invalid amplitudes; `pointMs` accepts complete scientific notation and must be positive and finite.

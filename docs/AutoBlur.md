@@ -1,51 +1,32 @@
-# Auto Blur
+# Blur
 
 English | [Español](es/AutoBlur.md) | [Index](../README.md#documentation)
 
-Part of [Hephaestus Fansubber](Hephaestus.md) **1.2.1**.
+Blur measures background sharpness over one dialogue event and writes an ASS blur curve. Open **Hephaestus Fansubber → Automata → Blur** in Aegisub. See the [Hephaestus guide](Hephaestus.md) for installation.
 
-Auto Blur estimates changing background sharpness over one dialogue event and writes an ASS blur curve. Open **Hephaestus Fansubber → Automatons → Auto Blur** or assign a hotkey.
+1. Load the video, select one dialogue line and move the playhead inside it.
+2. Click on textured background near the sign, or enter its subtitle coordinates in **Sample X (ASS)** and **Sample Y (ASS)**. Keep the sampling area clear of subtitles, cuts and unrelated moving objects.
+3. Choose **Measure**. Scrub the graph to inspect the result. **Show sign** toggles the subtitle overlay.
+4. Choose **Apply** to write the curve to the selected line. **Cancel** closes the editor without editing subtitles.
 
-## Workflow
-
-1. Load the video and select one dialogue line with positive duration.
-2. Move the video playhead inside that line. This frame establishes the tracking reference.
-3. Choose a textured background point near the sign, avoiding the subtitle itself, scene cuts and unrelated moving objects.
-4. Set the sampling and curve controls, then execute. The line remains selected. A read or sampling failure leaves it unchanged.
-
-The suggested point comes from the first static vector clip pin, an explicit position/move at the current time, clipboard coordinates, or style alignment and margins. Clips inside transforms and text inside ASS comments are not treated as static pins. The point uses script coordinates, converted to video coordinates for sampling. Review the suggestion: a style anchor is not automatically a useful background sample.
+The initial point comes from the first static vector clip, an explicit position or move, a clipboard coordinate such as `640, 360`, or the style's alignment and margins, in that order.
 
 ## Tracking
 
-Enable **Use tracking data** and paste an After Effects Position export supported by `a-mo.DataWrapper`. The data must cover exactly the selected event's frame interval. Offsets are relative to the current video frame, so the chosen sample coordinate is the tracked point at that reference frame. Empty data, unusable channels or mismatched lengths are rejected. Without tracking, the same background coordinate is sampled throughout the event.
+Use **Import track** to open an After Effects Position export or a Motion JSON file with a Position track. **Paste track** reads the clipboard. The track must cover the selected event. **Follow position track** moves the sample relative to its position at the current Aegisub frame. Clear this option to sample a fixed point.
 
 ## Controls
 
-| Control | Meaning |
+| Control | Effect |
 | --- | --- |
-| Patch radius | Radius in video pixels for five nearby sample patches; minimum 2 provides enough Laplacian samples. |
-| Max blur | Upper bound for the generated ASS blur, including after quantization. Zero produces zero blur. |
-| Curve exponent | Positive exponent controlling response to relative sharpness. |
-| Quant step | Blur level spacing; 0 disables quantization. |
-| Smooth window | Moving average window in frames; 1 disables smoothing. |
-| Min run | Suppresses short level runs in Discrete mode; 1 keeps them. |
-| Transition | Interpolation duration in milliseconds around a level change; 0 writes a one-millisecond step. |
-| Mode | Continuous keeps each quantized change; Discrete first suppresses short runs. Equal consecutive values share the same transform builder. |
+| Radius (px) | Sets the size of the five sample patches in video pixels. |
+| Maximum blur | Caps the ASS blur value. |
+| Exponent | Adjusts the response to changes in sharpness. |
+| Quantization | Rounds blur values to this interval. Set to 0 to keep the full precision. |
+| Smoothing (frames) | Averages the samples over this many frames. Set to 1 to keep individual values. |
+| Minimum run (frames) | Sets how long a blur level must last in **Discrete** mode. |
+| Transition (ms) | Sets how long each change takes. A value of 0 writes a one-millisecond step. |
+| Continuous / Discrete | **Continuous** keeps each change in blur. **Discrete** suppresses short runs. |
+| Replace existing blur | Removes blur and edge-blur tags in the first leading override block, including tags inside transforms. Later overrides can still change the result. |
 
-Larger patches require more processing and memory; sampling checks cancellation between patch rows. Invalid coordinates, invalid controls or an empty enabled tracking input return to the draft without discarding other edited values. Closing the window cancels.
-
-## Sampling and output
-
-For each frame, Auto Blur computes luminance and Laplacian variance in five patches, combines their scores with a trimmed mean, then smooths over time. The 95th percentile is the sharpness reference. Blur is `maxBlur * (1 - clamp(variance/reference, 0, 1)^curve)`, followed by quantization and optional run suppression. Flat patches with zero variance throughout are rejected because they cannot establish a useful reference.
-
-Frame coverage includes the start frame and excludes the end frame. Transform times are relative to the ASS line start, including when the event starts between frame boundaries. The curve is inserted into the first leading override block; preceding comments remain comments. If there is no such override block, a new one is created.
-
-**Strip existing** removes blur and edge-blur tags from that first override block and its transforms, removing transforms emptied by the operation while retaining mixed transforms. Later inline overrides and resets remain unchanged and can alter the generated appearance; inspect them when a result differs across the text.
-
-## Requirements and persistence
-
-Use arch1t3cht’s Aegisub with video loaded. Your settings are saved between sessions; choose the sample coordinate and tracking data for each run.
-
-## Estimate limits
-
-This is a local contrast estimate, not a calibrated optical blur measurement; changing texture or lighting can change the estimate. Inspect the sign against its background in Aegisub.
+Blur measures luminance variation in each patch and uses the 95th percentile as its sharpness reference. Changes to lighting or texture can affect the estimate. A flat patch throughout the event gives no reference. The generated transforms use times relative to the start of the ASS event. The editor remembers the sampling and curve settings after **Apply**.

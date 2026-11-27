@@ -24,7 +24,7 @@ This table includes direct declarations and dependencies inherited through Kite 
 | [Zheus Color](Zheus.md) | **aka.command** |
 | [Hephaestus Fansubber](Hephaestus.md) | **ZF main**, **LineCollection**, **Tags**, **aka.command**, **ArchMath**, **Perspective**, **Util**, **ASSFoundation**, **dkjson**, **Yutils (tstools)** |
 
-**Auto Blur → Use tracking data** optionally requests **DataWrapper** and its dependencies from Aegisub-Motion. `tstools.Yutils` provides Yutils; the distribution retains compatibility with `require("Yutils")`. DependencyControl includes `l0.dkjson`. Timing and some dependencies also use LuaJSON (`json`); keep its complete package and LPeg as described in the installation guide. Keep the libraries supplied with Aegisub (`karaskel`, `utils`, `aegisub.*`, LPeg and MoonScript).
+`tstools.Yutils` provides Yutils; the distribution retains compatibility with `require("Yutils")`. DependencyControl includes `l0.dkjson`. Timing and some dependencies also use LuaJSON (`json`); keep its complete package and LPeg as described in the installation guide. Keep the libraries supplied with Aegisub (`karaskel`, `utils`, `aegisub.*`, LPeg and MoonScript).
 
 ## Third-party catalogs
 
@@ -47,30 +47,25 @@ In **DependencyControl → Install Script**, use **Modules:** for libraries and 
 | **aka.command** | `aka.command` | [Akatsumekusa](https://github.com/Akatmks/Akatsumekusa-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/Akatmks/Akatsumekusa-Aegisub-Scripts/master/DependencyControl.json) |
 | **ASS Parser** | `myaa.ASSParser` | [Myaamori](https://github.com/TypesettingTools/Myaamori-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/Myaamori-Aegisub-Scripts/master/DependencyControl.json) |
 | **dkjson** | `l0.dkjson` | [DependencyControl](https://github.com/TypesettingTools/DependencyControl) · [feed](https://raw.githubusercontent.com/TypesettingTools/DependencyControl/publish/DependencyControl.json) |
-| **DataWrapper** | `a-mo.DataWrapper` | [Aegisub-Motion](https://github.com/TypesettingTools/Aegisub-Motion) · [feed](https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json) |
 | **polyclipping** | `zpolyclipping.polyclipping` | [zeref](https://github.com/TypesettingTools/zeref-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json) |
 | **zimg** | `zimg.main` | [zeref](https://github.com/TypesettingTools/zeref-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json) |
 | **Transform** | `a-mo.Transform` | [Aegisub-Motion](https://github.com/TypesettingTools/Aegisub-Motion) · [feed](https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json) |
 | **petzkuLib** | `petzku.util` | [petzku](https://github.com/petzku/Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/petzku/Aegisub-Scripts/refs/heads/master/DependencyControl.json) |
-| **DataHandler** | `a-mo.DataHandler` | [Aegisub-Motion](https://github.com/TypesettingTools/Aegisub-Motion) · [feed](https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json) |
-| **ShakeShapeHandler** | `a-mo.ShakeShapeHandler` | [Aegisub-Motion](https://github.com/TypesettingTools/Aegisub-Motion) · [feed](https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json) |
 | **requireffi** | `requireffi.requireffi` | [ffi-experiments](https://github.com/TypesettingTools/ffi-experiments) · [feed](https://raw.githubusercontent.com/TypesettingTools/ffi-experiments/master/DependencyControl.json) |
 
 ## Included modules
 
-The distribution includes **seven common modules**, plus Automatons and MotionEngine.
-
 | Module | Version | Responsibility |
 | --- | --- | --- |
-| `kite.Core` | 2.0.0 | Primitives and ASS text; Core.LineOps. |
-| `kite.UI` | 2.0.3 | Dialogs, actions, shortcuts and UI.Settings. |
-| `kite.PyBridge` | 2.0.1 | Processes, files and PyBridge.Media. |
+| `kite.Core` | 2.0.3 | Primitives and ASS text; Core.LineOps. |
+| `kite.UI` | 2.0.4 | Dialogs, actions, shortcuts and UI.Settings. |
+| `kite.PyBridge` | 2.0.4 | Processes, files and PyBridge.Media. |
 | `kite.AssContext` | 2.0.1 | ASS state, temporal evaluation and AssContext.Color. |
 | `kite.ShapeOptimizer` | 2.0.1 | Geometry optimization and ShapeOptimizer.AssDrawing. |
 | `kite.EventOps` | 1.4.0 | Event operations, cleanup and Final Data. |
-| `kite.Timing` | 1.5.0 | Timing, karaoke, waveform reading and localization. |
-| `kite.Automatons` | 1.2.1 | Fansub Automatons installation, diagnosis and configuration. |
-| `kite.MotionEngine` | 3.9.0 | Shared Moka Motion and Auto Motion engine. |
+| `kite.Timing` | 1.5.2 | Timing, karaoke, waveform reading and localization. |
+| `kite.Automatons` | 1.4.4 | Manages Hephaestus installation, settings and diagnostics. Connects its editors to Aegisub video frames and registers Warp commands. |
+| `kite.MotionEngine` | 3.9.2 | Shared engine for Moka Motion and Hephaestus Motion. |
 
 ## Migration
 
@@ -84,8 +79,8 @@ Update macros and modules together. In custom scripts, replace former imports wi
 | `require("kite.Color")` | `require("kite.AssContext").Color` |
 | `require("kite.AssDrawing")` | `require("kite.ShapeOptimizer").AssDrawing` |
 
-Store replaced copies in **Documents**, after checking their consumers. Keep one active copy of each macro. Auto Timing, audio and waveform controllers are integrated in Hephaestus; Timing supplies shared utilities and Automatons manages the backend.
+Before moving an old module, check which scripts still import it. Keep backup copies outside Aegisub's Automation folders and one active copy of each macro. Hephaestus provides the timing, audio and waveform commands. Scripts share the timing functions in `kite.Timing`, and `kite.Automatons` manages the Hephaestus installation.
 
-## Shared backend
+## Hephaestus
 
-[Hephaestus](Hephaestus.md) manages **Fansub Automatons** through Install, Check and Configure. The package provides Auto Drawing, Auto Mask, Auto Motion and Auto Timing audio tools in one environment; Auto Blur analyzes video inside Aegisub. See [installation, space and recovery](FansubAutomatons.md).
+See the [Windows installation guide](FansubAutomatons.md) for the Hephaestus executable and its components.

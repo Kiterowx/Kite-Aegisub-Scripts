@@ -1,4 +1,4 @@
-# Chrono Suite 1.8.0
+# Chrono Suite 1.8.1
 
 Chrono tiene botones directos para **Cleanup**, **Joinator** y **Final Data**. Los demás editores permanecen en Tools.
 
@@ -8,14 +8,14 @@ Chrono tiene botones directos para **Cleanup**, **Joinator** y **Final Data**. L
 
 [English](../ChronoSuite.md) | Español | [Índice](../../README.es.md#documentación)
 
-Chrono Suite reúne herramientas de sincronización, revisión, limpieza, importación y edición. Abre **Chrono Suite** para usar el panel, o **Chrono Suite/Config** y **Chrono Suite/Help**. Bajo **: Kite Hotkeys :/Chrono Suite/** están Audit Markers, las utilidades y las herramientas adicionales. [Auto Timing](AutoTiming.md) se abre desde Hephaestus.
+Chrono Suite reúne herramientas de sincronización, revisión, limpieza, importación y edición. Abre **Chrono Suite** para usar el panel, o **Chrono Suite/Config** y **Chrono Suite/Help**. Bajo **: Kite Hotkeys :/Chrono Suite/** están Audit Markers, las utilidades y las herramientas adicionales. [Timing](AutoTiming.md) se abre desde Hephaestus.
 
 La interfaz admite inglés, español y portugués. Los identificadores de las acciones permanecen en inglés para conservar atajos. Esta guía mantiene los nombres ingleses como referencia.
 
 ## Elegir una operación
 
 - Para revisar tiempos, selecciona diálogos, aplica un preajuste de Audit y revisa las marcas de Effect. Usa esas marcas para orientar la revisión de la escena.
-- Para ajustar al audio, abre [Auto Timing en Hephaestus](AutoTiming.md), elige Lazy o Busy y aporta sus datos. Comprueba primero Raw voice antes de añadir márgenes y ajustes a fotogramas clave.
+- Para sincronizar el diálogo con el audio, abre [Timing de Hephaestus](AutoTiming.md), elige **Lazy** o **Busy** y carga los datos de ese método. Con **Raw voice** puedes comprobar dónde empieza y termina la voz antes de añadir márgenes o ajustar las líneas a fotogramas clave.
 - Para editar texto, activa la utilidad deseada. Las secciones no vacías se ejecutan en el orden del panel; deja vacías las demás.
 - Para preparar créditos y propiedades, abre Final Data. Su limpieza opcional afecta al archivo completo.
 
@@ -241,7 +241,7 @@ Se guardan las preferencias de cada herramienta.
 
 Todos conservan los demás campos de la primera fila y abarcan el inicio mínimo y el final máximo. El orden del texto es el orden de filas.
 
-**Smart → Smart Split** sustituye a ChronoSplit. Comparte la lectura de waveform con Auto Timing, elige el nivel más fino y respeta el desplazamiento de exportaciones parciales. **Continuo** conserva los extremos y enlaza frases; **Raw** recorta cada frase a la actividad asignada. Los marcadores `[CS-*]` en Effect señalan estimaciones o dudas. Omite dibujos, karaoke y texto con animación temporal. **Smart Break** también está en Smart y equilibra ancho visual y pausas, respetando los saltos existentes.
+**Smart → Smart Split** sustituye a ChronoSplit. Comparte la lectura de waveform con Timing de Hephaestus, elige el nivel más fino y respeta el desplazamiento de exportaciones parciales. **Continuo** conserva los extremos y enlaza frases; **Raw** recorta cada frase a la actividad asignada. Los marcadores `[CS-*]` en Effect señalan estimaciones o dudas. Omite dibujos, karaoke y texto con animación temporal. **Smart Break** también está en Smart y equilibra ancho visual y pausas, respetando los saltos existentes.
 
 **Karaoke → Shift Following Lines** sustituye a ChronoK. Desde la fila activa desplaza todas las filas de diálogo posteriores, incluidos comentarios, para dejar **100 ms** antes de la primera. Conserva duraciones y distancias relativas, sigue el orden de la lista y rechaza toda la operación si genera tiempos negativos.
 

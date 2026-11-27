@@ -2,7 +2,7 @@ package.preload["Yutils"] = function() return require("tstools.Yutils") end
 
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
-    name="kite.MotionEngine", moduleName="kite.MotionEngine", version="3.9.0", author="Kiterow",
+    name="kite.MotionEngine", moduleName="kite.MotionEngine", version="3.9.2", author="Kiterow",
     description="Shared motion engine for Moka Motion and AutoMotion", url="https://github.com/Kiterowx/Kite-Aegisub-Scripts", feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
         {"tstools.Yutils", version = "1.0.0", feed = "https://raw.githubusercontent.com/TypesettingTools/Yutils/master/DependencyControl.json"},
@@ -13,9 +13,9 @@ local depctrl = DependencyControl({
         {"arch.Perspective",version="1.2.1",feed="https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"},
         {"arch.Util",version="0.1.0",feed="https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"},
         {"ZF.main",version="2.3.0",feed="https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.Core",version="2.0.0",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI",version="2.0.1",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.PyBridge",version="2.0.1",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.Core",version="2.0.2",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.UI",version="2.0.3",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.PyBridge",version="2.0.2",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
         {"kite.AssContext",version="2.0.1",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
         {"kite.ShapeOptimizer",version="2.0.1",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
     }
@@ -23,7 +23,7 @@ local depctrl = DependencyControl({
 depctrl:requireModules()
 local script_name = "Moka Motion"
 local script_description = "Motion engine for Moka Motion and AutoMotion"
-local script_version = "3.9.0"
+local script_version = "3.9.2"
 local script_namespace = "kite.MokaMotion"
 local LineCollection = require("a-mo.LineCollection")
 local Tags = require("a-mo.Tags")
@@ -1217,7 +1217,7 @@ end
 local StripQuotes
 StripQuotes = function(value)
   value = trim(value)
-  local quoted = value:match('^"(.*)"$' or value:match("^'(.*)'$"))
+  local quoted = value:match('^"(.*)"$') or value:match("^'(.*)'$")
   return quoted or value
 end
 local ShakePointsFromValues
@@ -5898,23 +5898,20 @@ PowerPinDialog = function(window, draft)
 end
 local ApplyAtomically
 ApplyAtomically = function(subs, callback)
-  local state = LineOps.snapshot(subs)
   local ok, result, details = pcall(function()
-    local callbackResult, callbackDetails = callback()
-    LineOps.checkCancelled()
-    return callbackResult, callbackDetails
+    local r, d
+    LineOps.transaction(subs, "", function()
+      r, d = callback()
+      LineOps.checkCancelled()
+      if not r then
+        error({ __empty_motion = true, result = r, details = d }, 0)
+      end
+    end)
+    return r, d
   end)
-  if ok and result then
-    return ok, result, details
-  end
-  local restored, restore_error = pcall(LineOps.restore, subs, state)
-  if not (restored) then
-    local rollback_message = "Rollback failed: " .. tostring(tostring(restore_error or 'unknown error'))
-    if ok then
-      details = tostring(tostring(details or 'No output was generated.')) .. "\n" .. tostring(rollback_message)
-    else
-      result = tostring(tostring(result or 'Operation failed.')) .. "\n" .. tostring(rollback_message)
-    end
+  if not ok and type(result) == "table" and result.__empty_motion then
+    LineOps.checkCancelled()
+    return true, result.result, result.details
   end
   LineOps.checkCancelled()
   return ok, result, details

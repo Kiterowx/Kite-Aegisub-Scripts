@@ -1,4 +1,4 @@
-# Chrono Suite 1.8.0
+# Chrono Suite 1.8.1
 
 Chrono has direct **Cleanup**, **Joinator** and **Final Data** buttons. The remaining editors stay in Tools.
 
@@ -13,7 +13,7 @@ Open **Chrono Suite** for the combined panel. **Chrono Suite/Config** and **Chro
 ## Start with the intended operation
 
 - To review existing timing: select dialogue, choose an Audit preset, inspect markers in Effect and correct flagged lines. Use the audit flags to guide a review of the scene.
-- To align dialogue to sound: open [Auto Timing in Hephaestus](AutoTiming.md), choose Lazy or Busy and a mode, supply its input data, and inspect the resulting timing against audio. Use Raw voice to characterize detection before applying padding and keyframe polish.
+- To time dialogue against the audio, open [Hephaestus Timing](AutoTiming.md), choose **Lazy** or **Busy** and load the corresponding data. Use **Raw voice** to check the detected speech boundaries before adding margins or snapping to keyframes.
 - To edit text: choose a utility and execute with the intended selection. Multiple nonempty sections execute in the panel's defined order; leave unrelated sections empty.
 - To prepare delivery properties: open Final Data. Editing credits is separate from its optional whole-file cleanup; this option deliberately exceeds the current selection.
 
@@ -285,7 +285,7 @@ The interface supports English, Spanish and Portuguese. Stable English action ID
 
 All modes keep the first row's other fields and span the earliest start and latest end. Text follows subtitle row order.
 
-**Smart → Smart Split** replaces ChronoSplit. It shares the waveform reader with Auto Timing, selects the finest level and respects partial-export offsets. **Continuo** retains outer times and joins phrase boundaries; **Raw** trims each phrase to assigned activity. `[CS-*]` Effect markers identify estimates or uncertainty. Drawings, karaoke and temporally animated text are skipped. **Smart Break** is also in Smart and balances visual width and natural pauses while retaining existing breaks.
+**Smart → Smart Split** replaces ChronoSplit. It shares the waveform reader with Hephaestus Timing, selects the finest level and respects partial-export offsets. **Continuo** retains outer times and joins phrase boundaries; **Raw** trims each phrase to assigned activity. `[CS-*]` Effect markers identify estimates or uncertainty. Drawings, karaoke and temporally animated text are skipped. **Smart Break** is also in Smart and balances visual width and natural pauses while retaining existing breaks.
 
 **Karaoke → Shift Following Lines** replaces ChronoK. It shifts every dialogue row below the active row, including comments, to place the first one **100 ms** after the active row's end. Durations and relative spacing are preserved. Scope follows list order; negative resulting times reject the entire operation.
 

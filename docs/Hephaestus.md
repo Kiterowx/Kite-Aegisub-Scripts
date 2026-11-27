@@ -1,48 +1,33 @@
 # Hephaestus Fansubber
 
-Version **1.2.1**. English | [Español](es/Hephaestus.md)
+English | [Español](es/Hephaestus.md) | [Index](../README.md#documentation)
 
-Hephaestus contains the five Autos in `kite.Hephaestus.lua`. Open **Hephaestus Fansubber → Automatons** to work; **Install**, **Check** and **Configure** manage the shared **Fansub Automatons** backend.
+Hephaestus adds seven tools to Aegisub's Automation menu. On 64-bit Windows, close Aegisub and run [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/download/v2.0.0/hephaestus.exe). Choose **Install all** to install the tools, their models and the Aegisub macro. DependencyControl can update the macro and its Lua modules from the Kite feed.
 
-| Tool | Purpose |
+Open **Hephaestus Fansubber → Automata** and choose a tool.
+
+| Tool | What it does |
 | --- | --- |
-| [Auto Drawing](AutoDrawing.md) | Convert images, sequences and SVG to ASS drawings; the current name of PNG2ASS. |
-| [Auto Mask](AutoMask.md) | Detect surfaces, reconstruct backgrounds and create fills, shapes or clips. |
-| [Auto Blur](AutoBlur.md) | Derive blur curves from video using a fixed or tracked sample. |
-| [Auto Motion](AutoMotion.md) | Track a video region, apply the motion and save it for reuse or restoration. |
-| [Auto Timing](AutoTiming.md) | Timing, vocal separation, signals, Scream Detector, SCXvid and waveform export. |
+| [Blur](AutoBlur.md) | Match an ASS line's blur to changes in video sharpness. |
+| [Drawing](AutoDrawing.md) | Convert an image or a sequence into ASS drawings. |
+| [Mask](AutoMask.md) | Segment a video frame and export a clip, drawing or repair patch. |
+| [Motion](AutoMotion.md) | Track a region, apply its movement to subtitle lines and save the track with the project. |
+| [Timing](AutoTiming.md) | Adjust dialogue timing, export waveforms, generate audio signals and extract keyframes. |
+| [Warp](#warp) | Shape a layered sign with four corner pins or a 3D mesh. |
+| [Muxing](#muxing) | Package subtitles, video, audio, chapters, fonts and other attachments in a Matroska file. |
 
-## Installation
+## Warp
 
-1. Prepare Aegisub and DependencyControl with the [installation guide](../README.md#installation).
-2. Copy `kite.Hephaestus.lua` into `automation/autoload`, or install it from the Kite feed. Open its normal entry to resolve pending modules and rescan Automation.
-3. Choose **Hephaestus Fansubber → Install → All automatons**, or select a specific tool under **Install**.
-4. Run **Check → All automatons** and review pending components. **Details** opens the technical diagnostics.
-5. Open the required tool under **Automatons** and prepare its input.
+Select the sign's text and layers, then open **Warp → Corner Pin** or **Warp → 3D surfaces**. For a moving sign, choose **Apply motion track** and select the track JSON saved by Motion. **Restore originals** recovers the subtitle events that make up the sign.
 
-**Configure** selects the installation folder and `auto`, `cpu` or `cuda` device. A new installation uses `%LOCALAPPDATA%\Kiterow\Fansub Automatons` on Windows x64. The installer prepares private Python, FFmpeg, FFprobe, required packages and models, and obtains a verified SCXvid download.
+In **Faces**, choose the whole sign, a layer or a glyph before assigning a face. Assigning a face to the whole sign or layer also moves glyphs with individual face assignments in that selection. In **Texture**, Alt-click a visible glyph to select it directly. Drag the depth slider for a visual adjustment, or click the number and enter an exact value.
 
-Integrated installation downloads the latest compatible stable [Fansub Automatons release](https://github.com/Kiterowx/Fansub-Automatons/releases), verifies the ZIP and its SHA-256, and prepares the runtime. It requires backend version **1.2.1** or later.
+## Muxing
 
-## Space and models
+**Muxing → Open** includes unsaved edits to subtitle lines. Save any changes to embedded fonts or graphics first, since Muxing reads those from the ASS file. Choose the tracks, chapter source, fonts and output file. To use only the chapters from another MKV, add it with **Add tracks**, clear its track checkboxes and select it under **Chapters**.
 
-A new environment requires **14 GiB free with CUDA** or **6 GiB with CPU**, with a **2 GiB** reserve. These are installation thresholds; project media and processing outputs need additional working space.
+Open **Muxing → Tagged release** to set the release group, title, track languages and chapters. Leave the episode blank for a film. The filename includes the resolution, codecs and CRC32.
 
-Compatible verified runtimes are reused. Package downloads run with pip caching disabled. Auto Mask models are prepared by its installer, while vocal separation downloads each profile's model on first use. Keep the models for reuse between projects.
+## Settings
 
-Replaced files and recovery records are stored in **Documents/Aegisub Maintenance/Fansub Automatons**. Keep retired macros and modules in Documents, outside Aegisub's active loading paths. See [installer and recovery details](FansubAutomatons.md).
-
-## Migration
-
-| Previous feature | Current location under Automatons |
-| --- | --- |
-| PNG2ASS | Auto Drawing |
-| AutoMask / AutoBlur / AutoMotion | Auto Mask / Auto Blur / Auto Motion |
-| Chrono Auto Timing and Scream Detector | Auto Timing → Timing / Scream Detector |
-| Chrono Extract KF | Auto Timing → Keyframes |
-| Chrono Audio | Auto Timing → Audio |
-| Wave2json | Auto Timing → Waveform |
-
-Recognized settings, shortcuts and favorites migrate to the current paths. Timing and Scream settings import once from Chrono. [Chrono](ChronoSuite.md) retains audit, editing and import tools; [Rhea](RheaSigns.md) provides After Effects Keyframes.
-
-The distribution keeps [seven common modules plus Automatons and MotionEngine](Dependencies.md#included-modules). Update macros and modules as a set. **Check** verifies components and backend capabilities; use Automation in Aegisub to confirm macro loading.
+**Configure → Settings** shows the installation folder and lets you choose the processing device and optional vocal separator. **Configure → Check → All automatons** shows the selected tools and available components. See the [installation guide](FansubAutomatons.md) for command-line options and included tools.

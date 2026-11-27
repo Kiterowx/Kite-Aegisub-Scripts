@@ -1,44 +1,37 @@
-# Auto Motion
+# Motion
 
 [English](../AutoMotion.md) | Español | [Índice](../../README.es.md#documentación)
 
-Parte de [Hephaestus Fansubber](Hephaestus.md) **1.2.1**.
-
-Auto Motion calcula el seguimiento de una región del vídeo y lo aplica a las líneas seleccionadas. Comparte con [Moka Motion](MokaMotion.md) el módulo [MotionEngine](Dependencies.md#modulos-incluidos): Moka importa datos de seguimiento y Auto Motion los calcula desde el vídeo.
+Motion sigue una región del vídeo y aplica su movimiento a las líneas seleccionadas. Comparte el módulo MotionEngine con [Moka Motion](MokaMotion.md). Moka importa datos de seguimiento y Motion los calcula a partir del vídeo. Forma parte de [Hephaestus Fansubber](Hephaestus.md).
 
 ## Generar y aplicar
 
-1. Guarda el ASS para crear la biblioteca junto al proyecto y carga el vídeo correspondiente.
-2. Selecciona las líneas del cartel. Su intervalo debe abarcar entre **2 y 5000 fotogramas**; divide los seguimientos largos por escenas.
-3. Abre **Hephaestus Fansubber → Automatons → Auto Motion → Generar y aplicar**.
-4. Define el área en la ventana de seguimiento. El backend calcula el movimiento con CPU o CUDA según **Hephaestus → Configure**.
-5. Revisa el resultado en el vídeo, en especial los bordes de la región, las oclusiones y los cambios de escena.
+1. Guarda el ASS para que Motion pueda crear la biblioteca junto al proyecto y carga el vídeo correspondiente.
+2. Selecciona las líneas del cartel. El intervalo debe abarcar entre 2 y 5000 fotogramas. Si es más largo, divídelo por escenas.
+3. Abre **Hephaestus Fansubber → Automata → Motion → Track and apply**.
+4. Arrastra los cuatro puntos de las esquinas hasta los bordes de la superficie. También puedes pulsar **Pick four corners** y marcar las esquinas en orden alrededor de la superficie. Haz clic derecho para quitar el último punto o pulsa Escape para descartar el contorno nuevo.
+5. Elige **Transform** para seguir la posición, la escala y la rotación, o **Corner pin** para seguir la perspectiva. Pulsa **Track** para ver el resultado. Revisa las esquinas en las vistas ampliadas y recorre la línea de tiempo para comprobar los fotogramas con pocos puntos de seguimiento.
+6. Para corregir un fotograma, ajusta sus esquinas, pulsa **Set reference frame** y repite el seguimiento. Con **Exclude region** puedes excluir un objeto que tape la superficie. Cuando termines, pulsa **Apply**.
 
-El resultado conserva muestras continuas por fotograma y se aplica sobre el intervalo de la selección. Los originales quedan registrados para restaurarlos. Si el cartel contiene `\fax`, `\fay`, `\frx` o `\fry`, se conserva esa perspectiva y se muestra un aviso; `\pos` y `\org` siguen el movimiento calculado.
+En **Hephaestus Fansubber → Configure → Settings** puedes elegir el dispositivo de procesamiento. **Transform** ofrece estabilización de 0,25 o 0,5 px y también permite usar el seguimiento sin filtrar.
+
+Motion guarda las líneas originales y las muestras de todo el intervalo seleccionado. Las etiquetas de perspectiva `\fax`, `\fay`, `\frx` y `\fry` conservan sus valores. La posición `\pos` y el origen `\org` siguen el movimiento calculado.
 
 ## Biblioteca del proyecto
 
-Junto al ASS se crean `AutoMotion Library.index.json` y la carpeta `AutoMotion Library`, con un JSON por seguimiento. Guarda estos archivos con tu proyecto: contienen los datos AE, la referencia y las líneas originales.
+Junto al ASS se crean `AutoMotion Library.index.json` y la carpeta `AutoMotion Library`. Consérvalos con el proyecto. El JSON de cada seguimiento contiene los datos de After Effects, la referencia y las líneas originales.
 
-**Historial del proyecto** permite seleccionar un seguimiento y **Reaplicar**:
+Para volver a aplicar un seguimiento, abre **Project history**, elige un registro y pulsa **Reapply**.
 
-| Sincronización | Uso |
+| Opción | Cómo se aplica |
 | --- | --- |
-| Fotogramas originales | Reutiliza el intervalo original y comprueba la referencia del vídeo. |
-| Alinear al inicio de la selección | Desplaza el seguimiento para reutilizarlo de forma explícita en otro intervalo. |
+| Original frames | Usa el intervalo de fotogramas original y comprueba la referencia al vídeo de origen. |
+| Align to selection start | Alinea el inicio del seguimiento con el de la selección para usarlo en otro punto. |
 
-La selección de destino debe caber dentro del seguimiento. Reaplicar usa las muestras guardadas, por lo que evita repetir el cálculo.
+Las líneas de destino deben quedar dentro del intervalo que cubren las muestras. Al reaplicar se usan los datos guardados.
 
 ## Restaurar
 
-**Quitar motion de la selección** restaura los originales de un solo seguimiento. Selecciona todos los fragmentos de cada línea que quieras recuperar.
+**Remove track from selection** recupera las líneas originales de un mismo seguimiento. Selecciona todos los fragmentos de cada línea que quieras restaurar.
 
-**Borrar y restaurar**, dentro del historial, restaura las líneas vinculadas del proyecto y elimina el JSON de ese seguimiento. La restauración reemplaza las ediciones hechas después de aplicarlo. **Deshacer recupera las líneas, pero el JSON borrado requiere una copia de la biblioteca.**
-
-## Ejemplo
-
-Un cartel ocupa los fotogramas 120–167. Selecciona sus líneas, delimita una región con detalle que permanezca visible y genera el seguimiento. Para aplicar la misma trayectoria a otra capa del cartel, selecciónala y usa el historial con **Fotogramas originales**. Si necesitas empezar de nuevo, restaura los fragmentos antes de generar otro seguimiento.
-
-## Instalación
-
-Usa **Hephaestus Fansubber → Install → Auto Motion** y **Check → Auto Motion**. La biblioteca del proyecto y la configuración compartida permiten reutilizar un seguimiento guardado sin volver a analizar el vídeo.
+**Delete and restore** restaura las líneas vinculadas al seguimiento en el proyecto y borra su JSON. Al restaurar se pierden las ediciones hechas en esas líneas después de aplicar el movimiento. Deshacer en Aegisub recupera las líneas que había antes de la restauración. Para recuperar el JSON borrado necesitas una copia del archivo.

@@ -10,10 +10,10 @@ I develop these tools for typesetting, text editing, timing and media export in 
 | --- | --- | --- |
 | [AddTexture](docs/AddTexture.md) | 2.2.1 | Texture, patterns and drawing effects. |
 | [Allure](docs/Allure.md) | 1.2.8 | Sign library, movement and animation. |
-| [Chrono Suite](docs/ChronoSuite.md) | 1.8.0 | Audit, text utilities, Import Lines, Cleanup, Joinator and Final Data. |
+| [Chrono Suite](docs/ChronoSuite.md) | 1.8.1 | Audit, text utilities, Import Lines, Cleanup, Joinator and Final Data. |
 | [Cliptomaniac](docs/Cliptomaniac.md) | 0.4.8 | Edit rectangular and vector clips. |
 | [Gradient Row](docs/GradientRow.md) | 1.9.2 | Gradients across lines and text. |
-| [Hephaestus Fansubber](docs/Hephaestus.md) | 1.2.1 | The five Autos and shared backend installation. |
+| [Hephaestus Fansubber](docs/Hephaestus.md) | 1.4.4 | Drawing, masking, tracking, perspective, timing, blur and Matroska muxing. |
 | [Hotkeys](docs/Hotkeys.md) | 2.0.4 | Shortcuts, favorites and shared preferences. |
 | [Kiri-Shot](docs/KiriShot.md) | 1.0.0 | PNG captures, sequences, masks and social video. |
 | [Moka Motion](docs/MokaMotion.md) | 3.8.2 | Apply Mocha tracking to subtitle position, scale, rotation and perspective. |
@@ -24,11 +24,7 @@ I develop these tools for typesetting, text editing, timing and media export in 
 
 ### Hephaestus Fansubber
 
-- [Auto Drawing](docs/AutoDrawing.md): Images, SVG and sequences.
-- [Auto Mask](docs/AutoMask.md): Surface detection and reconstruction.
-- [Auto Blur](docs/AutoBlur.md): Blur curves from video.
-- [Auto Motion](docs/AutoMotion.md): Tracking, project history and restoration.
-- [Auto Timing](docs/AutoTiming.md): Lazy/Busy/Legacy, vocals, signals, Scream Detector, keyframes and waveform.
+See the [seven Hephaestus tools](docs/Hephaestus.md) and [how to install them on Windows](docs/FansubAutomatons.md).
 
 ## Installation
 
@@ -36,7 +32,7 @@ Install in this order: **Aegisub and DependencyControl → environment libraries
 
 ### 1. Aegisub and DependencyControl
 
-The recommended build is [arch1t3cht's Aegisub — Migration Release 04](https://github.com/arch1t3cht/Aegisub/releases/tag/migration04-01), based on [TypesettingTools/Aegisub](https://github.com/TypesettingTools/Aegisub). Auto Blur uses video functions from arch1t3cht's build. Keep the Automation folders and libraries supplied with Aegisub.
+The recommended build is [arch1t3cht's Aegisub — Migration Release 04](https://github.com/arch1t3cht/Aegisub/releases/tag/migration04-01), based on [TypesettingTools/Aegisub](https://github.com/TypesettingTools/Aegisub). Hephaestus uses video frame access from arch1t3cht's build. Keep the Automation folders and libraries supplied with Aegisub.
 
 If DependencyControl is missing or fails after installing Aegisub Migration, it can be repaired with [version 0.9.1](https://github.com/TypesettingTools/DependencyControl/releases/tag/v0.9.1):
 
@@ -56,7 +52,7 @@ These components are checked separately from the module list above:
 | --- | --- |
 | `karaskel.lua`, `utils.lua`, `aegisub.re`, `aegisub.unicode`, `aegisub.clipboard` and the MoonScript loader | Part of Aegisub's Automation environment. Keep the files supplied with Aegisub; these are not entries to install from this module catalog. |
 | [Yutils (tstools)](https://github.com/TypesettingTools/Yutils) | Install **Yutils (tstools)** (`tstools.Yutils`) through DependencyControl for geometry macros and libraries that use Yutils. The scripts retain compatibility with `require("Yutils")`. It requires LuaJIT; libpng is only needed for its PNG reader. |
-| [LuaJSON](https://github.com/harningt/luajson) (`json`) | Required by Aegisub-Motion's **Line**, Chrono's Smart Split and Auto Timing for waveform reading. If missing, copy `json.lua` and the `json` folder from the project's [lua directory](https://github.com/harningt/luajson/tree/master/lua) into `automation/include`. It needs LPeg (`lpeg`), supplied by the Lua environment of the recommended builds. Keep the complete `json` folder: dkjson does not provide the same API. |
+| [LuaJSON](https://github.com/harningt/luajson) (`json`) | Required by Aegisub-Motion's **Line**, Chrono's Smart Split and Hephaestus Timing for waveform reading. If missing, copy `json.lua` and the `json` folder from the project's [lua directory](https://github.com/harningt/luajson/tree/master/lua) into `automation/include`. It needs LPeg (`lpeg`), supplied by the Lua environment of the recommended builds. Keep the complete `json` folder: dkjson does not provide the same API. |
 | Fonts | Must be available to Aegisub and to the renderer used for exports. |
 | VSFilterMod | Zheus four-corner gradients require a renderer that supports those extensions. Installing a Lua module does not add that support to libass. |
 
@@ -83,20 +79,17 @@ Install **aka.command**, a shared dependency of the Kite modules. Then install t
 | **aka.command** | `aka.command` | [Akatsumekusa](https://github.com/Akatmks/Akatsumekusa-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/Akatmks/Akatsumekusa-Aegisub-Scripts/master/DependencyControl.json) |
 | **ASS Parser** | `myaa.ASSParser` | [Myaamori](https://github.com/TypesettingTools/Myaamori-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/Myaamori-Aegisub-Scripts/master/DependencyControl.json) |
 | **dkjson** | `l0.dkjson` | [DependencyControl](https://github.com/TypesettingTools/DependencyControl) · [feed](https://raw.githubusercontent.com/TypesettingTools/DependencyControl/v0.9.1/DependencyControl.json) |
-| **DataWrapper** | `a-mo.DataWrapper` | [Aegisub-Motion](https://github.com/TypesettingTools/Aegisub-Motion) · [feed](https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json) |
 | **polyclipping** | `zpolyclipping.polyclipping` | [zeref](https://github.com/TypesettingTools/zeref-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json) |
 | **zimg** | `zimg.main` | [zeref](https://github.com/TypesettingTools/zeref-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json) |
 | **Transform** | `a-mo.Transform` | [Aegisub-Motion](https://github.com/TypesettingTools/Aegisub-Motion) · [feed](https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json) |
 | **petzkuLib** | `petzku.util` | [petzku](https://github.com/petzku/Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/petzku/Aegisub-Scripts/refs/heads/master/DependencyControl.json) |
-| **DataHandler** | `a-mo.DataHandler` | [Aegisub-Motion](https://github.com/TypesettingTools/Aegisub-Motion) · [feed](https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json) |
-| **ShakeShapeHandler** | `a-mo.ShakeShapeHandler` | [Aegisub-Motion](https://github.com/TypesettingTools/Aegisub-Motion) · [feed](https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json) |
 | **requireffi** | `requireffi.requireffi` | [ffi-experiments](https://github.com/TypesettingTools/ffi-experiments) · [feed](https://raw.githubusercontent.com/TypesettingTools/ffi-experiments/master/DependencyControl.json) |
 
 For example, `l0.Functional` is listed as **(Almost) Functional Suite**, and `myaa.ASSParser` as **ASS Parser**.
 
 If a catalog is missing, add its **feed** link through **Manage Feeds**, review any trust prompt and refresh the list. Already installed modules may be absent from the installation dropdown; check DependencyControl's update options instead. Dependencies of these libraries are resolved from their own feeds. Installing the Aegisub-Motion macro is not necessary just to obtain **LineCollection**, for example.
 
-The table also includes indirect dependencies: **petzkuLib** installs with **aka.command**; **polyclipping**, **zimg** and **requireffi** with **ZF main**; **Transform** with **Line**. **DataWrapper** is only needed for Auto Blur tracking and adds **DataHandler** and **ShakeShapeHandler**. **SubInspector** is an **ASSFoundation** dependency, even though not all its functions use it.
+The table also includes indirect dependencies: **petzkuLib** installs with **aka.command**; **polyclipping**, **zimg** and **requireffi** with **ZF main**; **Transform** with **Line**. **SubInspector** is an **ASSFoundation** dependency, even though not all its functions use it.
 
 ### 4. Copy the Automation folder
 
@@ -106,7 +99,7 @@ The [repository](https://github.com/Kiterowx/Kite-Aegisub-Scripts) has one insta
 automation/
 ├── autoload/           13 public scripts (.lua and .moon)
 └── include/
-    └── kite/          9 shared modules
+    └── kite/          shared modules
 ```
 
 Copy the `automation` folder onto `%APPDATA%\Aegisub\automation`, merging the contents. Its two folders can also be copied separately:
@@ -126,28 +119,21 @@ The Kite feed supports installation and updates of the macros and their modules 
 https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json
 ```
 
-### 5. External programs and shared backend
+### 5. External programs and Hephaestus
 
 | Program | Use |
 | --- | --- |
-| Private 64-bit Python and Python libraries | Fansub Automatons prepares them for Auto Drawing, Auto Mask, Auto Motion and Auto Timing audio processing. |
 | FFmpeg and FFprobe | Media processing in Hephaestus and exports from Moka Motion and Kiri-Shot. FFprobe reads tracks and metadata. ASS rendering needs libass; H.264 export needs libx264. |
-| SCXvid | **Hephaestus Fansubber → Automatons → Auto Timing → Keyframes**, together with FFmpeg. The installer downloads and verifies the executable. |
+| SCXvid | Included with Hephaestus Timing for **Automata → Timing → Keyframes**. |
 | x264 | Optional alternative in **Moka Motion → Create Video Clip**. |
 
-For the Autos, open **Hephaestus Fansubber → Install → All automatons**, or select one tool. Then run **Check → All automatons**. Auto Blur analyzes frames inside Aegisub and requires its video API.
+Download [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/download/v2.0.0/hephaestus.exe) from the [Fansub Automatons v2.0.0 release](https://github.com/Kiterowx/Fansub-Automatons/releases/tag/v2.0.0). Close Aegisub, run the installer and select the tools and Aegisub profile. The package includes the Lua macro and modules.
 
-Integrated installation downloads the latest compatible stable [Fansub Automatons release](https://github.com/Kiterowx/Fansub-Automatons/releases), verifies the ZIP and its SHA-256, and prepares the runtime. It requires backend version **1.2.1** or later. **Configure** selects the installation folder and the `auto`, `cpu` or `cuda` device.
-
-The installer uses Windows x64. A new environment requires **6 GiB free for CPU** or **14 GiB for CUDA**; these thresholds include a **2 GiB** reserve. Models and working media need additional space. Compatible components are verified and reused. See [Fansub Automatons installation and recovery](docs/FansubAutomatons.md).
-
-To install from a package, download and extract the Fansub Automatons distribution and run `Install.cmd`. Choose the same installation folder when updating to reuse the runtime.
-
-Moka Motion and Kiri-Shot let you select FFmpeg in their settings. You can also add it to `PATH`; restart Aegisub after changing that variable. Windows uses PowerShell to supervise external processes. Auto Drawing can convert images without FFmpeg.
+Moka Motion and Kiri-Shot let you select FFmpeg in their settings. You can also add it to `PATH`; restart Aegisub after changing that variable. Windows uses PowerShell to supervise external processes. Hephaestus Drawing can convert images without FFmpeg.
 
 ### Updating scripts and modules
 
-I distribute **seven common modules** —Core, UI, PyBridge, AssContext, ShapeOptimizer, EventOps and Timing— plus **Automatons** and **MotionEngine**. Update macros and all nine modules together. The [dependency reference](docs/Dependencies.md#included-modules) covers their versions, responsibilities and migration.
+Update each macro and its modules together. See the [module reference](docs/Dependencies.md#included-modules).
 
 Keep replaced versions outside active Automation paths and retain one active copy of each macro. Preserve third-party libraries and modules used by other projects. The [Hephaestus](docs/Hephaestus.md), [Kiri-Shot](docs/KiriShot.md) and [Selesub](docs/Selesub.md#assign-fields-with-fields) guides explain migration of their integrated functions.
 
@@ -167,10 +153,10 @@ In [DependencyControl.json](DependencyControl.json), each script declares `requi
 | A module is absent from **Modules:** | Check whether it is already installed, whether its feed is added and enabled, and whether a trust prompt or network error is pending. Make sure the selector is **Modules:**, not **Automation Scripts:**. |
 | HTTP, TLS or download error | Check the connection, proxy, antivirus and access to the feed named in the error. DependencyControl's logs are in the Aegisub profile's `log` folder. |
 | DLL, FFI or native-library load error | Check compatibility with the Aegisub version and architecture. Reinstall the appropriate complete package; renaming a DLL does not resolve an architecture mismatch. |
-| Missing function in `kite.UI` or another Kite module | Update all nine modules under `include/kite` too. Copying only the macro can mix incompatible versions. |
+| Missing function in `kite.UI` or another Kite module | Update the modules under `include/kite` too. Copying only the macro can mix incompatible versions. |
 | Duplicate Automation entries | Check the configured autoload paths for copies of the same macro. Keep one active copy. |
-| A backend works in a terminal but fails in Aegisub | Check the shared installation folder in **Hephaestus Fansubber → Configure**, run **Check** and retain its diagnostics. |
-| FFmpeg, FFprobe or SCXvid cannot be found | Check the configured executable or `PATH`, then restart Aegisub after changes. Lua module installation does not install these programs. |
+| `hephaestus.exe` works in a terminal but fails in Aegisub | Check the installation folder in **Hephaestus Fansubber → Configure → Settings**, run **Configure → Check → All automatons** and retain its diagnostics. |
+| FFmpeg, FFprobe or SCXvid cannot be found | For Hephaestus, rerun its installer and select the affected tool. For Moka Motion or Kiri-Shot, check the configured FFmpeg path. |
 
 ## Startup, memory and cache
 
@@ -178,7 +164,7 @@ Each `autoload` macro loads when Aegisub starts or rescans Automation. Aegisub c
 
 To reduce loading, keep only the required macros in `autoload`. Others can be stored outside every configured autoload path. Keep the modules needed by active macros: placing a library in `include` does not make it an independently running macro.
 
-With the default settings, DependencyControl caches downloaded catalogs under `%APPDATA%\Aegisub\cache\l0.DependencyControl\feeds`. This avoids repeated downloads; clearing it at every startup can cause more network activity. Initial feed discovery, an update or a slow connection can add waiting time. This cache is separate from Aegisub's audio/video cache and Auto Mask's downloaded models.
+With the default settings, DependencyControl caches downloaded catalogs under `%APPDATA%\Aegisub\cache\l0.DependencyControl\feeds`. This avoids repeated downloads; clearing it at every startup can cause more network activity. Initial feed discovery, an update or a slow connection can add waiting time. This cache is separate from Aegisub's audio/video cache and Mask's installed models.
 
 Update policy is stored in `%APPDATA%\Aegisub\config\l0.DependencyControl.json`. For `updates.mode`, `auto-update` allows automatic checks; `dependency-resolution` installs required dependencies without scheduled checks; `user-requested` limits activity to explicit Toolbox actions. The last mode requires missing dependencies to be installed manually. `off` prevents installation too. See [DependencyControl's configuration documentation](https://github.com/TypesettingTools/DependencyControl/blob/v0.9.1/README.md#configuration) for the settings and their effects.
 

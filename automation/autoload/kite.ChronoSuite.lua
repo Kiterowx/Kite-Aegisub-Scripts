@@ -2,7 +2,7 @@ local function initializeScript()
 script_name        = "Chrono Suite"
 script_description = "Suite for subtitle timing, QC, cleanup, and workflow toolkit"
 script_author      = "Kiterow"
-script_version     = "1.8.0"
+script_version     = "1.8.1"
 script_namespace   = "kite.ChronoSuite"
 
 include("karaskel.lua")
@@ -100,13 +100,7 @@ if DependencyControl then
             { "kite.Timing", version = "1.5.0",
               url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
               feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-            { "kite.PyBridge", version = "2.0.1",
-              url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-              feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-            { "kite.PyBridge", version = "2.0.1",
-              url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-              feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-            { "kite.Core", version = "2.0.0",
+            { "kite.PyBridge", version = "2.0.2",
               url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
               feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
             { "kite.Core", version = "2.0.0",
@@ -120,13 +114,10 @@ if DependencyControl then
     if not ok then error(rec, 0) end
     if rec then
         depRec = rec
-        depRec:requireModules()
-        local okMods, mKiteUI, mTiming, mPyBridge, mMedia, mCore, mLineOps, mEventOps = pcall(function() return depRec:requireModules() end)
+        local okMods, mKiteUI, mTiming, mPyBridge, mCore, mEventOps = pcall(function() return depRec:requireModules() end)
         if not okMods then error(mKiteUI, 0) end
-        if okMods then
-            KiteUI, Timing = mKiteUI, mTiming
-            Kite.PyBridge, Kite.Media, Kite.Core, Kite.LineOps, Kite.EventOps = mPyBridge, mMedia.Media, mCore, mLineOps.LineOps, mEventOps
-        end
+        KiteUI, Timing = mKiteUI, mTiming
+        Kite.PyBridge, Kite.Media, Kite.Core, Kite.LineOps, Kite.EventOps = mPyBridge, mPyBridge.Media, mCore, mCore.LineOps, mEventOps
     end
 end
 KiteUI     = KiteUI     or safeRequire("kite.UI")
@@ -248,7 +239,7 @@ _____________
 The panel is organized around the current selection. Actions are
 triggered by pressing EXECUTE. Cleanup, Joinator and Final Data
 open directly and respect Apply to / Filter. Auto Timing and Extract KF
-are available in Hephaestus Fansubber / Automatons.
+are available in Hephaestus Fansubber / Automata / Timing.
 
    1.1. Apply to: defines the subset on which the panel sections act.
    1.2. Filter: text or numeric value paired with Apply to.
@@ -708,7 +699,7 @@ __________________
 El panel se organiza en torno a la selección actual. Las acciones se
 ejecutan al pulsar EJECUTAR. Cleanup, Joinator y Final Data
 se abren directamente y respetan Aplicar a / Filtro. Auto Timing y
-Extraer KF están en Hephaestus Fansubber / Automatons.
+Extraer KF están en Hephaestus Fansubber / Automata / Timing.
 
    1.1. Aplicar a: define el subconjunto sobre el que actúan las
         secciones del panel.
@@ -1181,7 +1172,7 @@ ___________________
 O painel se organiza em torno da seleção atual. As ações são
 executadas ao pressionar EXECUTAR. Cleanup, Joinator e Final Data
 abrem diretamente e respeitam Aplicar em / Filtro. Auto Timing e Extrair KF
-estão em Hephaestus Fansubber / Automatons.
+estão em Hephaestus Fansubber / Automata / Timing.
 
    1.1. Aplicar em: define o subconjunto sobre o qual as seções do
         painel atuam.
@@ -1628,7 +1619,7 @@ Segue a ordem das linhas, preserva durações e rejeita tempos negativos.
 ]],
 }
 local function showHelp()
-    aegisub.dialog.display({{class="textbox", text="Auto Timing, Scream Detector and SCXvid: Hephaestus Fansubber / Automatons / Auto Timing.\n\n" .. (suiteHelp[currentLang] or suiteHelp.en), x=0, y=0, width=45, height=25}}, {L("help_btn_close")})
+    aegisub.dialog.display({{class="textbox", text="Auto Timing, Scream Detector and SCXvid: Hephaestus Fansubber / Automata / Timing.\n\n" .. (suiteHelp[currentLang] or suiteHelp.en), x=0, y=0, width=45, height=25}}, {L("help_btn_close")})
 end
 
 local function showConfigDialog()

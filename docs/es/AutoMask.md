@@ -1,79 +1,29 @@
-# Auto Mask
+# Mask
 
 [English](../AutoMask.md) | Español | [Índice](../../README.es.md#documentación)
 
-Parte de [Hephaestus Fansubber](Hephaestus.md) **1.2.1**.
+**Hephaestus Fansubber → Automata → Mask → Open** toma una muestra del fotograma actual y crea un clip vectorial, un clip inverso, un dibujo o un parche de reparación. Sitúa el cursor de vídeo en el fotograma que quieres usar y selecciona la línea de diálogo que recibirá el resultado.
 
-Auto Mask captura el fotograma actual y envía una región por línea seleccionada a **Fansub Automatons**. Permite cubrir letras o defectos de una superficie y obtener su contorno como dibujo o clip ASS.
-
-## Operaciones
-
-| Comando | Uso | Resultado |
-| --- | --- | --- |
-| Auto Mask | Revisar o pintar máscaras antes de aplicar. | Abre el editor. |
-| Find surface inside clip | Un clip normal rodea la superficie y deja un margen. | Detecta la superficie dentro de la guía y abre el editor. |
-| Classic AutoGrask | Un clip normal encierra papel claro con letras oscuras. | Reconstruye la superficie sin abrir el editor. |
-
-Carga un vídeo, selecciona diálogos sin comentar y coloca el cursor en el fotograma que quieras reconstruir. La captura se ajusta a PlayRes; el editor trabaja en coordenadas del script. Todas las regiones usan ese mismo fotograma. La operación no sigue una superficie en movimiento.
-
-## Guías y geometría
-
-Un único `\clip` rectangular o vectorial define la región. El editor principal también acepta `\iclip` y usa el exterior del contorno. Los comandos Inside y Classic requieren un clip normal; Classic exige exactamente uno.
-
-La posición, el movimiento, el giro, la escala y las animaciones de color del texto no desplazan un clip absoluto. Un clip animado debe convertirse antes al estado del fotograma deseado. Se rechazan clips múltiples por la ambigüedad de su precedencia y clips completamente fuera de la imagen.
-
-Los dibujos ASS necesitan `\pos` explícito y `\an7`. Se leen escala, `\pbo`, curvas cúbicas y B-splines. Antes de usarlos como guía, convierte a geometría estática las transformaciones, movimientos, giros, inclinaciones y resets que afecten al dibujo. Los tokens no admitidos y las curvas incompletas se notifican. Sin clip ni dibujo se intenta detectar el área; puedes completarla con **Box** o **Region +**.
-
-## Editor
-
-1. Selecciona una región en **Regions**. `·` indica pendiente; `✓`, reconstruida; `!`, un fallo informado.
-2. Elige **Clip usage**. **Whole clip** conserva la guía; **Find surface inside** busca una superficie distinta dentro de ella. El cambio actualiza las regiones guiadas y se puede deshacer.
-3. Elige motor: **Automatic** decide entre degradado e inpainting; **Full AutoMask** usa inpainting; **Improved AutoGrask** ajusta un degradado de color; **Classic AutoGrask** usa el ajuste para papel claro.
-4. Corrige el área con **Region + / −** o **Box**, y los defectos con **Ink + / −**. **Detect ink** sustituye la máscara de tinta según la sensibilidad. Las ediciones manuales invalidan la vista previa anterior y se conservan al deshacer y reconstruir.
-5. Añade **Point + / −** o una caja y pulsa **Refine with SAM**. El modelo admite seis posiciones de indicación; una caja ocupa dos. Si se supera el límite aparece un mensaje. Deshacer restaura puntos, cajas y máscaras.
-6. Compara **Original**, **Mask**, **Fill** y **Vector**. **Rebuild** recalcula la reconstrucción. **Sensitivity** muestra la detección al arrastrar y reconstruye al soltar. **Simplify** controla la tolerancia del contorno; un valor menor conserva más detalle.
-7. Elige **Output** y pulsa **Apply**. Cancelar o cerrar deja intactos los subtítulos.
-
-El panel lateral permite desplazamiento en pantallas pequeñas. Durante el trabajo inicial se desactivan los atajos de edición, pero se puede cancelar. Una inferencia nativa en curso puede terminar antes de que salga el proceso.
-
-| Atajo | Acción |
-| --- | --- |
-| 1–7 | Elegir herramienta. |
-| Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z | Deshacer / rehacer. |
-| Espacio | Cambiar vista previa. |
-| A / S / D / R | Buscar área / refinar con SAM / detectar tinta / reconstruir. |
-| Ctrl+Enter | Aplicar. |
-| Esc | Cancelar. |
-| Rueda / arrastre con botón central | Zoom / desplazamiento. |
+1. Marca la figura y el fondo con puntos o delimita la figura con un rectángulo. Pulsa **Segment** y revisa el contorno en la vista previa.
+2. Para una superficie plana, abre **Mask → Surface profiles**. Puedes definir la superficie con un clip completo o usar un clip para limitar la búsqueda a su interior. Los controles de tinta permiten elegir qué trazos se eliminan al reconstruir el fondo.
+3. Elige **Clip**, **Inverse clip**, **Shape** o **Repair patch**. Pulsa **Apply** para aplicar el resultado a las líneas seleccionadas.
 
 ## Salidas
 
-Los dibujos de Fill y Shape incluyen `\fscx100\fscy100` para conservar sus proporciones independientemente de las escalas del estilo de destino. Estas escalas neutras también se admiten al reutilizar el dibujo como guía.
+**Clip** y **Inverse clip** conservan el texto y las demás etiquetas de la línea. **Shape** inserta el contorno después de cada línea de origen, en la capa inmediatamente superior. **Repair patch** sustituye cada línea seleccionada por los dibujos que reconstruyen el fondo y conserva sus tiempos y su capa. Puedes deshacer la operación en Aegisub.
 
-| Salida | Cambio en el subtítulo |
-| --- | --- |
-| ASS fill | Sustituye cada línea por sus dibujos. Copia tiempos, capa y propiedades; selecciona las filas generadas. |
-| Shape | Inserta un contorno después de cada fuente, con los mismos tiempos y una capa superior. Conserva el original. |
-| `\clip` / `\iclip` | Sustituye el clip y conserva las demás etiquetas, texto y propiedades. |
+## Lazo magnético
 
-Shape y los clips solo necesitan un contorno válido: no requieren ajuste de superficie, cuantización ni LaMa. Un contorno pequeño puede ser útil aunque no alcance las muestras mínimas del motor de relleno.
+Con **Magnetic lasso**, haz clic para colocar puntos de anclaje. El trazo sigue los bordes del fotograma. Mantén Alt al colocar un punto para trazar un segmento recto. **Add** incorpora el área delimitada y **Subtract** la resta. Para corregir un borde con **Correct edge**, coloca el primer y el último punto sobre el mismo contorno y traza entre ambos el borde que debe sustituirlo.
 
-La respuesta completa se valida antes de editar. Regiones ausentes, grupos incompletos, órdenes duplicados o dibujos inválidos impiden aplicar cambios parciales. Los temporales de solicitud, fotograma y respuesta se eliminan al terminar o cancelar. Si se editan subtítulos, se crea una sola acción de Deshacer.
+Pulsa Enter para terminar el trazo, Retroceso para quitar el último punto o Escape para descartar el trazo en curso. Cada trazo terminado se puede deshacer en un solo paso. Usa la rueda para acercar o alejar la vista alrededor del puntero y arrastra con el botón central para desplazarte.
 
-## Calidad, recursos y modelos
+## Ajustes del contorno
 
-Las bandas de degradado siguen el rango ajustado con un paso objetivo de 2.5 unidades. La cuantización de inpainting usa 48 colores. No hay un límite fijo de 48 líneas por región, 512 por trabajo o 128 regiones.
+En **Advanced**, **Contour tolerance** regula el número de vértices de un clip o una forma. Con 0 px conserva el contorno exacto de los píxeles. Un valor mayor puede reducir el tamaño del dibujo ASS. Si la simplificación fusionaría regiones o cerraría un hueco, Mask conserva el contorno exacto. **Patch tolerance** se aplica a los dibujos de reparación.
 
-Los límites de entrada son: JSON de 8 MiB, texto de región de 262 144 caracteres y fotogramas de hasta 512 MiB y 67 108 864 píxeles. El análisis geométrico también tiene límites de recursos. Lua admite respuestas de hasta 100 000 000 bytes. El historial usa 64 MiB de máscaras comprimidas por región y puede liberar los estados más antiguos al alcanzar ese tamaño. Los trabajos grandes consumen más memoria y tiempo de renderizado.
+Arrastra un control deslizante para ajustar su valor. Mantén Mayús para hacer ajustes más finos o haz clic en el número, escribe el valor y pulsa Enter.
 
-La detección de áreas y los degradados funcionan sin modelos. El refinamiento SAM usa EfficientSAM. El inpainting intenta usar LaMa y recurre a OpenCV si no está disponible, indicando la causa en el diagnóstico. Los modelos se verifican con SHA-256 y solo sustituyen al archivo anterior después de una descarga completa y válida.
+Para usar **Find surface inside clip**, cada línea seleccionada debe tener una etiqueta `\clip` fuera de las transformaciones y ninguna `\iclip` en ese nivel. **Classic AutoGrask** requiere exactamente un clip de ese tipo por línea y usa el perfil de papel claro. Al instalar Mask se incluyen los modelos de segmentación y reconstrucción.
 
-La configuración se guarda entre sesiones. El backend incluye el motor de Auto Drawing para convertir las máscaras en dibujos.
-
-## Ejemplo
-
-En una línea con los tiempos de un aviso de papel, dibuja `\clip(100,80,420,240)`. Abre Auto Mask con Whole clip y Automatic. Revisa la tinta, añade las letras omitidas con Ink + y reconstruye. Usa ASS fill para cubrirlas, o Shape/`\clip` para obtener solo el contorno. Revisa toda la duración de la línea: la reconstrucción procede de un único fotograma.
-
-## Instalación
-
-Abre **Hephaestus Fansubber → Automatons → Auto Mask**. Instala desde **Hephaestus Fansubber → Install → Auto Mask** y verifica **Check → Auto Mask**. **Install → Auto Mask models** repone los modelos. [Instalación compartida](FansubAutomatons.md).
+[Herramientas de Hephaestus](Hephaestus.md)

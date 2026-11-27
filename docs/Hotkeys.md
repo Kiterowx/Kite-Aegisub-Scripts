@@ -28,4 +28,4 @@ Favorites delegate to the original action and its validation rather than copying
 
 **Settings** opens the shared store's section list. Select a namespace/section and Edit its JSON values. Keep the existing keys and value types; invalid JSON or structural changes are rejected while the draft stays available for correction. Save writes the selected section; Back returns without saving that draft. The owning script reads the updated values when its settings flow reloads them, so a script may need to be reopened/reloaded.
 
-Settings, favorites and action catalogs are saved in `kite.settings.json`. You can use the other scripts without installing Hotkeys.
+Hotkeys saves settings and favorites in `kite.settings.json`. Hephaestus keeps its command list in a separate cache. You can use the other scripts without installing Hotkeys.

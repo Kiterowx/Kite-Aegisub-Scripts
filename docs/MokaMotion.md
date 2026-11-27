@@ -153,4 +153,4 @@ Coordinate remapping uses `AssDrawing.mapCoordinates` for complete ASS paths, in
 
 ## Shared engine
 
-Moka Motion uses `kite.MotionEngine` 3.9.0 to import tracking data. [Auto Motion](AutoMotion.md) uses the same module to apply tracks calculated from video.
+Moka Motion uses `kite.MotionEngine` to import tracking data. [Hephaestus Motion](AutoMotion.md) uses the same module to apply tracks calculated from video.

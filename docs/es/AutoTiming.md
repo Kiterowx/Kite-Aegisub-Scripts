@@ -1,122 +1,92 @@
-# Auto Timing
+# Timing
 
 [English](../AutoTiming.md) | Español | [Índice](../../README.es.md#documentación)
 
-Parte de [Hephaestus Fansubber](Hephaestus.md) **1.2.1**. Reúne el ajuste de tiempos de Chrono, Scream Detector, Chrono Audio, SCXvid y Wave2json en **Hephaestus Fansubber → Automatons → Auto Timing**.
+Selecciona las líneas de diálogo y abre **Hephaestus Fansubber → Automata → Timing → Open**. Revisa la forma de onda y los límites de los fotogramas. Puedes escuchar el audio original o las voces aisladas antes de pulsar **Apply** para aplicar los tiempos propuestos. **Timing modes** abre los ajustes de detección y márgenes.
 
-| Entrada | Función |
+| Comando | Función |
 | --- | --- |
-| Timing | Ajusta las líneas con Lazy, Busy o Legacy. |
-| Scream Detector | Marca intervalos de intensidad elevada para revisión. |
-| Audio → Isolator | Separa voces conservando la línea de tiempo completa. |
-| Audio → Signals | Genera señales desde una pista vocal sincronizada. |
-| Audio → Complete | Combina separación y señales; admite vídeo para keyframes. |
-| Keyframes | Extrae un registro SCXvid del vídeo elegido. |
-| Waveform | Exporta el audio completo, un intervalo o un archivo por línea. |
-| Settings | Elige idioma y sufijo del archivo de keyframes. |
+| Audio → Separate vocals | Exporta las voces con el perfil rápido o el de calidad. |
+| Audio → Signals | Genera señales para el ajuste de tiempos, marcas de silencio y de voz, la envolvente RMS o datos espectrales a partir de una pista vocal. |
+| Audio → Complete | Separa las voces, genera las señales y permite extraer fotogramas clave de un vídeo. |
+| Scream Detector | Marca para revisión las líneas con audio de intensidad elevada. |
+| Keyframes | Exporta un registro de fotogramas clave con SCXvid. |
+| Waveform | Guarda la forma de onda de toda la pista, del intervalo seleccionado o de cada línea por separado. |
 
 ## Preparar el audio
 
-Instala desde **Hephaestus Fansubber → Install → Auto Timing** y revisa **Check → Auto Timing**. Las herramientas usan el entorno compartido y los medios del proyecto.
+Timing mide las posiciones desde el inicio de la pista de audio decodificada. Si el contenedor retrasa la pista con respecto al vídeo, usa un archivo de audio que incluya ese retraso como silencio inicial. Conserva también ese silencio en la pista vocal. Consulta los [perfiles de separación y sus modelos](FansubAutomatons.md#herramientas-y-modelos).
 
-1. Abre **Audio → Isolator**, elige el audio o vídeo de entrada y la carpeta de salida.
-2. Escoge **quality** (BS-RoFormer) o **fast** (MDX-Net), y el formato vocal `opus` o `wav`. El primer uso puede descargar el modelo del perfil.
-3. Ejecuta **Audio → Signals** sobre las voces aisladas. Mantén el inicio y los silencios del medio original para conservar la sincronía.
-4. Usa el JSON en Lazy o los archivos de señales en **Busy Files...**.
+En **Signals**, **Timing set** guarda la forma de onda, la envolvente RMS, los intervalos de silencio y de voz y las marcas de flujo espectral. **Spectrum** escribe un TSV aparte con la energía por banda de frecuencia y una puntuación de voz para cada ventana de análisis. En **Audio → Complete**, pulsa **Clear video** si quieres omitir la extracción de fotogramas clave.
 
-**Audio → Complete** realiza separación y generación en una sola operación. El campo **Video for keyframes (optional)** añade SCXvid cuando eliges un vídeo. **Replace existing generated files** autoriza reemplazar los resultados existentes. Revisa la carpeta y esa opción antes de ejecutar un procesamiento largo.
-
-| Salida de Signals | Contenido |
-| --- | --- |
-| `*_Retimes_30.txt`, `*_Retimes_40.txt`, `*_Retimes_50.txt` | Silencios con tres umbrales. |
-| `*_Retimes_vad.tsv` | Intervalos de actividad vocal. |
-| `*_Retimes_flux.tsv` | Cambios de energía espectral. |
-| `*_Retimes_spectrum.tsv` | Características espectrales para el análisis. |
-| `*.waveform.json` | Picos de amplitud. |
-| `*_envelope.tsv` | Envolvente RMS. |
-
-Los nombres parten del archivo procesado. La separación puede conservar música o retirar parte de una voz: escucha los límites problemáticos antes de aplicar los tiempos al episodio.
+Al separar voces, **Auto** puede continuar en CPU si se agota la memoria de la GPU con CUDA. Reintenta el segmento de audio en curso y conserva los segmentos procesados. Elige **CUDA** si toda la exportación debe ejecutarse en la GPU.
 
 ## Timing
 
-La ventana guarda sus propios valores de fuente, método, modo, detección, márgenes y silencios.
+En **Timing modes**, el método **Lazy** detecta actividad vocal a partir de un JSON de picos de la forma de onda. **Busy** combina silencios, detección de voz (VAD), flujo espectral, envolvente RMS y, si está disponible, la forma de onda. Usa el módulo incluido `kite.Timing`.
 
-| Método | Datos |
+| Modo de Lazy y Busy | Qué hace |
 | --- | --- |
-| Lazy | Actividad de voz a partir de un JSON de picos. |
-| Busy | Combina silencio, VAD, flujo, envolvente RMS y forma de onda opcional. Usa el módulo compartido Timing. |
-| Legacy | Usa grupos de silencios, sin fotogramas clave, y escribe marcas `[LZ ...]`. Se abre desde Legacy... |
+| Full + polish | Detecta la voz, añade márgenes, encadena líneas y ajusta sus tiempos a fotogramas clave del vídeo. |
+| Raw voice | Ajusta la entrada y la salida de cada línea a la voz detectada, sin añadir márgenes. |
+| Post current | Parte de los tiempos actuales de cada línea y aplica los márgenes, el encadenado y el ajuste a fotogramas clave. |
 
-| Modo de Lazy/Busy | Operación |
-| --- | --- |
-| Full + polish | Detecta voz, añade márgenes, encadena y ajusta a fotogramas clave. |
-| Raw voice | Ajusta a inicio/fin de voz sin márgenes ni fotogramas clave. |
-| Post current | Conserva los tiempos como punto de partida y aplica solo márgenes, encadenado y fotogramas clave. |
+En **Waveform JSON**, escribe la ruta del archivo de picos o selecciónalo con **Browse...**. Se guarda en caché durante la sesión. **Reload waveform cache** vuelve a leerlo. **Full + polish** y **Post current** requieren los fotogramas clave del vídeo cargado en Aegisub. **Raw voice** funciona con la detección de voz.
 
-**Waveform JSON** admite una ruta escrita o elegida con Browse. Se mantiene en caché durante la sesión; **Reload waveform cache** fuerza la lectura. Cambiar la ruta invalida la caché. Full + polish y Post current necesitan los fotogramas clave cargados en Aegisub. Raw voice trabaja con los límites de la voz detectada.
+**Busy Files...** permite elegir los archivos que utiliza Busy. La ventana se abre al procesar con Busy si faltan tanto el JSON como los archivos de señales. **Legacy...** abre el selector de métodos de Legacy y sus archivos de silencios. Legacy alinea los límites de las líneas con grupos de silencios, prescinde de fotogramas clave y escribe marcas `[LZ ...]`.
 
-**Busy Files...** abre los archivos de entrada de Busy y aparece si faltan sus datos. El filtro de estilos admite All, All Default, Default+Alt o un estilo exacto, con otro estilo exacto adicional. Los problemas se marcan como `[TM-...]` en Effect —voz ausente, coincidencia débil, solape, duración corta o CPS alto— y se limpian en la siguiente ejecución.
+**Style filter** admite **All**, **All Default**, **Default + Alt** o un nombre de estilo exacto. El campo adicional permite indicar un segundo estilo. En el campo Effect aparecen marcas `[TM-...]` cuando falta voz, la coincidencia es débil, hay solapamientos o la línea queda demasiado corta o con demasiados caracteres por segundo. Las marcas se limpian en la siguiente ejecución.
 
 ## Detección y márgenes
 
-Lazy suaviza la envolvente, aplica un umbral, limpia la máscara y obtiene el intervalo de voz. Busy comparte el ajuste final de márgenes.
+Lazy suaviza la envolvente de picos, aplica un umbral y elimina detecciones breves antes de fijar el intervalo de voz. Busy aplica los mismos márgenes finales al intervalo que obtiene al combinar las señales.
 
-- **Search ± (ms)**: cuánto buscar fuera de los límites actuales; cero limita la búsqueda a la línea.
-- **Smoothing (ms)**: ancho del suavizado.
-- **Auto threshold (Otsu)**: calcula el umbral voz/silencio; desactivado usa sensibilidad por percentil.
-- **Bridge gaps / Drop islands (ms)**: cierra microsilencios y retira señales muy breves.
-- **Trim small edge spill**: retira una señal débil y separada junto al borde para conservar el intervalo de la actividad principal.
-- **Margins · post-timing**: lead-in/out, máximos de encadenado, ajustes a fotogramas clave, límite de corte de voz, duración mínima y aviso CPS.
-
-Las duraciones parten de cero; suavizado e islas conservan mínimos útiles y los porcentajes permanecen entre 0 y 100. Ampliar la búsqueda puede incorporar voz ajena: ajústala a la escena.
+| Control | Qué ajusta |
+| --- | --- |
+| Search ± (ms) | Cuánto se extiende la búsqueda de voz antes y después de la línea. Con 0 se limita al intervalo de la línea. |
+| Smoothing (ms) | La duración de la ventana de suavizado de la envolvente. |
+| Auto threshold (Otsu) | Calcula el umbral entre voz y silencio. Al desactivarlo se usa una sensibilidad basada en percentiles. |
+| Bridge gaps ≤ (ms) / Drop islands < (ms) | Rellena silencios breves dentro de la voz y descarta pulsos aislados antes de medir el intervalo. |
+| Trim small edge spill | Descarta un pulso débil y separado de la voz en el borde de la línea para que no alargue su duración. |
+| Margins · post-timing | Ajusta los márgenes de entrada y salida, los límites del encadenado y del ajuste a fotogramas clave, el recorte de voz permitido, la duración mínima y el umbral de caracteres por segundo. |
 
 ## Keyframes
 
-Abre **Keyframes**, selecciona el vídeo y la carpeta de salida. FFmpeg decodifica el medio y SCXvid genera el registro. Carga ese registro en Aegisub para usarlo en los modos de ajuste a fotogramas clave. **Settings** controla su sufijo; el predeterminado es `_keyframes.log`.
+Elige el vídeo y la carpeta de salida. FFmpeg decodifica el vídeo y SCXvid genera el registro de fotogramas clave. Cárgalo en Aegisub antes de usar los modos que ajustan los tiempos a esos fotogramas. En **Settings** puedes cambiar el sufijo del archivo, que inicialmente es `_keyframes.log`.
 
-La exportación **After Effects Keyframes**, destinada a datos de movimiento, está en [Rhea Signs](RheaSigns.md#after-effects-keyframes).
+Para exportar datos de movimiento a After Effects, consulta [After Effects Keyframes en Rhea Signs](RheaSigns.md#after-effects-keyframes).
 
 ## Scream Detector
 
-Ejecuta `astats` de FFmpeg sobre el audio/vídeo y marca `[SCREAM]` en líneas con intensidad elevada según los criterios configurados y el conjunto analizado. Su criterio es la intensidad relativa; la identificación de voces y emociones requiere escuchar el audio.
+Scream Detector usa el filtro `astats` de FFmpeg sobre el audio o vídeo cargado y escribe la marca `[SCREAM]` en las líneas cuya intensidad destaca frente al resto del conjunto analizado.
 
-| Control | Función |
+| Control | Qué ajusta |
 | --- | --- |
-| Average line dB | Potencia media del intervalo; un valor más cercano a cero exige mayor intensidad. |
-| Strong sample dB | Umbral para contar muestras fuertes. |
-| Strong sample ratio (%) | Proporción mínima de muestras fuertes. |
-| Minimum samples | Cantidad mínima de muestras. |
-| Robust z-score | Comparación con mediana y MAD del conjunto. |
-| Apply to | Todo el diálogo o solo la selección. |
-| Clear previous SCREAM marks | Retira marcas anteriores dentro del alcance. |
-| Reuse existing analysis log | Reutiliza el registro sin ejecutar FFmpeg, útil al recalibrar. |
+| Average line dB | Umbral de potencia media durante la línea. Un valor más cercano a 0 es más exigente. |
+| Strong sample dB | Nivel a partir del cual una muestra cuenta como intensa. |
+| Strong sample ratio (%) | Porcentaje mínimo del tiempo analizado durante el cual el nivel alcanza o supera el umbral de **Strong sample dB**. |
+| Minimum samples | Número mínimo de muestras que debe tener una línea para evaluarla. |
+| Robust z-score | Aplica un umbral adicional basado en la mediana y la desviación absoluta mediana de los niveles medios de las líneas. Con 0 se desactiva. |
+| Apply to | Permite analizar todos los diálogos o solo las líneas seleccionadas. |
+| Clear previous SCREAM marks | Elimina las marcas anteriores dentro del conjunto elegido antes de escribir las nuevas. |
+| Reuse existing analysis log | Permite ajustar los umbrales sin volver a ejecutar FFmpeg si el registro corresponde a la ruta del archivo actual. |
 
 ## Waveform
 
-| Comando | Exportación |
+| Comando | Intervalo exportado |
 | --- | --- |
-| Full audio | Todo el audio activo. |
-| Selected span | Del inicio más temprano al final más tardío de la selección, incluidos los huecos. |
-| Each selected line | Un archivo por diálogo seleccionado. |
+| Full audio | Un archivo con la forma de onda de toda la pista. |
+| Selected span | Desde el inicio más temprano hasta el final más tardío de las líneas seleccionadas, incluidos los huecos. |
+| Each selected line | Un archivo por cada línea seleccionada. |
 
-La herramienta usa el audio cargado o el del vídeo y obtiene FFmpeg desde la configuración compartida. Guarda los JSON junto al ASS o, si el proyecto todavía carece de ruta, junto al medio. El audio completo usa `Project.waveform.json`; las exportaciones parciales añaden sus tiempos.
+El exportador lee el audio cargado o el del vídeo con la configuración compartida de FFmpeg. Si el subtítulo se llama `Episodio.ass`, la exportación completa guarda `Episodio.waveform.json` en la misma carpeta. Si aún no has guardado el ASS, se usan el nombre y la carpeta del archivo multimedia. En las exportaciones parciales, el nombre incluye el intervalo en milisegundos. **Each selected line** también añade un número de línea.
 
-Al terminar correctamente, cada exportación reemplaza el archivo del mismo nombre. En **Each selected line**, los archivos ya completados permanecen si una línea posterior falla.
+Cada exportación terminada sustituye al archivo anterior del mismo nombre. Con **Each selected line**, si una línea falla, se conservan los archivos que ya se terminaron de escribir.
 
-FFmpeg convierte a PCM mono de 48 kHz y 16 bits. El nivel base resume 48 muestras por punto: un par mínimo/máximo por milisegundo. Los niveles siguientes agrupan pares vecinos. `sourceStartMs` sitúa las exportaciones parciales en el tiempo original; Timing y Smart Split de Chrono respetan ese desplazamiento.
+El audio se decodifica en PCM mono de 16 bits a 48 kHz. El nivel base guarda un par de amplitudes mínima y máxima por milisegundo. Los demás niveles agrupan pares vecinos. `sourceStartMs` sitúa una exportación parcial en la línea de tiempo original. Timing y Smart Split de Chrono respetan ese desplazamiento.
 
-`peaks` contiene pares enteros mínimo/máximo; `pointMs` debe ser positivo y finito. La amplitud ayuda a localizar actividad. La interpretación lingüística requiere revisar el audio.
+`peaks` contiene pares de mínimos y máximos enteros. `pointMs` debe ser positivo y finito. La amplitud ayuda a localizar actividad. Escucha el audio para identificar lo que se dice.
 
 ### Ejemplo de una exportación parcial
 
-Selecciona dos líneas de 10.0 a 11.5 s y de 12.0 a 13.0 s. **Selected span** exporta de 10.0 a 13.0 s, incluido el hueco. El lector usa el desplazamiento de 10.0 s para colocar los picos en el episodio. **Each selected line** genera dos archivos independientes con sus propios intervalos.
-
-## Ajustes y revisión
-
-Timing conserva método, archivos, sensibilidad y márgenes. Scream Detector guarda sus criterios. Al migrar, los valores reconocidos de Chrono se importan una vez. **Settings** ofrece inglés, español y portugués y permite ajustar el sufijo de keyframes.
-
-Para empezar, prueba **Raw voice** en un tramo corto y escucha los bordes. Ajusta la búsqueda y los umbrales; después usa **Full + polish** para añadir márgenes, encadenado y keyframes. Las marcas `[TM-...]` y `[SCREAM]` señalan intervalos que requieren revisión.
-
-## Validación de los tiempos
-
-Antes de aplicar los tiempos, se comprueban los posibles solapes posteriores, aunque afecten a más de tres filas. Las líneas que ya estaban superpuestas conservan su tratamiento específico. El lector de waveform rechaza pares incompletos o amplitudes inválidas; `pointMs` admite notación científica completa y debe ser positivo y finito.
+Si seleccionas dos líneas que abarcan de 10,0 a 11,5 s y de 12,0 a 13,0 s, **Selected span** exporta de 10,0 a 13,0 s con el hueco intermedio. **Each selected line** crea dos archivos, cada uno con su propio desplazamiento.
