@@ -18,7 +18,7 @@ Hephaestus reúne siete herramientas en **Automation → Hephaestus Fansubber �
 
 ## Instalación
 
-En Windows de 64 bits, cierra Aegisub y ejecuta [`hephaestus.exe` de la versión 2.0.0](https://github.com/Kiterowx/Fansub-Automatons/releases/download/v2.0.0/hephaestus.exe). Elige **Install all** para instalar las siete herramientas, sus modelos y la macro. DependencyControl puede actualizar la macro y sus módulos Lua desde el catálogo de Kite. Consulta la [guía de instalación](FansubAutomatons.md) para elegir herramientas o actualizar una instalación anterior.
+En Windows de 64 bits, cierra Aegisub y ejecuta [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/latest/download/hephaestus.exe). Elige **Install all** para instalar las siete herramientas, sus modelos y la macro. DependencyControl puede actualizar la macro y sus módulos Lua desde el catálogo de Kite. Consulta la [guía de instalación](FansubAutomatons.md) para elegir herramientas o actualizar una instalación anterior.
 
 ## Warp
 
@@ -30,7 +30,7 @@ En **Faces**, elige el cartel completo, una capa o un glifo antes de asignarle u
 
 **Muxing → Open** incluye los cambios que aún no has guardado en las líneas de subtítulos. Si modificaste fuentes o gráficos incrustados, guarda primero el ASS, porque Muxing los lee del archivo. Elige las pistas, el origen de los capítulos, las fuentes y el archivo de salida. Para usar solo los capítulos de otro MKV, añádelo con **Add tracks**, desmarca sus pistas y selecciónalo en **Chapters**.
 
-En **Muxing → Tagged release** puedes indicar el grupo, el título, los idiomas de las pistas y los capítulos. Para una película, deja vacío el episodio. El nombre del archivo incluye la resolución, los códecs y la suma CRC32.
+En **Muxing → Tagged release**, indica el título, los idiomas de las pistas y los capítulos. Escribe el nombre del grupo o elige uno guardado. El último grupo queda guardado cuando termina el mux. Para una película, deja vacío el episodio. El nombre del archivo incluye la resolución, los códecs y la suma CRC32.
 
 ## Diagnóstico
 

@@ -2,7 +2,7 @@
 
 English | [Español](es/FansubAutomatons.md) | [Hephaestus](Hephaestus.md)
 
-Download [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/download/v2.0.0/hephaestus.exe) from the [Fansub Automatons v2.0.0 release](https://github.com/Kiterowx/Fansub-Automatons/releases/tag/v2.0.0). The installer downloads the selected tools and models into the Hephaestus installation folder on Windows x64.
+Download [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/latest/download/hephaestus.exe) from the [Fansub Automatons release](https://github.com/Kiterowx/Fansub-Automatons/releases/latest). The installer downloads the selected tools and models into the Hephaestus installation folder on Windows x64.
 
 1. Close Aegisub and open `hephaestus.exe`.
 2. Choose **Install all** or select individual tools and choose **Install selected**. On a new PC the installer can download Aegisub. For a portable installation, choose the existing Aegisub profile.

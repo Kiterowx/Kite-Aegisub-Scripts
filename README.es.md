@@ -13,7 +13,7 @@ Desarrollo estas herramientas para trabajar con carteles, texto, timing y export
 | [Chrono Suite](docs/es/ChronoSuite.md) | 1.8.1 | Revisión, utilidades de texto, Import Lines, Cleanup, Joinator y Final Data. |
 | [Cliptomaniac](docs/es/Cliptomaniac.md) | 0.4.8 | Editar clips rectangulares y vectoriales. |
 | [Gradient Row](docs/es/GradientRow.md) | 1.9.2 | Degradados entre líneas y texto. |
-| [Hephaestus Fansubber](docs/es/Hephaestus.md) | 1.4.4 | Dibujo, máscaras, seguimiento, perspectiva, ajuste de tiempos, desenfoque y muxing en Matroska. |
+| [Hephaestus Fansubber](docs/es/Hephaestus.md) | 1.4.5 | Dibujo, máscaras, seguimiento, perspectiva, ajuste de tiempos, desenfoque y muxing en Matroska. |
 | [Hotkeys](docs/es/Hotkeys.md) | 2.0.4 | Atajos, favoritos y preferencias compartidas. |
 | [Kiri-Shot](docs/es/KiriShot.md) | 1.0.0 | Capturas PNG, secuencias, máscaras y vídeo social. |
 | [Moka Motion](docs/es/MokaMotion.md) | 3.8.2 | Aplicar el seguimiento de Mocha a la posición, escala, rotación y perspectiva de los subtítulos. |
@@ -127,7 +127,7 @@ https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyC
 | SCXvid | Se instala con Timing de Hephaestus y exporta fotogramas clave desde **Automata → Timing → Keyframes**. |
 | x264 | Alternativa opcional en **Moka Motion → Create Video Clip**. |
 
-Descarga [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/download/v2.0.0/hephaestus.exe) de la [versión v2.0.0 de Fansub Automatons](https://github.com/Kiterowx/Fansub-Automatons/releases/tag/v2.0.0). Cierra Aegisub, ejecuta el instalador y elige las herramientas y el perfil de Aegisub. El paquete incluye la macro Lua y sus módulos.
+Descarga [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/latest/download/hephaestus.exe) de la [última versión de Fansub Automatons](https://github.com/Kiterowx/Fansub-Automatons/releases/latest). Cierra Aegisub, ejecuta el instalador y elige las herramientas y el perfil de Aegisub. El paquete incluye la macro Lua y sus módulos.
 
 Moka Motion y Kiri-Shot permiten elegir FFmpeg en sus ajustes. También puedes añadirlo a `PATH`; reinicia Aegisub después de cambiar esa variable. En Windows se necesita PowerShell para supervisar los procesos externos. Drawing de Hephaestus puede convertir imágenes sin FFmpeg.
 

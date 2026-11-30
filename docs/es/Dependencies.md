@@ -66,7 +66,7 @@ En **DependencyControl → Install Script**, usa **Modules:** para las bibliotec
 | `kite.ShapeOptimizer` | 2.0.1 | Optimización geométrica y `ShapeOptimizer.AssDrawing`. |
 | `kite.EventOps` | 1.4.0 | Operaciones sobre eventos, limpieza y Final Data. |
 | `kite.Timing` | 1.5.2 | Timing, karaoke, lectura de waveform y localización compartida. |
-| `kite.Automatons` | 1.4.4 | Gestiona la instalación, los ajustes y el diagnóstico de Hephaestus. Proporciona fotogramas de Aegisub a los editores y registra los comandos de Warp. |
+| `kite.Automatons` | 1.4.5 | Gestiona la instalación, los ajustes y el diagnóstico de Hephaestus. Proporciona fotogramas de Aegisub a los editores y registra los comandos de Warp. |
 | `kite.MotionEngine` | 3.9.2 | Motor común de Moka Motion y Motion de Hephaestus. |
 
 ## Migración

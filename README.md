@@ -13,7 +13,7 @@ I develop these tools for typesetting, text editing, timing and media export in 
 | [Chrono Suite](docs/ChronoSuite.md) | 1.8.1 | Audit, text utilities, Import Lines, Cleanup, Joinator and Final Data. |
 | [Cliptomaniac](docs/Cliptomaniac.md) | 0.4.8 | Edit rectangular and vector clips. |
 | [Gradient Row](docs/GradientRow.md) | 1.9.2 | Gradients across lines and text. |
-| [Hephaestus Fansubber](docs/Hephaestus.md) | 1.4.4 | Drawing, masking, tracking, perspective, timing, blur and Matroska muxing. |
+| [Hephaestus Fansubber](docs/Hephaestus.md) | 1.4.5 | Drawing, masking, tracking, perspective, timing, blur and Matroska muxing. |
 | [Hotkeys](docs/Hotkeys.md) | 2.0.4 | Shortcuts, favorites and shared preferences. |
 | [Kiri-Shot](docs/KiriShot.md) | 1.0.0 | PNG captures, sequences, masks and social video. |
 | [Moka Motion](docs/MokaMotion.md) | 3.8.2 | Apply Mocha tracking to subtitle position, scale, rotation and perspective. |
@@ -127,7 +127,7 @@ https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyC
 | SCXvid | Included with Hephaestus Timing for **Automata → Timing → Keyframes**. |
 | x264 | Optional alternative in **Moka Motion → Create Video Clip**. |
 
-Download [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/download/v2.0.0/hephaestus.exe) from the [Fansub Automatons v2.0.0 release](https://github.com/Kiterowx/Fansub-Automatons/releases/tag/v2.0.0). Close Aegisub, run the installer and select the tools and Aegisub profile. The package includes the Lua macro and modules.
+Download [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/latest/download/hephaestus.exe) from the [Fansub Automatons release](https://github.com/Kiterowx/Fansub-Automatons/releases/latest). Close Aegisub, run the installer and select the tools and Aegisub profile. The package includes the Lua macro and modules.
 
 Moka Motion and Kiri-Shot let you select FFmpeg in their settings. You can also add it to `PATH`; restart Aegisub after changing that variable. Windows uses PowerShell to supervise external processes. Hephaestus Drawing can convert images without FFmpeg.
 

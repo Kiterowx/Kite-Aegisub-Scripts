@@ -2,7 +2,7 @@
 
 English | [Español](es/Hephaestus.md) | [Index](../README.md#documentation)
 
-Hephaestus adds seven tools to Aegisub's Automation menu. On 64-bit Windows, close Aegisub and run [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/download/v2.0.0/hephaestus.exe). Choose **Install all** to install the tools, their models and the Aegisub macro. DependencyControl can update the macro and its Lua modules from the Kite feed.
+Hephaestus adds seven tools to Aegisub's Automation menu. On 64-bit Windows, close Aegisub and run [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/latest/download/hephaestus.exe). Choose **Install all** to install the tools, their models and the Aegisub macro. DependencyControl can update the macro and its Lua modules from the Kite feed.
 
 Open **Hephaestus Fansubber → Automata** and choose a tool.
 
@@ -26,7 +26,7 @@ In **Faces**, choose the whole sign, a layer or a glyph before assigning a face.
 
 **Muxing → Open** includes unsaved edits to subtitle lines. Save any changes to embedded fonts or graphics first, since Muxing reads those from the ASS file. Choose the tracks, chapter source, fonts and output file. To use only the chapters from another MKV, add it with **Add tracks**, clear its track checkboxes and select it under **Chapters**.
 
-Open **Muxing → Tagged release** to set the release group, title, track languages and chapters. Leave the episode blank for a film. The filename includes the resolution, codecs and CRC32.
+In **Muxing → Tagged release**, enter the title, track languages and chapters. Type a release group or choose a saved one. A successful mux saves the group for next time. Leave the episode blank for a film. The filename includes the resolution, codecs and CRC32.
 
 ## Settings
 

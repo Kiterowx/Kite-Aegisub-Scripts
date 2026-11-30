@@ -804,8 +804,8 @@
       "channels": {
         "main": {
           "default": true,
-          "version": "1.4.4",
-          "released": "2026-11-26",
+          "version": "1.4.5",
+          "released": "2026-11-30",
           "requiredModules": [
             {
               "moduleName": "tstools.Yutils",
@@ -832,7 +832,7 @@
             {
               "moduleName": "kite.Automatons",
               "feed": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
-              "version": "1.4.4"
+              "version": "1.4.5"
             },
             {
               "moduleName": "kite.Core",
@@ -871,7 +871,7 @@
               "name": ".lua",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/autoload/kite.Hephaestus.lua",
               "localFilePath": "automation/autoload/kite.Hephaestus.lua",
-              "sha1": "F297A7F537E40A325605E4C3F52F51DC90C49CB1"
+              "sha1": "A107C415D457D06C955A513FBD7062AB2961CBB8"
             }
           ]
         }
@@ -1215,8 +1215,8 @@
       "channels": {
         "main": {
           "default": true,
-          "version": "1.4.4",
-          "released": "2026-11-26",
+          "version": "1.4.5",
+          "released": "2026-11-30",
           "requiredModules": [
             {
               "moduleName": "kite.PyBridge",
@@ -1234,13 +1234,13 @@
               "name": ".lua",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/include/kite/Automatons.lua",
               "localFilePath": "automation/include/kite/Automatons.lua",
-              "sha1": "9826BB24DE73C4B96F8438D90D06F31107147B11"
+              "sha1": "3EBEA22845F9660F6E8F885D7BC7415AA23954CD"
             },
             {
               "name": ".muxing.py",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/include/kite/Automatons.muxing.py",
               "localFilePath": "automation/include/kite/Automatons.muxing.py",
-              "sha1": "A1079F7C72BBF539447290DD88422F08A3490A81"
+              "sha1": "9292EFDF440F5B6D8F144A3562982CA4220D73BA"
             }
           ]
         }
