@@ -12,8 +12,12 @@ Motion tracks a region of the video and applies the motion to selected lines. It
 2. Select the sign lines. The range must cover **2–5000 frames**; split longer tracking jobs by scene.
 3. Open **Hephaestus Fansubber → Automata → Motion → Track and apply**.
 4. Drag the four corner handles around the surface, or select **Pick four corners** and click around it in order. Right-click to remove the last point or press Escape to discard the new outline.
-5. Choose **Transform** for position, scale and rotation, or **Corner pin** for perspective. **Track** previews the result. Check the corners in the magnified views and scrub the timeline to inspect frames with few tracked points.
-6. To correct a frame, adjust its corners, choose **Set reference frame** and track again. **Exclude region** keeps an obstructing area out of the tracker. Choose **Apply** to write the result to the selected lines.
+5. Choose **Transform** for position, scale and rotation, or **Corner pin** for perspective. Select **Track**. The progress bar counts frames. **Stop** interrupts tracking and keeps the editor open.
+6. Drag the playhead or select **Next weak span** to inspect the result. The green line shows the number of tracked points. Amber bands mark frames with fewer than ten points or an error above 1.2 px. Red bands mark frames without a measurement. Motion can interpolate gaps of up to five frames between two measurements.
+7. Drag a corner to correct the outline. To shift all four corners together, select **Move region** and drag inside the outline. **Drag sensitivity** applies to both adjustments. At 25%, the region moves a quarter of the normal distance.
+8. Dragging a corner or the region sets a reference at the current frame. **Set reference frame** also accepts the outline as shown. Select **Track** again to recalculate the affected frames. Changing the tracking mode or exclusion requires a full pass. Select **Apply** to write the result to the selected lines.
+
+**Exclude region** keeps an obstruction out of the tracker. Select the tool and drag a rectangle around the obstruction.
 
 **Hephaestus Fansubber → Configure → Settings** selects the processing device. Transform offers stabilization at 0.25 or 0.5 px, or you can use the unfiltered track.
 

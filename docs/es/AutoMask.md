@@ -26,4 +26,8 @@ Arrastra un control deslizante para ajustar su valor. Mantén Mayús para hacer 
 
 Para usar **Find surface inside clip**, cada línea seleccionada debe tener una etiqueta `\clip` fuera de las transformaciones y ninguna `\iclip` en ese nivel. **Classic AutoGrask** requiere exactamente un clip de ese tipo por línea y usa el perfil de papel claro. Al instalar Mask se incluyen los modelos de segmentación y reconstrucción.
 
+Durante **Video / ASS patch** y **Apply**, Mask indica la etapa en curso y muestra el porcentaje cuando puede medir el avance. Si aplicas el resultado a varias regiones, también indica en cuál está trabajando. Pulsa Escape o **Cancel** para detener la operación. Si un modelo o libass está procesando una imagen, es posible que Mask espere a que termine. **Close without applying** cierra la sesión y descarta el resultado.
+
+**Apply** puede reutilizar el dibujo de **Video / ASS patch**. Al editar la región o cambiar sus ajustes de reparación, Mask descarta ese dibujo.
+
 [Herramientas de Hephaestus](Hephaestus.md)

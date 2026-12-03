@@ -10,8 +10,12 @@ Motion sigue una región del vídeo y aplica su movimiento a las líneas selecci
 2. Selecciona las líneas del cartel. El intervalo debe abarcar entre 2 y 5000 fotogramas. Si es más largo, divídelo por escenas.
 3. Abre **Hephaestus Fansubber → Automata → Motion → Track and apply**.
 4. Arrastra los cuatro puntos de las esquinas hasta los bordes de la superficie. También puedes pulsar **Pick four corners** y marcar las esquinas en orden alrededor de la superficie. Haz clic derecho para quitar el último punto o pulsa Escape para descartar el contorno nuevo.
-5. Elige **Transform** para seguir la posición, la escala y la rotación, o **Corner pin** para seguir la perspectiva. Pulsa **Track** para ver el resultado. Revisa las esquinas en las vistas ampliadas y recorre la línea de tiempo para comprobar los fotogramas con pocos puntos de seguimiento.
-6. Para corregir un fotograma, ajusta sus esquinas, pulsa **Set reference frame** y repite el seguimiento. Con **Exclude region** puedes excluir un objeto que tape la superficie. Cuando termines, pulsa **Apply**.
+5. Elige **Transform** para seguir la posición, la escala y la rotación, o **Corner pin** para seguir la perspectiva. Pulsa **Track**. La barra indica cuántos fotogramas se han procesado. **Stop** interrumpe el seguimiento y mantiene abierto el editor.
+6. Arrastra el indicador de la línea de tiempo o pulsa **Next weak span** para revisar el resultado. La línea verde muestra el número de puntos de seguimiento. Las franjas ámbar indican que hay menos de diez puntos o que el error supera los 1,2 px. Las rojas señalan fotogramas sin medición. Motion puede interpolar hasta cinco fotogramas consecutivos entre dos mediciones.
+7. Arrastra una esquina para corregir el contorno. Para desplazar las cuatro esquinas a la vez, elige **Move region** y arrastra dentro del contorno. **Drag sensitivity** regula ambos ajustes. Al 25 %, la región se desplaza la cuarta parte de la distancia habitual.
+8. Al arrastrar una esquina o la región, el fotograma actual queda como referencia. **Set reference frame** también permite conservar el contorno tal como aparece. Pulsa **Track** para recalcular los fotogramas afectados. Si cambias el modo de seguimiento o la zona de exclusión, Motion vuelve a procesar todo el intervalo. Pulsa **Apply** para aplicar el resultado a las líneas seleccionadas.
+
+Para excluir un objeto que tape la superficie, pulsa **Exclude region** y arrastra un rectángulo alrededor del objeto.
 
 En **Hephaestus Fansubber → Configure → Settings** puedes elegir el dispositivo de procesamiento. **Transform** ofrece estabilización de 0,25 o 0,5 px y también permite usar el seguimiento sin filtrar.
 

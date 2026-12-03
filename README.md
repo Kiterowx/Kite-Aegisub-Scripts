@@ -13,7 +13,7 @@ I develop these tools for typesetting, text editing, timing and media export in 
 | [Chrono Suite](docs/ChronoSuite.md) | 1.8.1 | Audit, text utilities, Import Lines, Cleanup, Joinator and Final Data. |
 | [Cliptomaniac](docs/Cliptomaniac.md) | 0.4.8 | Edit rectangular and vector clips. |
 | [Gradient Row](docs/GradientRow.md) | 1.9.2 | Gradients across lines and text. |
-| [Hephaestus Fansubber](docs/Hephaestus.md) | 1.4.5 | Drawing, masking, tracking, perspective, timing, blur and Matroska muxing. |
+| [Hephaestus Fansubber](docs/Hephaestus.md) | 1.5.0 | Drawing, masking, tracking, perspective, timing, blur and Matroska muxing. |
 | [Hotkeys](docs/Hotkeys.md) | 2.0.4 | Shortcuts, favorites and shared preferences. |
 | [Kiri-Shot](docs/KiriShot.md) | 1.0.0 | PNG captures, sequences, masks and social video. |
 | [Moka Motion](docs/MokaMotion.md) | 3.8.2 | Apply Mocha tracking to subtitle position, scale, rotation and perspective. |

@@ -24,6 +24,8 @@ In **Faces**, choose the whole sign, a layer or a glyph before assigning a face.
 
 ## Muxing
 
+If MKVToolNix completes with a warning, the result dialog shows the output path and the warning. The file is saved after its track, chapter and attachment inventory passes verification.
+
 **Muxing → Open** includes unsaved edits to subtitle lines. Save any changes to embedded fonts or graphics first, since Muxing reads those from the ASS file. Choose the tracks, chapter source, fonts and output file. To use only the chapters from another MKV, add it with **Add tracks**, clear its track checkboxes and select it under **Chapters**.
 
 In **Muxing → Tagged release**, enter the title, track languages and chapters. Type a release group or choose a saved one. A successful mux saves the group for next time. Leave the episode blank for a film. The filename includes the resolution, codecs and CRC32.

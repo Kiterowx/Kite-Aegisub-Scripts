@@ -18,12 +18,12 @@ Puedes indicar varios nombres separados por comas. Los nombres admitidos son `bl
 
 ## Actualización y reparación
 
-**Configure → Check → All automatons** muestra qué herramientas y dependencias están instaladas. Para añadir o reparar una herramienta, cierra Aegisub y vuelve a ejecutar el instalador con las mismas carpetas. Para actualizar las herramientas instaladas, elige **Update installed**. Si ya tienes las siete, el botón se llama **Update all**. El instalador reutiliza los archivos cuyo contenido coincide.
+**Configure → Check → All automatons** muestra qué herramientas y dependencias están instaladas. Para actualizarlas o repararlas, cierra Aegisub y vuelve a ejecutar el instalador con las mismas carpetas. Elige **Update installed**. Si ya tienes las siete herramientas y los dos perfiles de separación de voces, el botón se llama **Update all**. El instalador reutiliza los archivos cuyo contenido coincide.
 
 Si actualizas desde la edición Python 1.2.0 o 1.2.1, selecciona la carpeta de instalación y el perfil de Aegisub que ya usabas. El instalador comprueba las herramientas nuevas antes de retirar los archivos que reconoce de la versión anterior. Conserva los proyectos, los archivos que hayas modificado y los entornos de Python con paquetes adicionales. Si una herramienta anterior sigue abierta, ciérrala y vuelve a ejecutar el instalador.
 
 ## Herramientas y modelos
 
-Timing incluye SCXvid para extraer fotogramas clave y un entorno privado de Python para separar voces. El perfil rápido usa MDX-Net y el de calidad usa BS-RoFormer. También puedes generar señales a partir de una pista de voz que ya tengas.
+Timing incluye SCXvid para extraer fotogramas clave y puede generar señales a partir de una pista de voz existente. **Install all** incluye los dos perfiles de separación de voces. Si al exportar voces eliges un perfil que falta, Timing te ofrece descargarlo junto con su entorno de ejecución. En PowerShell, usa `--modules timing --vocals fast` para instalar MDX-Net o `--modules timing --vocals quality` para BS-RoFormer.
 
 Muxing incluye MKVToolNix. En **Automata → Muxing → Tagged release** puedes indicar el título, el grupo, los idiomas de las pistas y los capítulos. Para elegir un motor de muxing propio, abre **Configure → Muxing engine**.

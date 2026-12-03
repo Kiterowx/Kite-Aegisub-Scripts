@@ -10,12 +10,12 @@ Download [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releas
 
 To install Drawing from PowerShell, run `./hephaestus.exe install --modules drawing 2>&1 | Out-Host`. Separate module names with commas. The available names are `blur`, `drawing`, `mask`, `motion`, `timing`, `muxing` and `warp`. Use `all` to install every tool. The `--home` and `--aegisub` options select the installation folder and profile.
 
-**Configure → Check → All automatons** lists the installed tools and their dependencies. To add or repair a tool, close Aegisub and rerun the installer with the same folders. Choose **Update installed**. If all seven tools are installed, the button reads **Update all**. Matching files are reused.
+**Configure → Check → All automatons** lists the installed tools and their dependencies. To update or repair them, close Aegisub and rerun the installer with the same folders. Choose **Update installed**. If all seven tools and both vocal profiles are installed, the button reads **Update all**. The installer reuses matching files.
 
 When upgrading from the Python edition (1.2.0 or 1.2.1), select your existing installation folder and Aegisub profile. The installer checks the new tools before removing files it recognizes from the previous version. It keeps projects, locally modified files and Python environments with extra packages. If an old tool is still open, close it and run the installer again.
 
 ## Tools and models
 
-Timing includes SCXvid for keyframe export and a private Python environment for vocal separation. The fast profile uses MDX-Net and the quality profile uses BS-RoFormer. Timing can also generate signals from an existing vocal track.
+Timing includes SCXvid for keyframe export and can generate signals from an existing vocal track. **Install all** includes both vocal separation profiles. If you select a missing profile during vocal export, Timing offers to download it and its runtime. To install a profile from PowerShell, use `--modules timing --vocals fast` for MDX-Net or `--modules timing --vocals quality` for BS-RoFormer.
 
 Muxing includes MKVToolNix and the tagged release workflow. Open **Automata → Muxing → Tagged release** to set the title, group, track languages and chapters. Use **Configure → Muxing engine** to select a custom engine.

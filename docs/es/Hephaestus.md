@@ -28,6 +28,8 @@ En **Faces**, elige el cartel completo, una capa o un glifo antes de asignarle u
 
 ## Muxing
 
+Si MKVToolNix termina con una advertencia, el cuadro de resultados muestra la ruta de salida y el aviso. El archivo se guarda después de comprobar las pistas, los capítulos y los adjuntos.
+
 **Muxing → Open** incluye los cambios que aún no has guardado en las líneas de subtítulos. Si modificaste fuentes o gráficos incrustados, guarda primero el ASS, porque Muxing los lee del archivo. Elige las pistas, el origen de los capítulos, las fuentes y el archivo de salida. Para usar solo los capítulos de otro MKV, añádelo con **Add tracks**, desmarca sus pistas y selecciónalo en **Chapters**.
 
 En **Muxing → Tagged release**, indica el título, los idiomas de las pistas y los capítulos. Escribe el nombre del grupo o elige uno guardado. El último grupo queda guardado cuando termina el mux. Para una película, deja vacío el episodio. El nombre del archivo incluye la resolución, los códecs y la suma CRC32.

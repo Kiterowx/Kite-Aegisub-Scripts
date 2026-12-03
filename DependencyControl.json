@@ -804,8 +804,8 @@
       "channels": {
         "main": {
           "default": true,
-          "version": "1.4.5",
-          "released": "2026-11-30",
+          "version": "1.5.0",
+          "released": "2026-12-02",
           "requiredModules": [
             {
               "moduleName": "tstools.Yutils",
@@ -832,7 +832,7 @@
             {
               "moduleName": "kite.Automatons",
               "feed": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
-              "version": "1.4.5"
+              "version": "1.5.0"
             },
             {
               "moduleName": "kite.Core",
@@ -871,7 +871,7 @@
               "name": ".lua",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/autoload/kite.Hephaestus.lua",
               "localFilePath": "automation/autoload/kite.Hephaestus.lua",
-              "sha1": "A107C415D457D06C955A513FBD7062AB2961CBB8"
+              "sha1": "EF7ACF4B254A63A4AF8ED158CC2132BFB22AD53B"
             }
           ]
         }
@@ -1215,8 +1215,8 @@
       "channels": {
         "main": {
           "default": true,
-          "version": "1.4.5",
-          "released": "2026-11-30",
+          "version": "1.5.0",
+          "released": "2026-12-02",
           "requiredModules": [
             {
               "moduleName": "kite.PyBridge",
@@ -1234,7 +1234,7 @@
               "name": ".lua",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/include/kite/Automatons.lua",
               "localFilePath": "automation/include/kite/Automatons.lua",
-              "sha1": "3EBEA22845F9660F6E8F885D7BC7415AA23954CD"
+              "sha1": "630BA02FEF80E722E2C6FFA9928C72A2CE1DD920"
             },
             {
               "name": ".muxing.py",

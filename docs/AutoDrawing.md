@@ -8,6 +8,8 @@ English | [Español](es/AutoDrawing.md) | [Index](../README.md#documentation)
 2. Choose a mode. **Alpha** traces opacity. **White matte** and **Dark matte** trace the foreground by brightness. **Color** preserves multiple colors. Set the output position and compare **Original** with **ASS** in the preview.
 3. Choose **Apply** to insert the drawing below the source line. Use Undo in Aegisub to remove the insertion.
 
-For a sequence, select the destination lines and open the corresponding images in frame order. Load the video so Drawing can map the sequence to frame times. Check the preview when source dimensions and subtitle resolution differ.
+For a sequence, load the video and select the destination lines. Open one image per frame covered by those lines. Drawing sorts the images by filename, so `frame2.png` comes before `frame10.png`. Check the preview when source dimensions and subtitle resolution differ.
+
+Use **First**, **Middle**, or **Last** to compare frames with the same settings. A two-frame sequence shows **First** and **Last**. Choose **Apply** to convert every frame. The progress bar counts completed frames. Choose **Cancel** during conversion to discard the drawings.
 
 [Hephaestus tools](Hephaestus.md)

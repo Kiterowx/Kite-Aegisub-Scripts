@@ -13,7 +13,7 @@ Desarrollo estas herramientas para trabajar con carteles, texto, timing y export
 | [Chrono Suite](docs/es/ChronoSuite.md) | 1.8.1 | Revisión, utilidades de texto, Import Lines, Cleanup, Joinator y Final Data. |
 | [Cliptomaniac](docs/es/Cliptomaniac.md) | 0.4.8 | Editar clips rectangulares y vectoriales. |
 | [Gradient Row](docs/es/GradientRow.md) | 1.9.2 | Degradados entre líneas y texto. |
-| [Hephaestus Fansubber](docs/es/Hephaestus.md) | 1.4.5 | Dibujo, máscaras, seguimiento, perspectiva, ajuste de tiempos, desenfoque y muxing en Matroska. |
+| [Hephaestus Fansubber](docs/es/Hephaestus.md) | 1.5.0 | Dibujo, máscaras, seguimiento, perspectiva, ajuste de tiempos, desenfoque y muxing en Matroska. |
 | [Hotkeys](docs/es/Hotkeys.md) | 2.0.4 | Atajos, favoritos y preferencias compartidas. |
 | [Kiri-Shot](docs/es/KiriShot.md) | 1.0.0 | Capturas PNG, secuencias, máscaras y vídeo social. |
 | [Moka Motion](docs/es/MokaMotion.md) | 3.8.2 | Aplicar el seguimiento de Mocha a la posición, escala, rotación y perspectiva de los subtítulos. |

@@ -18,4 +18,8 @@ Under **Advanced**, **Contour tolerance** controls the number of vertices in a c
 
 For **Find surface inside clip**, each selected line needs a top-level `\clip` and must be free of top-level `\iclip` tags. **Classic AutoGrask** requires exactly one such clip per line and uses the bright-paper profile. Installing Mask includes the segmentation and inpainting models.
 
+During **Video / ASS patch** and **Apply**, Mask shows the current stage and a percentage when it can measure progress. When applying several regions, it also shows which one is in progress. Press Escape or **Cancel** to stop the operation. If a model or libass is processing an image, cancellation can take effect after that call finishes. **Close without applying** exits the session and discards its output.
+
+**Apply** can reuse the drawing from **Video / ASS patch**. Editing the region or changing its repair settings clears that drawing.
+
 [Hephaestus tools](Hephaestus.md)

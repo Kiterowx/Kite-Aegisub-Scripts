@@ -12,6 +12,8 @@
 
 ## Secuencias
 
-Carga el vídeo para que Drawing asigne a cada imagen los tiempos de su fotograma. Selecciona las líneas de destino y abre las imágenes correspondientes en orden. Si las dimensiones de las imágenes y la resolución del ASS difieren, comprueba la posición y el tamaño en la vista previa.
+Carga el vídeo, selecciona las líneas de destino y abre una imagen por cada fotograma que abarquen esas líneas. Drawing ordena las imágenes por nombre de archivo, de modo que `frame2.png` va antes que `frame10.png`. Si las dimensiones de las imágenes y la resolución del ASS difieren, comprueba la posición y el tamaño en la vista previa.
+
+Pulsa **First**, **Middle** o **Last** para comparar fotogramas con los mismos ajustes. Si hay dos fotogramas, aparecen **First** y **Last**. Pulsa **Apply** para convertir la secuencia completa. La barra indica cuántos fotogramas se han convertido. Puedes pulsar **Cancel** durante la conversión para descartar los dibujos.
 
 [Herramientas de Hephaestus](Hephaestus.md)
