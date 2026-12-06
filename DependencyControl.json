@@ -140,15 +140,15 @@
       "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
       "channels": {
         "main": {
-          "version": "1.8.1",
-          "released": "2026-11-25",
+          "version": "1.8.2",
+          "released": "2026-12-05",
           "default": true,
           "files": [
             {
               "name": ".lua",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/autoload/kite.ChronoSuite.lua",
               "localFilePath": "automation/autoload/kite.ChronoSuite.lua",
-              "sha1": "187E2716F3D04975BA80BBE91A2B14432DDFF56A"
+              "sha1": "813BCD452A83258265117A1318CEB4AE7B98E1D6"
             }
           ],
           "requiredModules": [
@@ -159,7 +159,7 @@
               "moduleName": "kite.UI"
             },
             {
-              "version": "1.5.0",
+              "version": "1.5.3",
               "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
               "feed": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
               "moduleName": "kite.Timing"
@@ -800,12 +800,12 @@
     },
     "kite.Hephaestus": {
       "author": "Kiterow",
-      "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      "url": "https://github.com/Kiterowx/Hephaestus",
       "channels": {
         "main": {
           "default": true,
-          "version": "1.5.0",
-          "released": "2026-12-02",
+          "version": "2.2.0",
+          "released": "2026-12-05",
           "requiredModules": [
             {
               "moduleName": "tstools.Yutils",
@@ -832,7 +832,7 @@
             {
               "moduleName": "kite.Automatons",
               "feed": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
-              "version": "1.5.0"
+              "version": "2.2.0"
             },
             {
               "moduleName": "kite.Core",
@@ -858,7 +858,7 @@
             {
               "moduleName": "kite.Timing",
               "feed": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
-              "version": "1.5.2"
+              "version": "1.5.3"
             },
             {
               "moduleName": "kite.UI",
@@ -871,13 +871,13 @@
               "name": ".lua",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/autoload/kite.Hephaestus.lua",
               "localFilePath": "automation/autoload/kite.Hephaestus.lua",
-              "sha1": "EF7ACF4B254A63A4AF8ED158CC2132BFB22AD53B"
+              "sha1": "88AEA28D9820728EEC8A888FBAE956CD6D507EC6"
             }
           ]
         }
       },
-      "name": "Hephaestus Fansubber",
-      "description": "Tools for ASS drawing, masking, tracking, perspective, timing, blur and Matroska muxing."
+      "name": "Hephaestus",
+      "description": "Drawing, Mask, Motion, Warp, Audio, Blur and Muxing for Aegisub."
     }
   },
   "modules": {
@@ -1140,15 +1140,15 @@
       "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
       "channels": {
         "main": {
-          "version": "1.5.2",
-          "released": "2026-11-25",
+          "version": "1.5.3",
+          "released": "2026-12-05",
           "default": true,
           "files": [
             {
               "name": ".lua",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/include/kite/Timing.lua",
               "localFilePath": "automation/include/kite/Timing.lua",
-              "sha1": "19C70C6BEF31A66D21B5A36FA9180E47885553E9"
+              "sha1": "0A3041C9F6D1F58F8A30CA3574BD22DEF3FF47E3"
             }
           ],
           "requiredModules": [
@@ -1211,17 +1211,17 @@
     },
     "kite.Automatons": {
       "author": "Kiterow",
-      "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      "url": "https://github.com/Kiterowx/Hephaestus",
       "channels": {
         "main": {
           "default": true,
-          "version": "1.5.0",
-          "released": "2026-12-02",
+          "version": "2.2.0",
+          "released": "2026-12-05",
           "requiredModules": [
             {
               "moduleName": "kite.PyBridge",
               "feed": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
-              "version": "2.0.3"
+              "version": "2.0.4"
             },
             {
               "moduleName": "l0.dkjson",
@@ -1234,13 +1234,7 @@
               "name": ".lua",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/include/kite/Automatons.lua",
               "localFilePath": "automation/include/kite/Automatons.lua",
-              "sha1": "630BA02FEF80E722E2C6FFA9928C72A2CE1DD920"
-            },
-            {
-              "name": ".muxing.py",
-              "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/include/kite/Automatons.muxing.py",
-              "localFilePath": "automation/include/kite/Automatons.muxing.py",
-              "sha1": "9292EFDF440F5B6D8F144A3562982CA4220D73BA"
+              "sha1": "B168D3F66086DDBDD542CBE364FEEBF3509CD956"
             }
           ]
         }

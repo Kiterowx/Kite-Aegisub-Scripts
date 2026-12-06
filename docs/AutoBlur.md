@@ -2,7 +2,7 @@
 
 English | [Español](es/AutoBlur.md) | [Index](../README.md#documentation)
 
-Blur measures background sharpness over one dialogue event and writes an ASS blur curve. Open **Hephaestus Fansubber → Automata → Blur** in Aegisub. See the [Hephaestus guide](Hephaestus.md) for installation.
+Blur measures background sharpness over one dialogue event and writes an ASS blur curve. Open **Hephaestus → Automata → Blur** in Aegisub. See the [Hephaestus guide](Hephaestus.md) for installation.
 
 1. Load the video, select one dialogue line and move the playhead inside it.
 2. Click on textured background near the sign, or enter its subtitle coordinates in **Sample X (ASS)** and **Sample Y (ASS)**. Keep the sampling area clear of subtitles, cuts and unrelated moving objects.

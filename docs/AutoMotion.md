@@ -2,7 +2,7 @@
 
 English | [Español](es/AutoMotion.md) | [Index](../README.md#documentation)
 
-Part of [Hephaestus Fansubber](Hephaestus.md).
+Part of [Hephaestus](Hephaestus.md).
 
 Motion tracks a region of the video and applies the motion to selected lines. It shares MotionEngine with [Moka Motion](MokaMotion.md): Moka imports tracking data, while Motion calculates it from the video.
 
@@ -10,7 +10,7 @@ Motion tracks a region of the video and applies the motion to selected lines. It
 
 1. Save the ASS so its library can be created beside the project, then load the corresponding video.
 2. Select the sign lines. The range must cover **2–5000 frames**; split longer tracking jobs by scene.
-3. Open **Hephaestus Fansubber → Automata → Motion → Track and apply**.
+3. Open **Hephaestus → Automata → Motion → Track and apply**.
 4. Drag the four corner handles around the surface, or select **Pick four corners** and click around it in order. Right-click to remove the last point or press Escape to discard the new outline.
 5. Choose **Transform** for position, scale and rotation, or **Corner pin** for perspective. Select **Track**. The progress bar counts frames. **Stop** interrupts tracking and keeps the editor open.
 6. Drag the playhead or select **Next weak span** to inspect the result. The green line shows the number of tracked points. Amber bands mark frames with fewer than ten points or an error above 1.2 px. Red bands mark frames without a measurement. Motion can interpolate gaps of up to five frames between two measurements.
@@ -19,7 +19,7 @@ Motion tracks a region of the video and applies the motion to selected lines. It
 
 **Exclude region** keeps an obstruction out of the tracker. Select the tool and drag a rectangle around the obstruction.
 
-**Hephaestus Fansubber → Configure → Settings** selects the processing device. Transform offers stabilization at 0.25 or 0.5 px, or you can use the unfiltered track.
+**Hephaestus → Manage → Settings** selects the processing device. Transform offers stabilization at 0.25 or 0.5 px, or you can use the unfiltered track.
 
 The result contains continuous samples for the selected interval. Original lines are recorded for restoration. Authored `\fax`, `\fay`, `\frx` and `\fry` perspective values keep their original values. `\pos` and `\org` follow the calculated motion.
 

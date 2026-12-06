@@ -2,13 +2,13 @@
 
 [English](../AutoMotion.md) | Español | [Índice](../../README.es.md#documentación)
 
-Motion sigue una región del vídeo y aplica su movimiento a las líneas seleccionadas. Comparte el módulo MotionEngine con [Moka Motion](MokaMotion.md). Moka importa datos de seguimiento y Motion los calcula a partir del vídeo. Forma parte de [Hephaestus Fansubber](Hephaestus.md).
+Motion sigue una región del vídeo y aplica su movimiento a las líneas seleccionadas. Comparte el módulo MotionEngine con [Moka Motion](MokaMotion.md). Moka importa datos de seguimiento y Motion los calcula a partir del vídeo. Forma parte de [Hephaestus](Hephaestus.md).
 
 ## Generar y aplicar
 
 1. Guarda el ASS para que Motion pueda crear la biblioteca junto al proyecto y carga el vídeo correspondiente.
 2. Selecciona las líneas del cartel. El intervalo debe abarcar entre 2 y 5000 fotogramas. Si es más largo, divídelo por escenas.
-3. Abre **Hephaestus Fansubber → Automata → Motion → Track and apply**.
+3. Abre **Hephaestus → Automata → Motion → Track and apply**.
 4. Arrastra los cuatro puntos de las esquinas hasta los bordes de la superficie. También puedes pulsar **Pick four corners** y marcar las esquinas en orden alrededor de la superficie. Haz clic derecho para quitar el último punto o pulsa Escape para descartar el contorno nuevo.
 5. Elige **Transform** para seguir la posición, la escala y la rotación, o **Corner pin** para seguir la perspectiva. Pulsa **Track**. La barra indica cuántos fotogramas se han procesado. **Stop** interrumpe el seguimiento y mantiene abierto el editor.
 6. Arrastra el indicador de la línea de tiempo o pulsa **Next weak span** para revisar el resultado. La línea verde muestra el número de puntos de seguimiento. Las franjas ámbar indican que hay menos de diez puntos o que el error supera los 1,2 px. Las rojas señalan fotogramas sin medición. Motion puede interpolar hasta cinco fotogramas consecutivos entre dos mediciones.
@@ -17,7 +17,7 @@ Motion sigue una región del vídeo y aplica su movimiento a las líneas selecci
 
 Para excluir un objeto que tape la superficie, pulsa **Exclude region** y arrastra un rectángulo alrededor del objeto.
 
-En **Hephaestus Fansubber → Configure → Settings** puedes elegir el dispositivo de procesamiento. **Transform** ofrece estabilización de 0,25 o 0,5 px y también permite usar el seguimiento sin filtrar.
+En **Hephaestus → Manage → Settings** puedes elegir el dispositivo de procesamiento. **Transform** ofrece estabilización de 0,25 o 0,5 px y también permite usar el seguimiento sin filtrar.
 
 Motion guarda las líneas originales y las muestras de todo el intervalo seleccionado. Las etiquetas de perspectiva `\fax`, `\fay`, `\frx` y `\fry` conservan sus valores. La posición `\pos` y el origen `\org` siguen el movimiento calculado.
 

@@ -274,4 +274,4 @@ Public menu paths, action names and existing helper aliases remain available. Sh
 
 Choose **Tools → After Effects Keyframes**, select the motion lines and save a `.txt` file. It exports **Position**, **Scale** and **Rotation**, processing rows in selection order and numbering samples from zero. It reads `\pos` or `\move`, `\fscx`, `\fscy` and `\frz`, using the video's FPS and dimensions.
 
-Check the rendered sign to see how time-dependent tags and perspective affect it. To extract scene changes with SCXvid, use [Hephaestus Timing](AutoTiming.md#keyframes).
+Check the rendered sign to see how time-dependent tags and perspective affect it. To extract scene changes, use [Hephaestus Timing](AutoTiming.md#keyframes).

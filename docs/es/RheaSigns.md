@@ -243,4 +243,4 @@ La configuración se guarda entre sesiones. Los ajustes anteriores se importan a
 
 En **Tools → After Effects Keyframes**, selecciona las líneas que contienen el movimiento y elige un archivo `.txt` de salida. Exporta **Position**, **Scale** y **Rotation**, recorriendo las filas en orden y numerando las muestras desde cero. Lee `\pos` o `\move`, `\fscx`, `\fscy` y `\frz`; usa los datos del vídeo para FPS y dimensiones.
 
-Revisa el cartel en el renderizador para ver cómo le afectan las etiquetas temporales y la perspectiva. Para extraer cambios de escena con SCXvid, usa [Timing de Hephaestus](AutoTiming.md#keyframes).
+Revisa el cartel en el renderizador para ver cómo le afectan las etiquetas temporales y la perspectiva. Para extraer cambios de escena, usa [Timing de Hephaestus](AutoTiming.md#keyframes).

@@ -1,17 +1,12 @@
-local DependencyControl = require("l0.DependencyControl")
-local depctrl = DependencyControl({name="kite.Automatons", moduleName="kite.Automatons", version="1.5.0",
-    author="Kiterow", description="Fansub Automatons runtime and Hephaestus services",
-    feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
-    {{"kite.PyBridge",version="2.0.3",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}, {"l0.dkjson",version="0.7.0",feed="https://raw.githubusercontent.com/TypesettingTools/DependencyControl/publish/DependencyControl.json"}}})
-local Bridge, Json = depctrl:requireModules()
-local M = {root="Hephaestus Fansubber", catalog={
+local Bridge, Json = require("kite.PyBridge"), require("l0.dkjson")
+local M = {root="Hephaestus", catalog={
     {id="autoblur",name="Blur",lua={"Core","UI","AssContext"}},
     {id="auto_muxing",name="Muxing"},
     {id="warp",name="Warp",lua={"Core","AssContext","MotionEngine"}},
     {id="automotion",name="Motion",lua={"MotionEngine","UI","AssContext","ShapeOptimizer"}},
     {id="automask",name="Mask",lua={"UI","Core","ShapeOptimizer"}},
     {id="png2ass",name="Drawing",lua={"UI","Core","ShapeOptimizer"}},
-    {id="chrono_audio",name="Timing",tools={"ffmpeg","ffprobe","scxvid"},lua={"Timing"}},
+    {id="chrono_audio",name="Audio",module="timing",tools={"ffmpeg","ffprobe"},lua={"Timing"}},
 }}
 local function entry(id)
     for _, item in ipairs(M.catalog) do if item.id == id then return item end end
@@ -22,15 +17,31 @@ local function configPath()
     return Bridge.joinPath(assert(Bridge.decodedPath("?user")), "config/kite.Automatons.json")
 end
 
+local function nativeApi()
+    local ok, native = pcall(M.native)
+    return ok and native or nil
+end
+
+local function exists(path)
+    local native = nativeApi()
+    if native then return native.fileExists(path) end
+    return Bridge.fileExists(path)
+end
+
 local function readJson(path)
     local value = Bridge.readFile(path)
+    if not value then
+        local native = nativeApi()
+        value = native and native.readFile(path, 1048576)
+    end
     if not value then return nil end
+    value = value:gsub("^\239\187\191", "")
     local ok, data = pcall(Json.decode, value, 1, nil)
     return ok and type(data)=="table" and data or nil
 end
 
 local devices = {auto=true,cpu=true,cuda=true,directml=true}
-local releases = "https://github.com/Kiterowx/Fansub-Automatons/releases"
+local releases = "https://github.com/Kiterowx/Hephaestus/releases"
 
 local function pathValue(value)
     if type(value) == "string" and value:match("%S") then return value end
@@ -38,14 +49,14 @@ end
 
 function M.config()
     local stored = readJson(configPath()) or {}
-    local home = pathValue(stored.home) or pathValue(os.getenv("FANSUB_AUTOMATONS_HOME"))
+    local home = pathValue(stored.home) or pathValue(os.getenv("HEPHAESTUS_HOME"))
         or Bridge.joinPath(os.getenv("LOCALAPPDATA") or Bridge.decodedPath("?user"), "Kiterow/Hephaestus")
     return {version=1, home=home, device=devices[stored.device] and stored.device or "auto",
         separator=pathValue(stored.separator), separator_models=pathValue(stored.separator_models)}
 end
 
 function M.scriptPresent()
-    return Bridge.fileExists(Bridge.joinPath(Bridge.decodedPath("?user"),"automation/autoload/kite.Hephaestus.lua"))
+    return exists(Bridge.joinPath(Bridge.decodedPath("?user"),"automation/autoload/kite.Hephaestus.lua"))
 end
 
 function M.notice(message)
@@ -54,14 +65,15 @@ end
 
 function M.missing(id, detail)
     return entry(id).name .. " is not ready.\n" .. tostring(detail or "Hephaestus is not installed.")
-        .. "\n\nOpen " .. M.root .. "/Configure/Install/" .. entry(id).name .. "."
+        .. "\n\nOpen " .. M.root .. "/Manage and install " .. entry(id).name .. "."
 end
 
 local function installation(home)
     local path = Bridge.joinPath(home, "native.json")
-    if not Bridge.fileExists(path) then return home end
+    if not exists(path) then return nil end
     local state = readJson(path)
-    local id = state and state.release
+    if not state or state.version ~= M.version then return nil end
+    local id = state.release
     if type(id) == "string" and #id == 64 and id:match("^%x+$") then
         return Bridge.joinPath(home, "releases/" .. id), state
     end
@@ -70,35 +82,26 @@ end
 local function binaryAt(root)
     if root then
         local binary = Bridge.joinPath(root, "bin/hephaestus.exe")
-        if Bridge.fileExists(binary) then return binary end
+        if exists(binary) then return binary end
     end
 end
 
-local tools = {ffmpeg=true,ffprobe=true,scxvid=true}
+local tools = {ffmpeg=true,ffprobe=true}
 function M.tool(name)
     if not tools[name] then return nil, "Unknown media tool." end
     local home = M.config().home
     local root = installation(home)
     if root then
         local path = Bridge.joinPath(root, "tools/bin/" .. name .. ".exe")
-        if Bridge.fileExists(path) then return path end
+        if exists(path) then return path end
     end
-    if name == "scxvid" then
-        local supplied = Bridge.joinPath(home, "tools/bin/scxvid.exe")
-        if Bridge.fileExists(supplied) then return supplied end
-        for folder in (os.getenv("PATH") or ""):gmatch("[^;]+") do
-            local path = Bridge.joinPath(folder:gsub('^"(.*)"$', '%1'), "scxvid.exe")
-            if Bridge.fileExists(path) then return path end
-        end
-        return nil, "SCXvid is optional. To export keyframes, place scxvid.exe in tools/bin under the installation folder or add it to PATH."
-    end
-    return nil, name .. " is missing. Open " .. M.root .. "/Configure/Install/Media tools."
+    return nil, name .. " is missing. Open " .. M.root .. "/Manage and install Audio."
 end
 
 local function selected(state, item)
     if not state then return true end
     for _, name in ipairs(state.modules or {}) do
-        if name == item.name:lower() then return true end
+        if name == (item.module or item.name:lower()) then return true end
     end
     return false
 end
@@ -143,7 +146,7 @@ end
 local windows
 function M.native()
     if windows then return windows end
-    local ffi = require("ffi")
+    local ffi, bit = require("ffi"), require("bit")
     assert(ffi.os == "Windows", "The Hephaestus executable requires Windows.")
 
     if not pcall(ffi.typeof, "HephaestusJobInfo") then
@@ -163,6 +166,11 @@ typedef struct {
 typedef struct { HephaestusJobLimits basic; uint64_t io[6]; size_t memory[4]; } HephaestusJobInfo;
         ]]
     end
+    if not pcall(ffi.typeof, "HephaestusFind") then
+        ffi.cdef[[
+typedef struct {uint32_t attributes; uint32_t times[6]; uint32_t sizeHigh,sizeLow,reserved0,reserved1; wchar_t name[260]; wchar_t alternate[14];} HephaestusFind;
+        ]]
+    end
     ffi.cdef[[
 void *HephJob(HephaestusSecurity *,const wchar_t *) __asm__("CreateJobObjectW");
 int HephJobInfo(void *,int,void *,uint32_t) __asm__("SetInformationJobObject");
@@ -178,6 +186,9 @@ int HephCloseHash(void *,uint32_t) __asm__("BCryptCloseAlgorithmProvider");
 
 uint32_t HephFullPath(const wchar_t *,uint32_t,wchar_t *,wchar_t **) __asm__("GetFullPathNameW");
 uint32_t HephAttributes(const wchar_t *) __asm__("GetFileAttributesW");
+int HephAttributesEx(const wchar_t *,int,uint32_t *) __asm__("GetFileAttributesExW");
+void *HephOpenFile(const wchar_t *,uint32_t,uint32_t,void *,uint32_t,uint32_t,void *) __asm__("CreateFileW");
+int HephFileSize(void *,int64_t *) __asm__("GetFileSizeEx");
 int HephCreateProcess(const wchar_t *,wchar_t *,void *,void *,int,uint32_t,void *,const wchar_t *,HephaestusStartup *,HephaestusChild *) __asm__("CreateProcessW");
 int HephWide(uint32_t,uint32_t,const char *,int,wchar_t *,int) __asm__("MultiByteToWideChar");
 void *HephPipe(const wchar_t *,uint32_t,uint32_t,uint32_t,uint32_t,uint32_t,uint32_t,HephaestusSecurity *) __asm__("CreateNamedPipeW");
@@ -197,6 +208,14 @@ void *HephFree(void *) __asm__("LocalFree");
 void *HephMapping(void *,HephaestusSecurity *,uint32_t,uint32_t,uint32_t,const char *) __asm__("CreateFileMappingA");
 void *HephMapView(void *,uint32_t,uint32_t,uint32_t,size_t) __asm__("MapViewOfFile");
 int HephUnmap(const void *) __asm__("UnmapViewOfFile");
+void *HephCurrentProcess(void) __asm__("GetCurrentProcess");
+int HephDuplicate(void *,void *,void *,void **,uint32_t,int,uint32_t) __asm__("DuplicateHandle");
+int HephMakeDir(const wchar_t *,HephaestusSecurity *) __asm__("CreateDirectoryW");
+int HephRemoveDir(const wchar_t *) __asm__("RemoveDirectoryW");
+int HephDeleteFile(const wchar_t *) __asm__("DeleteFileW");
+void *HephFindFirst(const wchar_t *,HephaestusFind *) __asm__("FindFirstFileW");
+int HephFindNext(void *,HephaestusFind *) __asm__("FindNextFileW");
+int HephFindClose(void *) __asm__("FindClose");
     ]]
 
     local kernel = ffi.load("kernel32")
@@ -231,8 +250,35 @@ int HephUnmap(const void *) __asm__("UnmapViewOfFile");
 
     local function fileExists(path)
         if type(path) ~= "string" or path == "" then return false end
-        local attributes = kernel.HephAttributes(executablePath(path))
+        local ok, resolved = pcall(executablePath, path)
+        if not ok then return false end
+        local attributes = kernel.HephAttributes(resolved)
         return attributes ~= 0xffffffff and bit.band(attributes, 16) == 0
+    end
+
+    local function stamp(path)
+        if type(path) ~= "string" or path == "" then return nil end
+        local data = ffi.new("uint32_t[9]")
+        local ok, found = pcall(function() return kernel.HephAttributesEx(executablePath(path), 0, data) ~= 0 end)
+        if not (ok and found) or bit.band(data[0], 16) ~= 0 then return nil end
+        return ("%.0f|%08x%08x"):format(data[7] * 4294967296 + data[8], data[6], data[5])
+    end
+
+    local function readFile(path, limit)
+        if type(path) ~= "string" or path == "" then return nil end
+        local ok, handle = pcall(function() return kernel.HephOpenFile(executablePath(path), 0x80000000, 7, nil, 3, 0x80, nil) end)
+        if not ok or handle == ffi.cast("void *", -1) then return nil end
+        local size, count, buffer, chunks = ffi.new("int64_t[1]"), ffi.new("uint32_t[1]"), ffi.new("uint8_t[65536]"), {}
+        local total, good = 0, kernel.HephFileSize(handle, size) ~= 0 and size[0] <= limit
+        while good do
+            if kernel.HephRead(handle, buffer, ffi.sizeof(buffer), count, nil) == 0 then good = false; break end
+            if count[0] == 0 then break end
+            total = total + count[0]
+            if total > limit then good = false; break end
+            chunks[#chunks + 1] = ffi.string(buffer, count[0])
+        end
+        kernel.HephClose(handle)
+        return good and table.concat(chunks) or nil
     end
 
     local function systemError(operation)
@@ -279,46 +325,42 @@ int HephUnmap(const void *) __asm__("UnmapViewOfFile");
         return pipe, name
     end
 
-    local function progressReader(pipe, pid)
-        local count, buffer = ffi.new("uint32_t[1]"), ffi.new("uint8_t[4096]")
-        local pending, connected, closed = "", false, false
+    local function backgroundReader(pipe, child, job, state)
+        local count, buffer = ffi.new("uint32_t[1]"), ffi.new("uint8_t[4]")
+        local pending, connected = "", false
         return function()
-            if closed then return end
             if not connected then
                 kernel.HephConnect(pipe, nil)
-                if kernel.HephClient(pipe, count) == 0 then return end
-                assert(count[0] == pid, "Unexpected timing progress client.")
+                if kernel.HephClient(pipe, count) == 0 then return false end
+                assert(count[0] == child.pid, "Unexpected timing background client.")
                 connected = true
             end
-            while true do
-                if kernel.HephRead(pipe, buffer, ffi.sizeof(buffer), count, nil) == 0 then
-                    closed = kernel.HephError() ~= 232
-                    return
-                end
-                if count[0] == 0 then return end
-                pending = pending .. ffi.string(buffer, count[0])
-                for line in pending:gmatch("([^\n]*)\n") do
-                    local percent, label = line:match("^(%d+)\t([^\r\n]+)$")
-                    percent = tonumber(percent)
-                    if percent and percent <= 100 then
-                        aegisub.progress.task(label)
-                        aegisub.progress.set(percent)
-                    end
-                end
-                pending = pending:match("([^\n]*)$")
-                assert(#pending < 1024, "Invalid timing progress record.")
+            if kernel.HephRead(pipe, buffer, 4 - #pending, count, nil) == 0 then return false end
+            pending = pending .. ffi.string(buffer, count[0])
+            if #pending < 4 then return false end
+            assert(pending == "ack\n", "Invalid timing background request.")
+            local copy = ffi.new("void *[1]")
+            assert(kernel.HephDuplicate(kernel.HephCurrentProcess(), job, child.process, copy, 0, 0, 2) ~= 0,
+                systemError("Keep the timing task running"))
+            assert(kernel.HephWrite(pipe, "ok\n", 3, count, nil) ~= 0 and count[0] == 3, systemError("Confirm the timing task"))
+            state.detached = true
+            local deadline = tonumber(kernel.HephTicks()) + 5000
+            while tonumber(kernel.HephTicks()) < deadline do
+                if kernel.HephRead(pipe, buffer, 1, count, nil) == 0 and kernel.HephError() ~= 232 then break end
+                if kernel.HephWait(child.process, 10) == 0 then break end
             end
+            return true
         end
     end
 
-    local function exchange(pipe, child, request, onFrame, maxReply, readProgress)
+    local function exchange(pipe, child, request, onFrame, maxReply, readBackground)
         local connected, closed, writeClosed, offset = false, false, false, 1
         local count, buffer = ffi.new("uint32_t[1]"), ffi.new("uint8_t[65536]")
         local chunks, length = {}, 0
         local deadline = tonumber(kernel.HephTicks()) + 15000
         while true do
             if aegisub.progress.is_cancelled() then return nil, "Cancelled.", 130 end
-            if readProgress then readProgress() end
+            if readBackground and readBackground() then return '{"background":true}' end
             if not connected then
                 assert(tonumber(kernel.HephTicks()) <= deadline, "Timed out opening the Hephaestus session.")
                 kernel.HephConnect(pipe, nil)
@@ -420,15 +462,16 @@ int HephUnmap(const void *) __asm__("UnmapViewOfFile");
                 end
             end
         end
-        local bit, difference = require("bit"), 0
+        local difference = 0
         for i = 1, 32 do difference = bit.bor(difference, bit.bxor(proof:byte(i), expected:byte(i))) end
         assert(difference == 0, "Invalid Hephaestus session proof.")
         return true
     end
 
-    local function run(exe, args, request, onFrame, vocalProgress)
+    local function run(exe, args, request, onFrame, background)
         local pipe, name = createPipe()
-        local process, auth, progress, attributeList, job
+        local process, auth, attributeList, job, backgroundPipe
+        local state = {}
         local handles = ffi.new("void *[2]")
         local jobs = ffi.new("void *[1]")
         local function closeKey(i)
@@ -436,7 +479,7 @@ int HephUnmap(const void *) __asm__("UnmapViewOfFile");
         end
         local ok, result, message, code = pcall(function()
             auth = createPipe(name .. "-auth")
-            if vocalProgress then progress = createPipe(name .. "-progress") end
+            if background then backgroundPipe = createPipe(name .. "-background") end
             local secret = ffi.new("uint8_t[32]")
             assert(bcrypt.HephRandom(nil, secret, 32, 2) == 0, "Could not create a session key.")
             local proof = proofFor(secret, name)
@@ -474,18 +517,19 @@ int HephUnmap(const void *) __asm__("UnmapViewOfFile");
             closeKey(0)
             if not verify(auth, child, proof) then return nil, "Cancelled.", 130 end
             local maxReply = (args[1] == "warp" or args[1] == "drawing") and 128 or 8
-            return exchange(pipe, {process=process, pid=child.pid, running=true}, request, onFrame, maxReply * 1024 * 1024,
-                progress and progressReader(progress, child.pid))
+            local session = {process=process, pid=child.pid, running=true}
+            return exchange(pipe, session, request, onFrame, maxReply * 1024 * 1024,
+                backgroundPipe and backgroundReader(backgroundPipe, session, job, state))
         end)
         closeKey(0)
         closeKey(1)
         if attributeList then kernel.HephDeleteAttributes(attributeList) end
         jobs[0] = nil
         if auth then kernel.HephClose(auth) end
-        if progress then kernel.HephClose(progress) end
+        if backgroundPipe then kernel.HephClose(backgroundPipe) end
         kernel.HephClose(pipe)
         if process ~= nil then
-            if kernel.HephWait(process, 3000) == 258 then
+            if not state.detached and kernel.HephWait(process, 3000) == 258 then
                 if job ~= nil then kernel.HephClose(job); job = nil end
                 kernel.HephTerminate(process, 130)
                 kernel.HephWait(process, 5000)
@@ -505,13 +549,14 @@ int HephUnmap(const void *) __asm__("UnmapViewOfFile");
         local job
         startup.size = ffi.sizeof(startup)
         local ok, status, message = pcall(function()
-            job = createJob()
+            if args[1] ~= "manage" then job = createJob() end
             assert(kernel.HephCreateProcess(executablePath(exe), wide(table.concat(parts, " ")), nil, nil, 0,
                 0x08000004, nil, nil, startup, child) ~= 0, systemError("CreateProcess"))
-            assert(kernel.HephAssign(job, child.process) ~= 0, systemError("Attach session job"))
+            if job then assert(kernel.HephAssign(job, child.process) ~= 0, systemError("Attach session job")) end
             assert(kernel.HephResume(child.thread) ~= 0xffffffff, systemError("Resume process"))
             kernel.HephClose(child.thread)
             child.thread = nil
+            if not job then return true end
             local cancelled, deadline = false, nil
             while true do
                 local state = kernel.HephWait(child.process, 100)
@@ -587,138 +632,60 @@ int HephUnmap(const void *) __asm__("UnmapViewOfFile");
         return result
     end
 
-    windows = {run=run, launch=launch, fileExists=fileExists, randomToken=randomToken, acquire=acquire, withFrame=withFrame}
+    local function dropWorkDir(dir)
+        local base, found = executablePath(dir), ffi.new("HephaestusFind")
+        local find = kernel.HephFindFirst(executablePath(dir .. "\\*"), found)
+        if find ~= ffi.cast("void *", -1) then
+            local size, n = ffi.sizeof("wchar_t"), 0
+            while base[n] ~= 0 do n = n + 1 end
+            repeat
+                if bit.band(found.attributes, 16) == 0 then
+                    local m = 0
+                    while found.name[m] ~= 0 do m = m + 1 end
+                    local path = ffi.new("wchar_t[?]", n + m + 2)
+                    ffi.copy(path, base, n * size)
+                    path[n] = 92
+                    ffi.copy(path + n + 1, found.name, m * size)
+                    kernel.HephDeleteFile(path)
+                end
+            until kernel.HephFindNext(find, found) == 0
+            kernel.HephFindClose(find)
+        end
+        kernel.HephRemoveDir(base)
+    end
+
+    local function withWorkDir(root, callback)
+        local dir = root:gsub("[\\/]+$", "") .. "\\hp-timing-" .. randomToken()
+        withSecurity(function(security)
+            assert(kernel.HephMakeDir(executablePath(dir), security) ~= 0, systemError("Create the timing work folder"))
+        end)
+        local ok, first, second = pcall(callback, dir)
+        dropWorkDir(dir)
+        if not ok then error(first, 0) end
+        return first, second
+    end
+
+    windows = {run=run, launch=launch, fileExists=fileExists, stamp=stamp, readFile=readFile, randomToken=randomToken, acquire=acquire, withFrame=withFrame, withWorkDir=withWorkDir}
     return windows
 end
 
-local function muxConfig()
-    return Bridge.joinPath(Bridge.decodedPath("?user"), "config/kite.AutoMuxing.json")
-end
-
-function M.muxEngine(selectEngine)
-    local Native = M.native()
-    local config = readJson(muxConfig()) or {}
-    local home = M.config().home
-    local root = installation(home)
-    local engine = pathValue(config.engine) or ""
-    if selectEngine then
-        local choice = aegisub.dialog.display({{class="label",label="Release muxing engine"}}, {"Installed","Choose file","Cancel"}, {close="Cancel"})
-        if choice == "Choose file" then
-            engine = aegisub.dialog.open("Select a muxing engine", "", Bridge.parentPath(engine) or "",
-                "Python file (*.py)|*.py", false, true)
-            if not engine then return nil end
-        elseif choice == "Installed" then
-            engine = ""
-        else
-            return nil
-        end
-    end
-    local base = engine ~= "" and Bridge.parentPath(engine)
-    local python = base and Bridge.joinPath(base, ".venv/Scripts/python.exe")
-    if not (python and Native.fileExists(engine) and Native.fileExists(python)) then
-        if selectEngine and engine ~= "" then return nil, "The selected engine requires its own Python environment." end
-        engine, base, python = "", nil, nil
-        if root then
-            base = Bridge.joinPath(root, "providers/muxing")
-            python = Bridge.joinPath(base, "runtime/python.exe")
-        end
-    end
-    local path = engine ~= "" and engine or (base and Bridge.joinPath(base, "release.py"))
-    local adapter = Bridge.joinPath(Bridge.decodedPath("?user"), "automation/include/kite/Automatons.muxing.py")
-    if not (path and python and Native.fileExists(path) and Native.fileExists(python) and Native.fileExists(adapter)) then
-        return nil, "Open the Hephaestus installer and select Muxing."
-    end
-    if selectEngine then
-        config.engine = engine ~= "" and engine or nil
-        local ok, err = Bridge.writeFile(muxConfig(), Json.encode(config))
-        if not ok then return nil, err end
-    end
-    local tools = {}
-    if root then
-        for _, name in ipairs({"mkvmerge","mkvextract","mpv"}) do
-            local file = Bridge.joinPath(root, "tools/bin/" .. name .. ".exe")
-            if Native.fileExists(file) then tools[name] = file end
-        end
-    end
-    return {python=python, adapter=adapter, path=path, custom=engine~="", tools=tools,
-        cache=Bridge.joinPath(home, "cache/muxing")}
-end
-
-function M.muxCall(engine, action, request)
-    local paths, err = Bridge.tempPaths("auto_muxing", {input=".json", result=".result.json", cancel=".cancel"})
-    if not paths then return nil, err end
-    request = request or {}
-    request.engine = engine.path
-    request.custom_engine = engine.custom
-    request.tools = engine.tools
-    request.cache = engine.cache
-    request.cancel_path = paths.cancel
-    local ok, detail = Bridge.writeFile(paths.input, Json.encode(request))
-    if ok then
-        ok, detail = M.native().launch(engine.python,
-            {"-I","-B","-X","utf8",engine.adapter,action,paths.input,paths.result}, action=="mux" and paths.cancel)
-    end
-    local result = readJson(paths.result)
-    Bridge.cleanup(paths)
-    if not ok or not result then return nil, (result and result.error) or detail or "Release muxing returned no result." end
-    return result
-end
-
-local function checkMux(engine, err)
-    if not engine then return err end
-    local result, detail = M.muxCall(engine, "check")
-    return result and ("Release muxing " .. result.version .. " | MKVToolNix / mpv") or detail
-end
-
 local function installerHint()
-    return "Open the Hephaestus installer and select the Aegisub profile and modules to install.\n" .. releases
+    return "Open the Hephaestus " .. M.version .. " installer and select the Aegisub profile and modules to install.\n" .. releases
 end
 
-function M.check(id)
-    local config = M.config()
-    local root, state = installation(config.home)
-    local binary = binaryAt(root)
-    if not binary then return M.notice(installerHint()) end
-    local items = id and {entry(id)} or M.catalog
-    local ok, result = pcall(M.nativeCall, binary, {"doctor"},
-        {home=config.home,device=config.device,module=id and items[1].name:lower() or "all"})
-    if not ok then return M.notice(result) end
-    if not result then return end
-    local lines = {"Hephaestus " .. tostring(result.version), config.home, "Device: " .. config.device}
-    if state and state.version and state.version ~= result.version then
-        lines[#lines+1] = "Package: " .. tostring(state.version)
+function M.open()
+    local binary = M.nativeBinary()
+    if not binary then
+        local button = aegisub.dialog.display({{class="textbox", text=installerHint(), x=0,y=0,width=65,height=5}},
+            {"Select installer","Close"}, {close="Close"})
+        if button ~= "Select installer" then return end
+        binary = aegisub.dialog.open("Select the Hephaestus installer", "", "", "Executable (*.exe)|*.exe", false, true)
+        if not binary then return end
     end
-    if not M.scriptPresent() then lines[#lines+1] = "Missing automation script: kite.Hephaestus.lua" end
-    local include = Bridge.joinPath(Bridge.decodedPath("?user"), "automation/include/kite")
-    for _, item in ipairs(items) do
-        local installed = selected(state, item)
-        lines[#lines+1] = item.name .. (installed and ": installed" or ": not selected")
-        if installed then
-            for _, name in ipairs(item.lua or {}) do
-                if not Bridge.fileExists(Bridge.joinPath(include, name .. ".lua"))
-                    and not Bridge.fileExists(Bridge.joinPath(include, name .. ".moon")) then
-                    lines[#lines+1] = "Missing Lua dependency: kite." .. name
-                end
-            end
-            for _, name in ipairs(item.tools or {}) do
-                local tool, message = M.tool(name)
-                lines[#lines+1] = tool or message
-            end
-            if item.id == "auto_muxing" then
-                local engine, problem = M.muxEngine()
-                lines[#lines+1] =  "Release muxing: " .. tostring(checkMux(engine, problem))
-            end
-        end
-    end
-    local names = {}
-    for name in pairs(result.checks or {}) do names[#names+1] = name end
-    table.sort(names)
-    for _, name in ipairs(names) do
-        local check = result.checks[name]
-        local status = check.ready and "ready" or (check.required == false and "optional, unavailable" or "unavailable")
-        lines[#lines+1] = name .. " (" .. status .. "): " .. tostring(check.detail)
-    end
-    M.notice(table.concat(lines, "\n"))
+    aegisub.progress.title("Hephaestus")
+    local ok, detail = M.native().launch(binary, {"manage", "--home", M.config().home,
+        "--aegisub", Bridge.decodedPath("?user")})
+    if not ok and detail ~= "Cancelled." then M.notice(detail) end
 end
 
 function M.nativeCall(exe, arguments, input, frameRange)
@@ -736,8 +703,8 @@ function M.nativeCall(exe, arguments, input, frameRange)
             return Json.encode(frame) .. "\n"
         end
     end
-    local vocalProgress = arguments[1] == "timing" and input and (input.operation == "isolate" or input.operation == "all")
-    local ok, result, message, code = pcall(M.native().run, exe, arguments, request, serve, vocalProgress)
+    local background = arguments[1] == "timing" and type(input) == "table" and input.automatic == true and input.audio_view == "tools"
+    local ok, result, message, code = pcall(M.native().run, exe, arguments, request, serve, background)
     if release then release() end
     if not ok then error(result, 0) end
     if not result then
@@ -749,69 +716,6 @@ function M.nativeCall(exe, arguments, input, frameRange)
     if value == Json.null then return nil end
     assert(type(value) == "table", "Invalid Hephaestus response.")
     return value
-end
-
-function M.configure()
-    local binary = M.nativeBinary()
-    if not binary then return M.notice(installerHint()) end
-    local config = M.config()
-    local args = {"configure", "--home", config.home, "--device", config.device}
-    if config.separator then args[#args+1]="--separator"; args[#args+1]=config.separator end
-    if config.separator_models then args[#args+1]="--separator-models"; args[#args+1]=config.separator_models end
-    local values = M.nativeCall(binary, args)
-    if not values then return end
-    if not pathValue(values.home) or not devices[values.device] then error("Invalid configuration.", 0) end
-    if not binaryAt(installation(values.home)) then return M.notice("The selected folder does not contain a Hephaestus installation.") end
-    values.version = 1
-    local ok, message = Bridge.writeFile(configPath(), Json.encode(values, {indent=true}))
-    M.notice(ok and "Shared configuration saved." or message)
-end
-
-function M.selectMuxEngine()
-    local engine, err = M.muxEngine(true)
-    if engine or err then M.notice(checkMux(engine, err)) end
-end
-
-function M.install(id)
-    local modules = id == "tools" and "timing,muxing" or id and entry(id).name:lower() or "all"
-    local binary = M.nativeBinary()
-    if not binary then
-        local button = aegisub.dialog.display({{class="textbox", text=installerHint(), x=0,y=0,width=65,height=5}},
-            {"Select installer","Close"}, {close="Close"})
-        if button ~= "Select installer" then return end
-        binary = aegisub.dialog.open("Select the Hephaestus installer", "", "", "Executable (*.exe)|*.exe", false, true)
-        if not binary then return end
-    end
-    local ok, detail = Bridge.runProcess({executable=binary,args={"install","--home",M.config().home,
-        "--aegisub",Bridge.decodedPath("?user"),"--modules",modules}})
-    M.notice(ok and "Installation complete. Reload Automation scripts in Aegisub." or tostring(detail))
-end
-
-function M.installModels()
-    return M.install("automask")
-end
-
-function M.supportsVocalProfiles()
-    local _, state = installation(M.config().home)
-    return state and type(state.vocal_profiles) == "table" or false
-end
-
-function M.installVocalProfile(profile)
-    local names = {fast="MDX-Net", quality="BS-RoFormer"}
-    local name = assert(names[profile], "Unknown vocal profile.")
-    local home = M.config().home
-    local root, state = installation(home)
-    local binary = binaryAt(root)
-    assert(binary and state, "Timing is not installed.")
-    local button = aegisub.dialog.display({{class="label", label="Download " .. name .. " and its required runtime?"}},
-        {"Install", "Cancel"}, {cancel="Cancel"})
-    if button ~= "Install" then return false end
-    aegisub.progress.task("Installing " .. name)
-    local ok, detail, code = Bridge.runProcess({executable=binary, args={"install", "--progress-window", "--home", home,
-        "--aegisub", Bridge.decodedPath("?user"), "--modules", "timing", "--vocals", profile,
-        "--host", state.managed_host and "managed" or "existing", "--device", "installed"}})
-    if not ok and code ~= 130 then M.notice(detail) end
-    return ok
 end
 
 do
@@ -878,6 +782,8 @@ do
         if #args==4 then
             local x,y,r,b=tonumber(args[1]),tonumber(args[2]),tonumber(args[3]),tonumber(args[4])
             check(x and y and r and b,"Invalid rectangular clip.")
+            if x>r then x,r=r,x end
+            if y>b then y,b=b,y end
             path=("m %s %s l %s %s %s %s %s %s"):format(x,y,r,y,r,b,x,b)
             factor=1
         else
@@ -934,7 +840,7 @@ do
         local visual={}
         local weight,explicitWeight=base.bold and 700 or 400,false
         local pbo=0
-        local clip
+        local clip, originalClip
         local function fontFor(st)
             local k=table.concat({st.fontname,tostring(st.fontsize),tostring(st.bold),tostring(st.italic),
                 tostring(st.underline),tostring(st.strikeout)},"\t")
@@ -958,6 +864,7 @@ do
                     if n=="clip" or n=="iclip" then
                         check(not clip,"The line contains multiple clips.")
                         clip=clipData(c)
+                        originalClip=c.raw
                     elseif n=="r" then
                         local st=c.value=="" and base or check(ctx.styles[c.value],"Style not found: "..c.value..".")
                         if seen then
@@ -1038,7 +945,7 @@ do
             end
         end
         check(t.scale_x.value>0 and t.scale_y.value>0,"Input scales must be positive.")
-        local result={anchor={x,y},layer=line.layer or 0,clip=clip,visible=table.concat(visual),glyphs={}}
+        local result={anchor={x,y},layer=line.layer or 0,clip=clip,originalClip=originalClip,visible=table.concat(visual),glyphs={}}
         if #drawings==1 and #visual==0 and pbo==0 and not drawings[1].paint.box then
             local g=drawings[1]
             g.quad=plane(t,g.width,g.height,0,0,g.width,g.height,scale)
@@ -1167,28 +1074,27 @@ do
     end
 
     local function selection(subs,sel,restoring)
-        local old,ids,modern,raw={},{},nil,{}
+        local modern,raw=nil,{}
         for _,i in ipairs(sel) do
             local l=subs[i]
             check(l.class=="dialogue","Select the sign's subtitle events.")
-            local r,name=metadata(l.extra or {})
-            if r and not r.role then
+            local r=metadata(l.extra or {})
+            check(not (r and r.role),"This sign was made with the old mesh tool and is no longer supported. Rebuild it from its source line.")
+            if r then
                 check(not modern or modern==r.id,"Open one Warp sign at a time.")
                 modern=r.id
-            elseif r then
-                ids[r.id]=name
             else
                 check(not l.comment,"Select uncommented dialogue lines.")
                 raw[#raw+1]={index=i,line=l,indices={i}}
             end
         end
-        check(not modern or (#raw==0 and not next(ids)),"Select the Warp sign on its own to edit it again.")
+        check(not modern or #raw==0,"Select the Warp sign on its own to edit it again.")
         local originals,state,total={},nil,nil
-        if modern or next(ids) then
+        if modern then
             for i=1,#subs do
                 local l=subs[i]
-                local r,name=metadata(l.extra or {})
-                if modern and r and not r.role then
+                local r=metadata(l.extra or {})
+                if r and not r.role then
                     if r.id==modern then
                         local entry=originals[r.slot] or {indices={}}
                         originals[r.slot]=entry
@@ -1198,28 +1104,12 @@ do
                             check(type(r.original)=="table" and type(r.original.text)=="string" and type(r.original.style)=="string"
                                 and type(r.original.start_time)=="number" and type(r.original.end_time)=="number"
                                 and (r.original.extra==nil or type(r.original.extra)=="table") and positive(r.count),"The original sign data is missing.")
-                            entry.index,entry.line,entry.count,entry.legacy=i,Ops.deepCopy(l),r.count,r.legacy
+                            check(restoring or r.legacy==nil,"This sign was made with the old mesh tool and is no longer supported. Use Restore originals, then warp it again.")
+                            entry.index,entry.line,entry.count=i,Ops.deepCopy(l),r.count
                             entry.original=r.original
                             for _,k in ipairs(fields) do entry.line[k]=r.original[k] end
                             entry.line.extra=entry.line.extra or {}
                             if r.slot==1 then state,total=r.state,r.total end
-                        end
-                    end
-                elseif not modern and r and r.role then
-                    if ids[r.id]==name then
-                        local entry=old[r.id] or {indices={}}
-                        old[r.id]=entry
-                        entry.indices[#entry.indices+1]=i
-                        if r.role=="source" then
-                            check(not entry.line,"The mesh contains duplicate source lines.")
-                            entry.index,entry.line=i,Ops.deepCopy(l)
-                            entry.line.comment=false
-                            entry.line.extra[name]=nil
-                        elseif r.role=="control" then
-                            check(not entry.legacy,"The mesh contains duplicate controls.")
-                            local clip=clipData(Context.firstTag(l.text,"clip"))
-                            check(clip,"The mesh control clip is missing.")
-                            entry.legacy={source=r.source,mode=r.mode,path=clip.path,factor=clip.factor}
                         end
                     end
                 end
@@ -1250,10 +1140,6 @@ do
                 raw[#raw+1]=entry
             end
         else
-            for _,entry in pairs(old) do
-                check(entry.line and entry.legacy,"The mesh source or its control is missing.")
-                raw[#raw+1]=entry
-            end
             table.sort(raw,function(a,b) return a.index<b.index end)
         end
         check(#raw>0,"Select the text and its layers.")
@@ -1275,7 +1161,9 @@ do
         local prefix=item.whole and line.text or g.prefix
         prefix=Ops.removeTagCalls(prefix,geometry):gsub("{}","")
         local clip=item.hidden and "\\clip(0,0,0,0)" or ""
-        if item.clip and not item.hidden then
+        if item.original_clip and l.originalClip and not item.hidden then
+            clip=l.originalClip
+        elseif item.clip and not item.hidden then
             clip= item.clip=="" and "\\clip(0,0,0,0)" or ((item.inverse and "\\iclip(4," or "\\clip(4,")..item.clip..")")
         end
         if item.whole then
@@ -1335,7 +1223,7 @@ do
                 end
                 local r={id=id,slot=i,part=j}
                 if j==1 then
-                    r.original,r.count,r.legacy=entry.original or snapshot(entry.line),#out,entry.legacy
+                    r.original,r.count=entry.original or snapshot(entry.line),#out
                     if i==1 then r.state,r.total=state,#entries end
                 end
                 l.extra[key]=Json.encode(r)
@@ -1414,7 +1302,6 @@ do
             aegisub.progress.task(("Preparing layer %d of %d"):format(i,#entries))
             local ok,l=pcall(layout,entry.line,ctx,scale)
             check(ok,"Line "..entry.index.." · "..tostring(not ok and l or ""))
-            l.legacy=entry.legacy
             layouts[i]=l
         end
         return entries,state,ctx,scale,layouts
@@ -1528,7 +1415,7 @@ do
             local before,after=wholeParts(Ops.removeTagCalls(original.text,geometry):gsub("{}",""))
             local name=l.drawing and ("drawing:"..i) or ("text:"..l.visible:gsub("%s+"," "):gsub("^ ",""):gsub(" $",""))
             if slots[name]==nil then slots[name]=nextSlot;nextSlot=nextSlot+1 end
-            layers[i]={anchor=l.anchor,slot=slots[name],drawing=l.drawing or l.vectorPaints,quad=w.quad,width=w.width,height=w.height,align=w.an,glyphs=glyphs,clip=l.clip,legacy=l.legacy,outline_only=not l.whole,
+            layers[i]={anchor=l.anchor,slot=slots[name],drawing=l.drawing or l.vectorPaints,quad=w.quad,width=w.width,height=w.height,align=w.an,glyphs=glyphs,clip=l.clip,outline_only=not l.whole,
                 event={fields=eventFields(original),original=original.text,before=before,after=after}}
         end
         local pin=state and state.corner_pin
@@ -1597,5 +1484,5 @@ do
     }
 end
 
-M.version = depctrl
-return depctrl:register(M)
+M.version = "2.2.0"
+return M

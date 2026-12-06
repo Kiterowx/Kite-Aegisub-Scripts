@@ -2,7 +2,7 @@ local function initializeScript()
 script_name        = "Chrono Suite"
 script_description = "Suite for subtitle timing, QC, cleanup, and workflow toolkit"
 script_author      = "Kiterow"
-script_version     = "1.8.1"
+script_version     = "1.8.2"
 script_namespace   = "kite.ChronoSuite"
 
 include("karaskel.lua")
@@ -97,7 +97,7 @@ if DependencyControl then
             { "kite.UI", version = "2.0.3",
               url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
               feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-            { "kite.Timing", version = "1.5.0",
+            { "kite.Timing", version = "1.5.3",
               url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
               feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
             { "kite.PyBridge", version = "2.0.2",
@@ -239,7 +239,7 @@ _____________
 The panel is organized around the current selection. Actions are
 triggered by pressing EXECUTE. Cleanup, Joinator and Final Data
 open directly and respect Apply to / Filter. Auto Timing and Extract KF
-are available in Hephaestus Fansubber / Automata / Timing.
+are available in Hephaestus / Automata / Audio.
 
    1.1. Apply to: defines the subset on which the panel sections act.
    1.2. Filter: text or numeric value paired with Apply to.
@@ -546,98 +546,19 @@ ______________
         optional cleanup affects the whole file, removing project paths,
         extradata, comments, Actor, Effect and empty dialogue lines.
 
-10. AUTO TIMING
-_______________
+10. Hephaestus / Automata / Audio / Timing
+Preview and apply line times in Timing.
 
-Auto Timing has two main methods, plus a separate Legacy path. Every
-control lives in this window and persists in the Chrono Suite
-configuration.
+11. Lazy / Busy
+Use Lazy with a waveform or Busy with voice and energy signals.
 
-   10.1. Method:
-         - Lazy: reads spoken activity from a peaks JSON. It is the
-           simple method and needs no extra module.
-         - Busy: combines silence, VAD, flux, RMS envelope, and optional
-           waveform data. It needs the Kite Timing module from
-           DependencyControl.
-   10.2. Mode for Lazy and Busy:
-         - Full + polish: detect the voice, then pad, chain, and snap to
-           video keyframes.
-         - Raw voice: move each line onto the detected voice start/end
-           with no padding. It does not use keyframes.
-         - Post current: keep the current in/out and only run the final
-           padding, chaining, and video-keyframe pass.
-   10.3. Waveform JSON: a peaks file (min/max samples). Type a path or
-         pick one with Browse...; it is cached for the session, and
-         Reload waveform cache forces a fresh read.
-   10.4. Keyframes come from the loaded video, the same way the audit
-         markers read them. Full + polish and Post current need them;
-         Raw voice does not.
-   10.5. Busy Files... opens only the file inputs used by Busy. If Busy
-         is processed without a JSON or Busy files, this window opens
-         first.
-   10.6. Legacy... opens the Legacy method selector and silence files.
-         Legacy aligns line edges to silence clusters, does not use video
-         keyframes, and writes [LZ ...] tags.
-   10.7. Style filter: All, All Default, Default+Alt, or an exact
-         style, plus a second exact style in the extra box.
-   10.8. Problem lines are marked in Effect with [TM-...] markers (no
-         voice, weak match, overlap, short, fast CPS), cleaned on the
-         next run.
+12. Tools / Keyframes
+In Hephaestus → Automata → Audio → Tools, choose Keyframes and click Export.
+You can keep editing while the log is generated. To see the cuts in Aegisub,
+open the log from the Video menu. In Timing, use Import log.
 
-
-11. AUTO TIMING: DETECTION & MARGINS
-____________________________________
-
-Lazy smooths the peak envelope, thresholds it, cleans the mask, and
-keeps the speech span each line is then padded around. Busy reuses the
-same final margins on its combined match.
-
-   11.1. Search ± (ms): how far beyond the line's own in/out to look
-         for the voice (0 = stay inside the line).
-   11.2. Smoothing (ms): width of the envelope smoothing window.
-   11.3. Auto threshold (Otsu): choose the speech/silence cut
-         automatically; off falls back to a percentile sensitivity.
-   11.4. Bridge gaps / Drop islands (ms): close micro-silences and
-         discard micro-blips before the span is measured.
-   11.5. Trim small edge spill: drop a faint, well-separated blip stuck
-         to a line edge so it does not stretch the timing.
-   11.6. Margins · post-timing: lead-in / lead-out, chain max out / in,
-         KF snap end / start, voice-cut limit, duration floor, and the
-         CPS flag — the default criteria that shape how the raw span
-         becomes the final in/out.
-
-
-12. EXTRACT KF
-______________
-
-Generates a keyframe log through SCXvid, with FFmpeg used for
-decoding. The SCXvid path, FFmpeg path, and log suffix are configured
-in Config → SCXvid.
-
-
-13. SCREAM DETECTOR
-___________________
-
-Audio-driven QA tool. Runs FFmpeg astats on the loaded audio/video and
-writes the [SCREAM] marker to lines whose interval is statistically
-loud relative to the rest of the analysed set.
-
-   13.1. Average line dB: mean power inside each subtitle interval.
-         Closer to 0 is stricter.
-   13.2. Strong sample dB: samples above this value count as strong
-         evidence.
-   13.3. Strong sample ratio (%): minimum percent of strong samples
-         per interval.
-   13.4. Minimum samples: ignores lines with too little audio
-         evidence.
-   13.5. Robust z-score: compares each line against the median/MAD of
-         the analysed set.
-   13.6. Apply to: All dialogue or Selected lines only.
-   13.7. Clear previous SCREAM marks: removes earlier [SCREAM] in
-         scope before writing new ones.
-   13.8. Reuse existing analysis log: skips FFmpeg if a previous log
-         exists. Useful for recalibration.
-
+13. Detect loud lines
+Detect loud lines marks Effect without changing times.
 
 14. CONFIG
 __________
@@ -647,7 +568,7 @@ Global configuration persisted between sessions.
    14.1. Language: en, es, pt.
    14.2. Auto Timing keeps its own source, mode, detection, margin, and
          silence controls in the Auto Timing window, not here.
-   14.3. SCXvid: SCXvid path, FFmpeg path, and log suffix.
+   14.3. Hephaestus / Automata / Audio / Tools / Keyframes
    14.4. Lead-In / Lead-Out / Chain: step in milliseconds for the
          lead utilities and max distance for Chain Left/Right.
    14.5. Kite Timing: base and maximum lead-in, base and maximum
@@ -699,7 +620,7 @@ __________________
 El panel se organiza en torno a la selección actual. Las acciones se
 ejecutan al pulsar EJECUTAR. Cleanup, Joinator y Final Data
 se abren directamente y respetan Aplicar a / Filtro. Auto Timing y
-Extraer KF están en Hephaestus Fansubber / Automata / Timing.
+Extraer KF están en Hephaestus / Automata / Audio.
 
    1.1. Aplicar a: define el subconjunto sobre el que actúan las
         secciones del panel.
@@ -1019,97 +940,19 @@ _____________________
    9.4. Text and Tag Cleanup: elimina signos visibles, espacios,
         comentarios y override tags conocidos sin alternarlos si no
         existen.
-10. AUTO TIMING
-_______________
+10. Hephaestus / Automata / Audio / Timing
+Revisa y aplica los tiempos con Timing.
 
-Auto Timing tiene dos métodos principales y una ruta Legacy aparte.
-Cada control vive en esta ventana y persiste en la configuración de
-Chrono Suite.
+11. Lazy / Busy
+Usa Lazy con una forma de onda o Busy con señales de voz y energía.
 
-   10.1. Método:
-         - Lazy: lee la actividad de voz desde un JSON de picos. Es el
-           método simple y no necesita módulo extra.
-         - Busy: combina silencios, VAD, flux, envolvente RMS y una onda
-           opcional. Necesita el módulo Kite Timing desde
-           DependencyControl.
-   10.2. Modo para Lazy y Busy:
-         - Completo + ajuste: detecta la voz y luego aplica márgenes,
-           encadenado y ajuste a keyframes del video.
-         - Voz bruta: mueve cada línea al inicio/final de la voz
-           detectada, sin márgenes. No usa keyframes.
-         - Post actual: conserva el in/out actual y solo aplica la
-           pasada final de márgenes, encadenado y keyframes del video.
-   10.3. JSON de onda: un archivo de picos (muestras min/max). Escribe
-         una ruta o elígela con Buscar...; se cachea en la sesión, y
-         Recargar caché de onda fuerza una relectura.
-   10.4. Los keyframes se leen del video cargado, igual que los
-         marcadores de auditoría. Completo + ajuste y Post actual los
-         necesitan; Voz bruta no.
-   10.5. Archivos Busy... abre solo las entradas de archivos usadas por
-         Busy. Si procesas Busy sin JSON ni archivos Busy, esta ventana
-         se abre primero.
-   10.6. Legacy... abre el selector de método Legacy y sus archivos de
-         silencios. Legacy ajusta los bordes a clústeres de silencio, no
-         usa keyframes del video e inscribe etiquetas [LZ ...].
-   10.7. Filtro de estilo: All, All Default, Default+Alt o un estilo
-         exacto, más un segundo estilo exacto en la caja extra.
-   10.8. Las líneas con problemas se marcan en Effect con marcadores
-         [TM-...] (sin voz, voz débil, solape, corta, CPS alto), que se
-         limpian en la siguiente ejecución.
+12. Tools / Keyframes
+En Hephaestus → Automata → Audio → Tools, elige Keyframes y pulsa Export.
+Puedes seguir editando mientras se genera el registro. Para ver los cortes
+en Aegisub, abre el registro desde el menú Vídeo. En Timing, usa Import log.
 
-
-11. AUTO TIMING: DETECCIÓN Y MÁRGENES
-_____________________________________
-
-Lazy suaviza la envolvente de picos, la umbraliza, limpia la máscara y
-conserva el tramo de voz que luego rellena cada línea. Busy reutiliza
-los mismos márgenes sobre su coincidencia combinada.
-
-   11.1. Buscar ± (ms): cuánto mirar más allá del in/out de la propia
-         línea para hallar la voz (0 = quedarse dentro de la línea).
-   11.2. Suavizado (ms): ancho de la ventana de suavizado.
-   11.3. Umbral automático (Otsu): elige el corte voz/silencio solo;
-         apagado recurre a una sensibilidad por percentil.
-   11.4. Unir huecos / Quitar islas (ms): cierra microsilencios y
-         descarta microdestellos antes de medir el tramo.
-   11.5. Recortar derrames de borde: descarta un destello tenue y bien
-         separado pegado al borde para que no estire el timing.
-   11.6. Márgenes · post-timing: lead-in / lead-out, cadena máx out /
-         in, snap KF fin / inicio, corte de voz, duración mínima y la
-         marca de CPS — los criterios por defecto que moldean cómo el
-         tramo bruto se vuelve el in/out final.
-
-
-12. EXTRAER KF
-______________
-
-Genera un log de keyframes mediante SCXvid, con apoyo de FFmpeg para la
-decodificación. Las rutas de SCXvid y FFmpeg y el sufijo del log se
-configuran en Config → SCXvid.
-
-
-13. SCREAM DETECTOR
-___________________
-
-Herramienta de QA basada en audio. Ejecuta FFmpeg astats sobre el
-audio/vídeo cargado e inscribe el marcador [SCREAM] en las líneas
-cuyo intervalo es estadísticamente fuerte respecto al resto.
-
-   13.1. Promedio dB: potencia media en el intervalo de cada
-         subtítulo. Más cerca de 0 es más estricto.
-   13.2. Muestra fuerte dB: muestras por encima de este valor cuentan
-         como evidencia fuerte.
-   13.3. Ratio muestra fuerte (%): porcentaje mínimo de muestras
-         fuertes por intervalo.
-   13.4. Muestras mínimas: ignora líneas con poca evidencia.
-   13.5. z-score robusto: compara cada línea contra mediana/MAD del
-         conjunto analizado.
-   13.6. Aplicar a: Todo el diálogo o solo Líneas seleccionadas.
-   13.7. Limpiar marcas SCREAM previas: borra [SCREAM] anteriores en
-         el ámbito antes de escribir nuevos.
-   13.8. Reutilizar log existente: evita ejecutar FFmpeg si ya existe
-         el log. Útil para recalibrar.
-
+13. Detect loud lines
+Detect loud lines marca Effect y conserva los tiempos.
 
 14. CONFIG
 __________
@@ -1119,7 +962,7 @@ Configuración global persistente entre sesiones.
    14.1. Idioma: en, es, pt.
    14.2. Auto Timing guarda sus propios controles de fuente, modo,
          detección, márgenes y silencios en su ventana, no aquí.
-   14.3. SCXvid: ruta de SCXvid, ruta de FFmpeg y sufijo del log.
+   14.3. Hephaestus / Automata / Audio / Tools / Keyframes
    14.4. Lead-In / Lead-Out / Cadena: paso en milisegundos de
          las utilidades de lead y distancia máxima de Chain
          Left/Right.
@@ -1172,7 +1015,7 @@ ___________________
 O painel se organiza em torno da seleção atual. As ações são
 executadas ao pressionar EXECUTAR. Cleanup, Joinator e Final Data
 abrem diretamente e respeitam Aplicar em / Filtro. Auto Timing e Extrair KF
-estão em Hephaestus Fansubber / Automata / Timing.
+estão em Hephaestus / Automata / Audio.
 
    1.1. Aplicar em: define o subconjunto sobre o qual as seções do
         painel atuam.
@@ -1484,96 +1327,19 @@ _____________________
    9.4. Text and Tag Cleanup: remove sinais visíveis, espaços,
         comentários e override tags conhecidos sem alterná-los quando
         ausentes.
-10. AUTO TIMING
-_______________
+10. Hephaestus / Automata / Audio / Timing
+Revise e aplique os tempos em Timing.
 
-Auto Timing tem dois métodos principais e uma rota Legacy separada.
-Cada controle vive nesta janela e persiste na configuração do Chrono
-Suite.
+11. Lazy / Busy
+Use Lazy com a forma de onda ou Busy com sinais de voz e energia.
 
-   10.1. Método:
-         - Lazy: lê a atividade de voz a partir de um JSON de picos. É
-           o método simples e não precisa de módulo extra.
-         - Busy: combina silêncios, VAD, flux, envelope RMS e uma onda
-           opcional. Precisa do módulo Kite Timing pelo DependencyControl.
-   10.2. Modo para Lazy e Busy:
-         - Completo + ajuste: detecta a voz e depois aplica margens,
-           encadeamento e ajuste a keyframes do vídeo.
-         - Voz bruta: move cada linha para o início/fim da voz
-           detectada, sem margens. Não usa keyframes.
-         - Pós atual: mantém o in/out atual e só aplica a passagem final
-           de margens, encadeamento e keyframes do vídeo.
-   10.3. JSON da onda: um arquivo de picos (amostras min/max). Digite
-         um caminho ou escolha com Procurar...; fica em cache na sessão,
-         e Recarregar cache da onda força nova leitura.
-   10.4. Os keyframes são lidos do vídeo carregado, do mesmo jeito que
-         os marcadores de auditoria. Completo + ajuste e Pós atual
-         precisam deles; Voz bruta não.
-   10.5. Arquivos Busy... abre só as entradas de arquivos usadas pelo
-         Busy. Se você processar Busy sem JSON nem arquivos Busy, esta
-         janela abre primeiro.
-   10.6. Legacy... abre o seletor do método Legacy e seus arquivos de
-         silêncios. Legacy ajusta as bordas a clusters de silêncio, não
-         usa keyframes do vídeo e inscreve tags [LZ ...].
-   10.7. Filtro de estilo: All, All Default, Default+Alt ou um estilo
-         exato, mais um segundo estilo exato na caixa extra.
-   10.8. Linhas com problemas são marcadas em Effect com marcadores
-         [TM-...] (sem voz, voz fraca, sobreposição, curta, CPS alto),
-         limpas na próxima execução.
+12. Tools / Keyframes
+Em Hephaestus → Automata → Audio → Tools, selecione Keyframes e clique em Export.
+Você pode continuar editando enquanto o arquivo é gerado. Para ver os cortes
+no Aegisub, abra o arquivo pelo menu Vídeo. Em Timing, use Import log.
 
-
-11. AUTO TIMING: DETECÇÃO E MARGENS
-___________________________________
-
-Lazy suaviza a envoltória de picos, aplica limiar, limpa a máscara e
-mantém o trecho de voz que depois preenche cada linha. Busy reutiliza
-as mesmas margens na sua correspondência combinada.
-
-   11.1. Buscar ± (ms): quanto olhar além do in/out da própria linha
-         para achar a voz (0 = ficar dentro da linha).
-   11.2. Suavização (ms): largura da janela de suavização.
-   11.3. Limiar automático (Otsu): escolhe o corte voz/silêncio
-         sozinho; desligado recorre a uma sensibilidade por percentil.
-   11.4. Unir lacunas / Remover ilhas (ms): fecha microssilêncios e
-         descarta microlampejos antes de medir o trecho.
-   11.5. Aparar derrames de borda: descarta um lampejo fraco e bem
-         separado colado à borda para não esticar o timing.
-   11.6. Margens · pós-timing: lead-in / lead-out, cadeia máx out / in,
-         snap KF fim / início, corte de voz, duração mínima e a marca
-         de CPS — os critérios padrão que moldam como o trecho bruto
-         vira o in/out final.
-
-
-12. EXTRAIR KF
-______________
-
-Gera um log de keyframes por meio do SCXvid, com apoio do FFmpeg para
-a decodificação. O caminho do SCXvid, o caminho do FFmpeg e o sufixo
-do log são configurados em Config → SCXvid.
-
-
-13. SCREAM DETECTOR
-___________________
-
-Ferramenta de QA baseada em áudio. Executa FFmpeg astats no
-áudio/vídeo carregado e escreve o marcador [SCREAM] nas linhas cujo
-intervalo é estatisticamente forte em relação ao restante.
-
-   13.1. Média dB: potência média no intervalo de cada legenda. Mais
-         perto de 0 é mais estrito.
-   13.2. Amostra forte dB: amostras acima deste valor contam como
-         evidência forte.
-   13.3. Razão amostra forte (%): porcentagem mínima de amostras
-         fortes por intervalo.
-   13.4. Amostras mínimas: ignora linhas com pouca evidência.
-   13.5. z-score robusto: compara cada linha contra mediana/MAD do
-         conjunto analisado.
-   13.6. Aplicar em: Todo o diálogo ou somente Linhas selecionadas.
-   13.7. Limpar marcas SCREAM anteriores: apaga [SCREAM] anteriores
-         no escopo antes de escrever novos.
-   13.8. Reutilizar log existente: evita executar FFmpeg se já existe
-         o log. Útil para recalibrar.
-
+13. Detect loud lines
+Detect loud lines marca Effect e mantém os tempos.
 
 14. CONFIG
 __________
@@ -1583,8 +1349,7 @@ Configuração global persistente entre sessões.
    14.1. Idioma: en, es, pt.
    14.2. O Auto Timing guarda seus próprios controles de fonte, modo,
          detecção, margens e silêncios na sua janela, não aqui.
-   14.3. SCXvid: caminho do SCXvid, caminho do FFmpeg e sufixo do
-         log.
+   14.3. Hephaestus / Automata / Audio / Tools / Keyframes
    14.4. Lead-In / Lead-Out / Cadeia: passo em
          milissegundos das utilidades de lead e distância máxima de
          Chain Left/Right.
@@ -1619,7 +1384,7 @@ Segue a ordem das linhas, preserva durações e rejeita tempos negativos.
 ]],
 }
 local function showHelp()
-    aegisub.dialog.display({{class="textbox", text="Auto Timing, Scream Detector and SCXvid: Hephaestus Fansubber / Automata / Timing.\n\n" .. (suiteHelp[currentLang] or suiteHelp.en), x=0, y=0, width=45, height=25}}, {L("help_btn_close")})
+    aegisub.dialog.display({{class="textbox", text=(suiteHelp[currentLang] or suiteHelp.en), x=0, y=0, width=45, height=25}}, {L("help_btn_close")})
 end
 
 local function showConfigDialog()

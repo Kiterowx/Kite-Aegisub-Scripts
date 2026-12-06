@@ -1,7 +1,7 @@
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
     name = "kite.Timing",
-    version = "1.5.2",
+    version = "1.5.3",
     description = "Voice-timing engines: multi-signal/waveform onset detection and legacy silence timing",
     author = "Kiterow",
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
@@ -16,7 +16,7 @@ local depctrl = DependencyControl({
 })
 depctrl:requireModules()
 
-local moduleVersion = "1.5.2"
+local moduleVersion = "1.5.3"
 local function tryRequire(name) local ok, value = pcall(require, name); if ok then return value end end
 local Core = assert(tryRequire("kite.Core"), "kite.Core is required")
 local LineOps = assert(tryRequire("kite.Core"), "kite.Core is required").LineOps
@@ -3395,7 +3395,7 @@ local extraLang = {
     en = {
         btn_config="Config", btn_help="Help", help_btn_close="Cancel",
         cfg_title="Chrono Suite Config", cfg_lbl_language="Language:",
-        cfg_lbl_scxvid="SCXvid", cfg_lbl_scxvid_path="SCXvid path:", cfg_lbl_ffmpeg_path="FFmpeg path:", cfg_lbl_log_suffix="Log suffix:",
+        cfg_lbl_ffmpeg_path="FFmpeg path:", cfg_lbl_log_suffix="Log suffix:",
         cfg_lbl_leadutil="Lead-In / Lead-Out / Chain", cfg_lbl_lead_step="Step (ms):", cfg_lbl_chain_cap="Chain max (ms):",
         cfg_lbl_kite="Kite Timing", cfg_lbl_lead_in_base="Lead-in base:", cfg_lbl_lead_in_max="Lead-in max:", cfg_lbl_lead_out_base="Lead-out base:", cfg_lbl_lead_out_max="Lead-out max:", cfg_lbl_lead_out_chain="Chain out:", cfg_lbl_chain_gap_max="Chain gap:",
         cfg_lbl_bidir="Bidirectional Snapping", cfg_lbl_bidir_snap="Snap range (frames):", cfg_lbl_snap_protect="Directional range (ms):",
@@ -3412,7 +3412,7 @@ local extraLang = {
     es = {
         btn_config="Config", btn_help="Ayuda", help_btn_close="Cancel",
         cfg_title="Config de Chrono Suite", cfg_lbl_language="Idioma:",
-        cfg_lbl_scxvid="SCXvid", cfg_lbl_scxvid_path="Ruta de SCXvid:", cfg_lbl_ffmpeg_path="Ruta de FFmpeg:", cfg_lbl_log_suffix="Sufijo del log:",
+        cfg_lbl_ffmpeg_path="Ruta de FFmpeg:", cfg_lbl_log_suffix="Sufijo del log:",
         cfg_lbl_leadutil="Lead-In / Lead-Out / Cadena", cfg_lbl_lead_step="Paso (ms):", cfg_lbl_chain_cap="Cadena máx (ms):",
         cfg_lbl_kite="Kite Timing", cfg_lbl_lead_in_base="Lead-in base:", cfg_lbl_lead_in_max="Lead-in máximo:", cfg_lbl_lead_out_base="Lead-out base:", cfg_lbl_lead_out_max="Lead-out máximo:", cfg_lbl_lead_out_chain="Salida en cadena:", cfg_lbl_chain_gap_max="Gap de cadena:",
         cfg_lbl_bidir="Bidirectional Snapping", cfg_lbl_bidir_snap="Rango de snap (frames):", cfg_lbl_snap_protect="Rango direccional (ms):",
@@ -3430,7 +3430,7 @@ local extraLang = {
     pt = {
         btn_config="Config", btn_help="Ajuda", help_btn_close="Cancel",
         cfg_title="Config do Chrono Suite", cfg_lbl_language="Idioma:",
-        cfg_lbl_scxvid="SCXvid", cfg_lbl_scxvid_path="Caminho do SCXvid:", cfg_lbl_ffmpeg_path="Caminho do FFmpeg:", cfg_lbl_log_suffix="Sufixo do log:",
+        cfg_lbl_ffmpeg_path="Caminho do FFmpeg:", cfg_lbl_log_suffix="Sufixo do log:",
         cfg_lbl_leadutil="Lead-In / Lead-Out / Cadeia", cfg_lbl_lead_step="Passo (ms):", cfg_lbl_chain_cap="Cadeia máx (ms):",
         cfg_lbl_kite="Kite Timing", cfg_lbl_lead_in_base="Lead-in base:", cfg_lbl_lead_in_max="Lead-in máximo:", cfg_lbl_lead_out_base="Lead-out base:", cfg_lbl_lead_out_max="Lead-out máximo:", cfg_lbl_lead_out_chain="Saída em cadeia:", cfg_lbl_chain_gap_max="Gap da cadeia:",
         cfg_lbl_bidir="Bidirectional Snapping", cfg_lbl_bidir_snap="Alcance de snap (frames):", cfg_lbl_snap_protect="Alcance direcional (ms):",
@@ -3451,7 +3451,6 @@ local localePatch = {
     en = {
         err_no_active_dialogue   = "No valid active dialogue lines found.",
         err_no_sync_point        = "Data Import — Songs: no sync point found.\nNeed Comment line with layer 50.",
-        err_scxvid_not_found     = "SCXvid not found:\n%s",
         err_ffmpeg_not_found     = "FFmpeg not found:\n%s",
         err_cannot_create_batch  = "Error: cannot create temp batch file",
         err_cannot_create_directory = "Error: cannot create the working directory",
@@ -3513,7 +3512,6 @@ local localePatch = {
     es = {
         err_no_active_dialogue   = "No se encontraron líneas de diálogo activas válidas.",
         err_no_sync_point        = "Importar datos — Songs: no se encontró punto de sincronización.\nSe requiere línea Comment con layer 50.",
-        err_scxvid_not_found     = "SCXvid no encontrado:\n%s",
         err_ffmpeg_not_found     = "FFmpeg no encontrado:\n%s",
         err_cannot_create_batch  = "Error: no se pudo crear el archivo batch temporal",
         err_cannot_create_directory = "Error: no se pudo crear el directorio de trabajo",
@@ -3575,7 +3573,6 @@ local localePatch = {
     pt = {
         err_no_active_dialogue   = "Nenhuma linha de diálogo ativa válida encontrada.",
         err_no_sync_point        = "Importar dados — Songs: ponto de sincronia não encontrado.\nNecessário linha Comment com layer 50.",
-        err_scxvid_not_found     = "SCXvid não encontrado:\n%s",
         err_ffmpeg_not_found     = "FFmpeg não encontrado:\n%s",
         err_cannot_create_batch  = "Erro: não foi possível criar o arquivo batch temporário",
         err_cannot_create_directory = "Erro: não foi possível criar o diretório de trabalho",

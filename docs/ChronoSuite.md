@@ -1,4 +1,4 @@
-# Chrono Suite 1.8.1
+# Chrono Suite 1.8.2
 
 Chrono has direct **Cleanup**, **Joinator** and **Final Data** buttons. The remaining editors stay in Tools.
 
@@ -13,7 +13,7 @@ Open **Chrono Suite** for the combined panel. **Chrono Suite/Config** and **Chro
 ## Start with the intended operation
 
 - To review existing timing: select dialogue, choose an Audit preset, inspect markers in Effect and correct flagged lines. Use the audit flags to guide a review of the scene.
-- To time dialogue against the audio, open [Hephaestus Timing](AutoTiming.md), choose **Lazy** or **Busy** and load the corresponding data. Use **Raw voice** to check the detected speech boundaries before adding margins or snapping to keyframes.
+- To time dialogue against the audio, open [Hephaestus Timing](AutoTiming.md), choose **Lazy** or **Busy** and load the corresponding data. Use **Raw Timing** to check the detected speech boundaries before adding margins or snapping to keyframes.
 - To edit text: choose a utility and execute with the intended selection. Multiple nonempty sections execute in the panel's defined order; leave unrelated sections empty.
 - To prepare delivery properties: open Final Data. Editing credits is separate from its optional whole-file cleanup; this option deliberately exceeds the current selection.
 

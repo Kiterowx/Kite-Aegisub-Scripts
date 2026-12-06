@@ -2,7 +2,7 @@
 
 [English](../AutoBlur.md) | Español | [Índice](../../README.es.md#documentación)
 
-Blur mide cómo cambia la nitidez del fondo durante una línea de diálogo y escribe una curva de desenfoque en el ASS. Abre **Hephaestus Fansubber → Automata → Blur**. Para instalarlo, consulta la [guía de Hephaestus](Hephaestus.md#instalacion).
+Blur mide cómo cambia la nitidez del fondo durante una línea de diálogo y escribe una curva de desenfoque en el ASS. Abre **Hephaestus → Automata → Blur**. Para instalarlo, consulta la [guía de Hephaestus](Hephaestus.md#instalacion).
 
 ## Uso
 

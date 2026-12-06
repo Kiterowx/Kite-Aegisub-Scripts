@@ -1,30 +1,11 @@
 local function initializeScript()
 package.preload["Yutils"] = function() return require("tstools.Yutils") end
 
-script_name = "Hephaestus Fansubber"
-script_description = "Drawing, Mask, Motion, Warp, Timing, Blur and Muxing for Aegisub."
+script_name = "Hephaestus"
+script_description = "Drawing, Mask, Motion, Warp, Audio, Blur and Muxing for Aegisub."
 script_author = "Kiterow"
-script_version = "1.5.0"
+script_version = "2.2.0"
 script_namespace = "kite.Hephaestus"
-
-local DependencyControl = require("l0.DependencyControl")
-local dependencies = DependencyControl({
-    feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
-    {
-        {"tstools.Yutils", version="1.0.0", feed="https://raw.githubusercontent.com/TypesettingTools/Yutils/master/DependencyControl.json"},
-        {"ZF.main", version="2.3.0", feed="https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json"},
-        {"aka.command", version="1.0.2", feed="https://raw.githubusercontent.com/Akatmks/Akatsumekusa-Aegisub-Scripts/master/DependencyControl.json"},
-        {"kite.AssContext", version="2.0.1", feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.Automatons", version="1.5.0", feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.Core", version="2.0.3", feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.MotionEngine", version="3.9.2", feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.PyBridge", version="2.0.4", feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.ShapeOptimizer", version="2.0.1", feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.Timing", version="1.5.2", feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI", version="2.0.4", feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-    }
-})
-dependencies:requireModules()
 
 local Automatons = require("kite.Automatons")
 local lineProgress = require("kite.Core").LineOps.progress
@@ -331,7 +312,7 @@ local function registerAutoMotion()
     local Media = require("kite.PyBridge").Media
     local Json = require("l0.dkjson")
     local Copy = Lines.deepCopy
-    local DATA_KEY, LINK_KEY = "_kite_automotion_v1", "_kite_automotion_source"
+    local LINK_KEY = "_kite_automotion_source"
     local preferences = require("kite.UI").settings(script_namespace, script_version, {native={planar=false,stability=0.25}}, {})
     local Engine
     local AutoMotion = {}
@@ -356,22 +337,6 @@ local function registerAutoMotion()
         local value, _, message = Json.decode(text, 1, nil)
         Check(type(value) == "table", "Could not read the motion data: " .. tostring(message or "invalid JSON"))
         return value
-    end
-
-    local function LegacyRecords(subs)
-        local records = {}
-        for i = 1, #subs do
-            local line = subs[i]
-            local value = line.class == "dialogue" and line.comment and line.extra and line.extra[DATA_KEY]
-            if value then
-                local record = Decode(value)
-                Check(record.version == 1 and type(record.id) == "string" and type(record.ae) == "string"
-                    and type(record.sources) == "table", "Unsupported motion record on line " .. i)
-                record.index = i
-                records[#records + 1] = record
-            end
-        end
-        return records
     end
 
     local function LibraryPaths()
@@ -457,26 +422,6 @@ local function registerAutoMotion()
             end
             error(tostring(message) .. (#failures > 0 and ("\nCould not restore: " .. table.concat(failures, "\n")) or ""), 0)
         end
-    end
-
-    local function MigrateLegacy(subs, selection)
-        local legacy = LegacyRecords(subs)
-        if #legacy == 0 then return selection end
-        local existing = {}
-        for _, record in ipairs(Records()) do existing[record.id] = true end
-        for _, record in ipairs(legacy) do if not existing[record.id] then SaveRecord(record) end end
-        return Lines.transaction(subs, "Motion: migrate library to JSON", function()
-            local selected = Copy(selection)
-            for i = #legacy, 1, -1 do
-                local deleted = legacy[i].index
-                subs.delete(deleted)
-                for j = #selected, 1, -1 do
-                    if selected[j] == deleted then table.remove(selected, j)
-                    elseif selected[j] > deleted then selected[j] = selected[j] - 1 end
-                end
-            end
-            return selected
-        end)
     end
 
     local function Selection(subs, selection)
@@ -665,27 +610,23 @@ local function registerAutoMotion()
     local function History(subs, selection)
         local records = Records(subs)
         if #records == 0 then Notice("This project has no saved motion tracks."); return selection end
-        local labels, byLabel = {}, {}
+        local labels = {}
         for _, record in ipairs(records) do
-            local label = string.format("%d. %s · f%d–%d · %s", #labels + 1, record.name, record.start_frame,
+            labels[#labels + 1] = string.format("%d. %s · f%d–%d · %s", #labels + 1, record.name, record.start_frame,
                 record.start_frame + record.count - 1, record.created or "")
-            labels[#labels + 1], byLabel[label] = label, record
         end
-        local button, values = aegisub.dialog.display({
-            {class="label", label="Tracks are saved alongside the ASS file. Reapply uses the saved After Effects data.", x=0,y=0,width=9,height=1},
-            {class="dropdown", name="motion", items=labels, value=labels[1], x=0,y=1,width=9,height=1},
-            {class="label", label="Alignment", x=0,y=2,width=2,height=1},
-            {class="dropdown", name="mapping", items={"Original frames", "Align to selection start"},
-                value="Original frames", x=2,y=2,width=7,height=1},
-            {class="label", label="Deleting a track restores this project's original lines, including any lines you edited later.\nUndo can recover the edits. The track file is permanently deleted.", x=0,y=3,width=9,height=2},
-        }, {"Reapply", "Delete and restore", "Close"}, {ok="Reapply", close="Close"})
-        if button == "Close" or not values then return selection end
-        local record = Check(byLabel[values.motion], "Select a track.")
-        if button == "Delete and restore" then return Restore(subs, nil, record, true) end
-        if button ~= "Reapply" then return selection end
+        local exe = Check(Automatons.nativeBinary("automotion"), Automatons.missing("automotion"))
+        local reply = Automatons.nativeCall(exe, {"motion", "history"}, {tracks=labels})
+        if not reply then return selection end
+        Check(type(reply) == "table" and type(reply.index) == "number" and reply.index % 1 == 0
+            and reply.index >= 1 and reply.index <= #records
+            and (reply.action == "restore" or reply.action == "reapply") and type(reply.align) == "boolean",
+            "Project history returned an invalid response.")
+        local record = records[reply.index]
+        if reply.action == "restore" then return Restore(subs, nil, record, true) end
         local window = Selection(subs, selection)
         local origin = record.start_frame
-        if values.mapping == "Align to selection start" then
+        if reply.align then
             origin = window.start_frame
         else
             local video = Media.projectPath("video")
@@ -715,10 +656,7 @@ local function registerAutoMotion()
 
     local function Guard(callback)
         return function(subs, selection, active)
-            local ok, result = pcall(function()
-                selection = MigrateLegacy(subs, selection)
-                return callback(subs, selection, active)
-            end)
+            local ok, result = pcall(callback, subs, selection, active)
             if ok then return result end
             if aegisub.progress.is_cancelled() then aegisub.cancel() end
             Notice("AutoMotion\n\n" .. tostring(result))
@@ -735,19 +673,15 @@ local function registerAutoMotion()
     AutoMotion.LoadEngine, AutoMotion.BuildRequest, AutoMotion.RunBackend = LoadEngine, BuildRequest, RunBackend
     AutoMotion.Records, AutoMotion.Apply, AutoMotion.Restore = Records, Apply, Restore
     AutoMotion.Generate, AutoMotion.History, AutoMotion.RemoveSelected = Generate, History, RemoveSelected
-    AutoMotion.DataKey, AutoMotion.LinkKey = DATA_KEY, LINK_KEY
-    AutoMotion.LibraryPaths, AutoMotion.SaveRecord, AutoMotion.MigrateLegacy = LibraryPaths, SaveRecord, MigrateLegacy
+    AutoMotion.LinkKey = LINK_KEY
+    AutoMotion.LibraryPaths, AutoMotion.SaveRecord = LibraryPaths, SaveRecord
     return AutoMotion
 end
 
 local function registerAutoMask()
-    local KiteUI = require("kite.UI")
     local LineOps = require("kite.Core").LineOps
     local AssDrawing = require("kite.ShapeOptimizer").AssDrawing
     local script_name = "Mask"
-    local script_description = "Select an area, remove lettering and export an ASS patch or contour."
-    local script_version = "2.7.0"
-    local script_namespace = "kite.AutoMask"
     local BACKEND_RESPONSE_VERSION = 1
     local maxTimelineFrame = 2147483647
     local copyLine = LineOps.copy
@@ -755,13 +689,6 @@ local function registerAutoMask()
     local validShapePath = AssDrawing.validateAutoMaskPath
     local validDrawingLine = AssDrawing.validateAutoMaskLine
     local roundInt = LineOps.round
-    local SETTINGS = KiteUI.settings(script_namespace, script_version, {
-      main = {
-        guide_mode = "whole"
-      }
-    }, { }, {
-      "kite.Automask"
-    })
     local currentVideoFrame
     currentVideoFrame = function()
       local props = LineOps.projectProperties()
@@ -1004,26 +931,14 @@ local function registerAutoMask()
         return applyClip(subs, items, parsed.groups, true)
       end
     end
-    local topLevelClipCounts
-    topLevelClipCounts = function(text)
-      local clipCount, iclipCount = 0, 0
-      local _list_0 = LineOps.tagCalls(text, {
-        clip = true,
-        iclip = true
-      })
-      for _index_0 = 1, #_list_0 do
-        local call = _list_0[_index_0]
-        if call.top_level then
-          if call.name == "clip" then
-            clipCount = clipCount + 1
-          else
-            iclipCount = iclipCount + 1
-          end
-        end
+    local function checkGuide(text)
+      local count = 0
+      for _, call in ipairs(LineOps.tagCalls(text, {clip=true, iclip=true})) do
+        count = count + 1
+        assert(call.top_level and call.name == "clip" and count == 1, "Mask accepts one static, regular clip per line.")
       end
-      return clipCount, iclipCount
     end
-    local function openMask(subs, sel, profile, inside, immediate)
+    local function openMask(subs, sel)
       local binary = assert(Automatons.nativeBinary("automask"), "Install Mask from the Hephaestus installer.")
       local items, reason = collectItems(subs, sel)
       if not items then error(reason, 0) end
@@ -1032,10 +947,7 @@ local function registerAutoMask()
       local regions, styles = {}, nil
       for i, item in ipairs(items) do
         local text = tostring(item.line.text or "")
-        if immediate then
-          local clips, inverse = topLevelClipCounts(text)
-          assert(clips == 1 and inverse == 0, "Classic AutoGrask requires exactly one plain clip on each selected line.")
-        end
+        checkGuide(text)
         local region = {order=item.order, text=text}
         if text:find("\\p%s*%d") then
           styles = styles or require("kite.AssContext").styleBake.collectStyles(subs)
@@ -1050,7 +962,7 @@ local function registerAutoMask()
         assert(frame, "Could not read the current video frame.")
         local w, h = scriptResolution(subs, frame.width, frame.height)
         return Automatons.nativeCall(binary, {"mask"}, {frame=frame, playres={w,h}, regions=regions,
-          profile=profile,inside=not not inside,immediate=not not immediate,
+          profile="direct",
           settings={home=config.home,device=config.device or "auto"}})
       end)
       if not reply then return sel, sel[1] end
@@ -1059,15 +971,6 @@ local function registerAutoMask()
       assert(parsed, resultError)
       local selection = LineOps.transaction(subs, script_name, function() return applyResult(subs, items, parsed) end)
       return selection, selection[1]
-    end
-    local function main(subs,sel) return openMask(subs,sel,"direct",false,false) end
-    local mainInside
-    mainInside = function(subs, sel)
-      return openMask(subs,sel,"auto",true,false)
-    end
-    local mainClassic
-    mainClassic = function(subs, sel)
-      return openMask(subs,sel,"autogrask-classic",false,true)
     end
     local validate
     validate = function(subs, sel)
@@ -1083,53 +986,7 @@ local function registerAutoMask()
       end
       return true
     end
-    local validateClip
-    validateClip = function(subs, sel)
-      if not (validate(subs, sel)) then
-        return false
-      end
-      for _index_0 = 1, #sel do
-        local index = sel[_index_0]
-        local text = tostring(subs[index].text or "")
-        local clipCount, iclipCount = topLevelClipCounts(text)
-        if clipCount == 0 or iclipCount > 0 then
-          return false
-        end
-      end
-      return true
-    end
-    if aegisub and aegisub.register_macro then
-      local entries = {
-        {
-          "Open",
-          script_description,
-          main,
-          validate,
-          backend = false
-        },
-        {
-          "Surface profiles",
-          "Detect and reconstruct surfaces with the profile editor.",
-          function(subs, sel) return openMask(subs,sel,"auto",SETTINGS:values("main").guide_mode=="inside",false) end,
-          validate,backend=false
-        },
-        {
-          "Find surface inside clip",
-          "Detect the surface contained inside each clip.",
-          mainInside,
-          validateClip,
-          backend=false
-        },
-        {
-          "Classic AutoGrask",
-          "Run the original clip-guided AutoGrask profile.",
-          mainClassic,
-          validateClip,
-          backend=false
-        }
-      }
-      Automatons.register("automask", entries)
-    end
+    Automatons.register("automask", {{"","Select a region, detect ink or repair the background.",openMask,validate,backend=false}})
     return
 end
 
@@ -1161,6 +1018,9 @@ local function registerAutoDrawing()
     local DEFAULTS = {
         mode = "auto",
         trace_profile = "balanced",
+        reduction = "medium",
+        size_percent = 100,
+        rgba_error = 0,
         threshold = 50,
         p_scale = 4,
         simplify = 1.0,
@@ -1179,10 +1039,12 @@ local function registerAutoDrawing()
     }
 
     local MODES = { "auto", "alpha", "white-matte", "dark-matte", "luma", "color" }
-    local traceProfiles = { "balanced", "quality" }
+    local traceProfiles = { "balanced", "quality", "compact" }
     local POSITIONS = { "0,0", "Active pos", "Manual" }
     local COLORS = { "style", "source" }
     local optionLimits = {
+        size_percent = { min = 0.01, max = 100 },
+        rgba_error = { min = 0, max = 7, integer = true },
         svg_precision = { min = 0, max = 5, integer = true },
         svg_arc_degrees = { min = 1, max = 90 },
         threshold = { min = 0, max = 100, integer = true },
@@ -1214,6 +1076,8 @@ local function registerAutoDrawing()
         values = type(values) == "table" and values or {}
         local normalized = {}
         normalized.mode = listContains(MODES, values.mode) and values.mode or DEFAULTS.mode
+        normalized.reduction = listContains({"light", "medium", "strong"}, values.reduction) and values.reduction or DEFAULTS.reduction
+        normalized.merge_edges = values.merge_edges ~= false
         normalized.trace_profile = listContains(traceProfiles, values.trace_profile) and values.trace_profile or DEFAULTS.trace_profile
         normalized.position = listContains(POSITIONS, values.position) and values.position or DEFAULTS.position
         normalized.color = listContains(COLORS, values.color) and values.color or DEFAULTS.color
@@ -1253,6 +1117,10 @@ local function registerAutoDrawing()
         main = {
             mode = DEFAULTS.mode,
             trace_profile = DEFAULTS.trace_profile,
+            reduction = DEFAULTS.reduction,
+            size_percent = DEFAULTS.size_percent,
+            rgba_error = DEFAULTS.rgba_error,
+            merge_edges = true,
             color = DEFAULTS.color,
             threshold = DEFAULTS.threshold,
             p_scale = DEFAULTS.p_scale,
@@ -1269,7 +1137,7 @@ local function registerAutoDrawing()
             svg_precision = DEFAULTS.svg_precision,
             svg_arc_degrees = DEFAULTS.svg_arc_degrees,
         },
-    }, {}, {"kite.PNG2ASS"})
+    }, {})
 
     local function activePos(text)
         local position = LineOps.position(text)
@@ -1674,350 +1542,13 @@ local function registerAutoDrawing()
     PNG2ASS.can_run = PNG2ASS.CanRun
 
     if aegisub and aegisub.register_macro then
-        Automatons.register("png2ass", {{"Convert",script_description,PNG2ASS.Main,PNG2ASS.CanRun,backend=false}})
+        Automatons.register("png2ass", {{"",script_description,PNG2ASS.Main,PNG2ASS.CanRun,backend=false}})
     end
 
     return PNG2ASS
 end
 
 local function registerAutoTiming()
-local function createAudio()
-    local manager, bridge, ui = Automatons, require("kite.PyBridge"), require("kite.UI")
-    local function run(mode, selection, suffix)
-        local binary = manager.nativeBinary("chrono_audio")
-        if not binary then ui.message("Install Timing from Configure."); return selection end
-        local source = bridge.Media.projectPath(mode == "keyframes" and "video" or "audio", {fallbackVideo=true}) or ""
-        local output = bridge.parentPath(source) or ""
-        if output:match("^%a:$") then output = output .. "\\" end
-        local cfg = manager.config()
-        local request = {operation=mode, interactive=true, source=source, output=output, home=cfg.home,
-            ffmpeg=manager.tool("ffmpeg"), keyframe_suffix=suffix}
-        if mode == "all" or mode == "keyframes" then
-            local tool, message = manager.tool("scxvid")
-            if mode == "keyframes" and not tool then ui.message(message); return selection end
-            request.scxvid = tool
-        end
-        if mode == "all" and request.scxvid then
-            local video=bridge.Media.projectPath("video")
-            if video and video~="" then request.video=video end
-        end
-        if mode == "all" or mode == "isolate" then
-            request.device, request.separator, request.model_dir = cfg.device, cfg.separator, cfg.separator_models
-            if manager.supportsVocalProfiles() then request.allow_profile_install = true end
-        end
-        local reply=manager.nativeCall(binary, {"timing"}, request)
-        if reply and reply.install_vocal_profile then
-            if not manager.installVocalProfile(reply.install_vocal_profile) then return selection end
-            binary = assert(manager.nativeBinary("chrono_audio"), "Timing is not installed.")
-            local resume = reply.resume
-            resume.ffmpeg, resume.scxvid = manager.tool("ffmpeg"), manager.tool("scxvid")
-            reply = manager.nativeCall(binary, {"timing"}, resume)
-        end
-        if reply then ui.message("Timing outputs:\n" .. table.concat(reply.outputs,"\n")) end
-        return selection
-    end
-    return {run=run}
-end
-local function createWaveform()
-local script_version = "1.3.7"
-local PyBridge, Core = require("kite.PyBridge"), require("kite.Core")
-local LineOps, Media = Core.LineOps, PyBridge.Media
-local sharedUI = require("kite.UI")
-local trim = LineOps.trim
-local roundInt = LineOps.round
-local fileExists = PyBridge.fileExists
-local joinPath = PyBridge.joinPath
-local dirName
-dirName = function(path)
-  return tostring(path or ""):match("^(.*)[\\/]") or ""
-end
-local baseName
-baseName = function(path)
-  local name = tostring(path or ""):match("([^\\/]+)$") or tostring(path or "")
-  name = name:gsub("%.[^%.\\/]*$", "")
-  if name == "" then
-    return "waveform"
-  else
-    return name
-  end
-end
-local safeName
-safeName = function(value, fallback)
-  if fallback == nil then
-    fallback = "wave2json"
-  end
-  local out = trim(value):gsub("[%z\1-\31\\/:*?\"<>|]+", "_"):gsub("%s+", "_")
-  out = out:gsub("_+", "_")
-  out = out:gsub("^_+", "")
-  out = out:gsub("_+$", "")
-  out = out:gsub("[%.%s]+$", "")
-  local lower = out:lower():match("^[^%.]+") or ""
-  local reserved = lower == "con" or lower == "prn" or lower == "aux" or lower == "nul" or lower:match("^com[1-9]$") or lower:match("^lpt[1-9]$")
-  if out == "" or out == "." or out == ".." or out:match("^%.+$") or reserved then
-    return fallback
-  end
-  return out
-end
-local selectedLineRanges
-selectedLineRanges = function(subs, sel)
-  local records, rejected = LineOps.selectedLines(subs, sel, (function(line)
-    if not (line and line.class == "dialogue" and not line.comment) then
-      return false
-    end
-    local startTime, endTime = Core.finiteNumber(line.start_time), Core.finiteNumber(line.end_time)
-    return startTime and endTime and endTime > startTime
-  end), true)
-  if not (records and #records > 0) then
-    local suffix
-    if rejected and #rejected > 0 then
-      suffix = " Invalid rows: " .. table.concat(rejected, ", ")
-    else
-      suffix = ""
-    end
-    return nil, "Select only uncommented dialogue lines with valid timing." .. suffix
-  end
-  local ranges = { }
-  for _index_0 = 1, #records do
-    local record = records[_index_0]
-    local startMs = math.max(0, roundInt(record.line.start_time))
-    local endMs = roundInt(record.line.end_time)
-    if endMs <= startMs then
-      return nil, "Line " .. tostring(record.index) .. " has no positive duration after clipping to the media start."
-    end
-    ranges[#ranges + 1] = {
-      startMs = startMs,
-      endMs = endMs,
-      durationMs = endMs - startMs,
-      lineCount = 1,
-      lineIndex = record.index
-    }
-  end
-  return ranges
-end
-local selectionRange
-selectionRange = function(subs, sel)
-  local ranges, message = selectedLineRanges(subs, sel)
-  if not (ranges) then
-    return nil, message
-  end
-  local startMs, endMs = ranges[1].startMs, ranges[1].endMs
-  for _index_0 = 1, #ranges do
-    local range = ranges[_index_0]
-    if range.startMs < startMs then
-      startMs = range.startMs
-    end
-    if range.endMs > endMs then
-      endMs = range.endMs
-    end
-  end
-  return {
-    startMs = startMs,
-    endMs = endMs,
-    durationMs = endMs - startMs,
-    lineCount = #ranges
-  }
-end
-local mediaCandidate
-mediaCandidate = function()
-  local path = Media.projectPath("audio", {
-    fallbackVideo = true
-  })
-  if path then
-    return path, "audio"
-  end
-  return "", "manual"
-end
-local rangeSuffix
-rangeSuffix = function(range)
-  if not (range) then
-    return ""
-  end
-  return "_" .. tostring(roundInt(range.startMs)) .. "-" .. tostring(roundInt(range.endMs)) .. "ms"
-end
-local defaultOutputPath
-defaultOutputPath = function(media, range)
-  if range == nil then
-    range = nil
-  end
-  local ass = LineOps.subtitlePath() or ""
-  local root
-  if ass ~= "" then
-    root = dirName(ass)
-  else
-    root = dirName(media)
-  end
-  local source
-  if ass ~= "" then
-    source = ass
-  else
-    source = media
-  end
-  return joinPath(root, tostring(safeName(baseName(source), "waveform")) .. tostring(rangeSuffix(range)) .. ".waveform.json")
-end
-local outputStem
-outputStem = function(path)
-  local name = tostring(path or ""):match("([^\\/]+)$") or ""
-  local stem, removed = name:gsub("%.waveform%.json$", "")
-  name = removed > 0 and stem or name:gsub("%.[^%.\\/]*$", "")
-  return safeName(name, "waveform")
-end
-local outputRoot
-outputRoot = function(outputPath, media)
-  local folder = dirName(outputPath)
-  if folder ~= "" then
-    return folder
-  end
-  folder = dirName(media)
-  if folder ~= "" then
-    return folder
-  else
-    return (LineOps.decodedPath("?temp") or "")
-  end
-end
-local lineOutputPath
-lineOutputPath = function(baseOutput, media, range, order)
-  local folder = dirName(baseOutput)
-  if folder == "" then
-    folder = outputRoot(baseOutput, media)
-  end
-  local stem = outputStem(baseOutput)
-  local lineNumber = string.format("%03d", math.max(1, tonumber(order) or 1))
-  return joinPath(folder, tostring(stem) .. "_line" .. tostring(lineNumber) .. tostring(rangeSuffix(range)) .. ".waveform.json")
-end
-local showMessage
-showMessage = function(text)
-  return sharedUI.message(text)
-end
-local readConfig
-readConfig = function()
-  local media = mediaCandidate()
-  if trim(media) == "" then
-    return nil, "No active audio file is loaded."
-  end
-  return {
-    media = media,
-    output = defaultOutputPath(media),
-    ffmpeg = Automatons.tool("ffmpeg"),
-    stream = 0,
-    range = nil
-  }
-end
-local exportWaveform
-exportWaveform = function(cfg)
-  if trim(cfg.media) == "" then
-    return false, "Choose an audio or video file."
-  end
-  if not (fileExists(cfg.media)) then
-    return false, "Media file does not exist:\n" .. tostring(cfg.media)
-  end
-  if trim(cfg.output) == "" then
-    return false, "Choose a JSON output path."
-  end
-  local binary = Automatons.nativeBinary("chrono_audio")
-  if binary then
-    local response = Automatons.nativeCall(binary, {"timing"}, {operation="waveform", source=cfg.media, output=cfg.output,
-      ffmpeg=cfg.ffmpeg, stream=tonumber(cfg.stream) or 0, range=cfg.range, overwrite=true})
-    if not response then return false, "Cancelled." end
-    return true, "Waveform JSON written:\n"..cfg.output
-  end
-  return false, "Install Timing from Configure."
-end
-local exportLineRanges
-exportLineRanges = function(cfg, ranges)
-  if not (ranges and #ranges > 0) then
-    return false, "Select at least one subtitle line with valid timing."
-  end
-  local firstOutput, lastOutput = nil, nil
-  for i, range in ipairs(ranges) do
-    local output = lineOutputPath(cfg.output, cfg.media, range, i)
-    local lineCfg = {
-      media = cfg.media,
-      output = output,
-      ffmpeg = cfg.ffmpeg,
-      stream = cfg.stream,
-      range = range
-    }
-    local ok, message = exportWaveform(lineCfg)
-    if not (ok) then
-      return false, "Line " .. tostring(range.lineIndex or i) .. " failed:\n" .. tostring(message)
-    end
-    if not (firstOutput) then
-      firstOutput = output
-    end
-    lastOutput = output
-  end
-  local folder = dirName(firstOutput or cfg.output)
-  return true, "Waveform JSON files written: " .. tostring(#ranges) .. "\nFolder: " .. tostring(folder) .. "\nFirst: " .. tostring(firstOutput) .. "\nLast: " .. tostring(lastOutput)
-end
-local readBaseConfig
-readBaseConfig = function()
-  local cfg, message = readConfig()
-  if not (cfg) then
-    showMessage(message)
-    return nil
-  end
-  return cfg
-end
-local mainFull
-mainFull = function()
-  local cfg = readBaseConfig()
-  if not (cfg) then
-    return
-  end
-  local _, message = exportWaveform(cfg)
-  return showMessage(message)
-end
-local mainSelection
-mainSelection = function(subs, sel)
-  local cfg = readBaseConfig()
-  if not (cfg) then
-    return
-  end
-  local range, rangeError = selectionRange(subs, sel)
-  if not (range) then
-    showMessage(rangeError)
-    return
-  end
-  cfg.range = range
-  cfg.output = defaultOutputPath(cfg.media, range)
-  local _, message = exportWaveform(cfg)
-  return showMessage(message)
-end
-local mainEach
-mainEach = function(subs, sel)
-  local cfg = readBaseConfig()
-  if not (cfg) then
-    return
-  end
-  local ranges, rangeError = selectedLineRanges(subs, sel)
-  if not (ranges) then
-    showMessage(rangeError)
-    return
-  end
-  cfg.output = defaultOutputPath(cfg.media)
-  local _, message = exportLineRanges(cfg, ranges)
-  return showMessage(message)
-end
-local canRunFull
-canRunFull = function()
-  local media = mediaCandidate()
-  return trim(media) ~= ""
-end
-local canRunSelection
-canRunSelection = function(subs, sel)
-  local ranges = selectedLineRanges(subs, sel)
-  return ranges ~= nil and canRunFull()
-end
-local result = {
-  full = mainFull,
-  selected = mainSelection,
-  each = mainEach,
-  canFull = canRunFull,
-  canSelection = canRunSelection,
-  version = script_version
-}
-return result
-end
     local function createTiming()
     local M = {}
     local KiteUI = require("kite.UI")
@@ -2026,7 +1557,7 @@ end
     Kite.LineOps, Kite.Media = Kite.Core.LineOps, Kite.PyBridge.Media
     local defaultConfig = {
 
-        scxvid_suffix     = "_keyframes.log",
+        keyframe_suffix     = "_keyframes.log",
 
         lazyt_mode            = "Full Timing",
         lazyt_lead_in_ms      = 120,
@@ -2049,11 +1580,6 @@ end
         lazyt_outer_search_ms = 0,
         lazyt_edge_spill      = true,
         at_detector           = "Lazy",
-        lzt_method            = "Cluster (±ms)",
-        lzt_limit             = 800,
-        lzt_silences_only     = false,
-
-
 
         scream_avg_db        = -13,
         scream_sample_db     = -17,
@@ -2061,24 +1587,11 @@ end
         scream_min_samples   = 3,
         scream_robust_z      = 0.50,
         scream_clean_previous = true,
-        scream_reuse_log     = true,
-        scream_scope         = "All dialogue",
     }
+    local loudKeys = {"scream_avg_db", "scream_sample_db", "scream_loud_ratio", "scream_min_samples", "scream_robust_z", "scream_clean_previous"}
 
     local currentConfig = {}
-    local settings = KiteUI.settings("kite.AutoTiming", "1.0.0", {main=defaultConfig}, {
-        {path="?user/config/kite.settings.json", format="json", section="kite.ChronoSuite"},
-        {path="?user/chrono_suite_config.lua", format="lua_table", target="main"},
-    })
-
-    do
-        local previous = KiteUI.Settings and KiteUI.Settings.readJson("?user/config/kite.settings.json")
-        local chrono = previous and previous["kite.ChronoSuite"]
-        if previous and not previous["kite.AutoTiming"] and type(chrono)=="table" and type(chrono.main)=="table" then
-            settings:update("main", chrono.main)
-            settings:write()
-        end
-    end
+    local settings = KiteUI.settings("kite.AutoTiming", "1.0.0", {main=defaultConfig}, {})
     local function resolveConfig()
         currentConfig = settings:values("main")
     end
@@ -2086,17 +1599,13 @@ end
         settings:update("main", currentConfig)
         return settings:write()
     end
-    local L, UI = require("kite.Timing").Locale.new(function() return "en" end)
-    local showMsg = KiteUI.message
     resolveConfig()
-    local function normalizeString(v) if type(v)=="string" then return v end if v==nil then return "" end return tostring(v) end
     local function normalizeNumber(v, fallback)
         local number = tonumber(v)
         if not number or number ~= number or math.abs(number) == math.huge then return fallback end
         return number
     end
     local trimText, roundNumber = Kite.Core.trim, Kite.Core.roundTo
-    local function isDialogue(line) return type(line)=="table" and line.class=="dialogue" end
     local function getKeyframes()
         if aegisub and type(aegisub.keyframes) == "function" then
             local ok, k = pcall(aegisub.keyframes)
@@ -2314,10 +1823,11 @@ end
         if not line or line.comment then return false end
         local raw = tostring(line.text or "")
         if Kite.LineOps and Kite.LineOps.hasDrawing(raw) then return false end
-        if visibleAutoTimingText(raw) == "" then return false end
+        if trim(raw) ~= "" and visibleAutoTimingText(raw) == "" then return false end
         local effect = tostring(line.effect or ""):lower()
         if effect:find("template", 1, true) or effect:find("karaoke", 1, true) or effect:find("code", 1, true) then return false end
         if cfg.skip_signs then
+            if raw:match("{[^}]*\\[kK][fo]?%s*%d") then return false end
             local style = tostring(line.style or ""):lower()
             if style:find("sign", 1, true) or style:find("kara", 1, true) or style:find("fx", 1, true) then return false end
         end
@@ -2816,7 +2326,7 @@ end
 
         local needsFloor = false
         for _, it in ipairs(processed) do
-            if (it.chars or 0) > 0 and it.e - it.s < cfg.duration_floor_ms then needsFloor = true; break end
+            if ((it.chars or 0) > 0 or it.blank) and it.e - it.s < cfg.duration_floor_ms then needsFloor = true; break end
         end
         if needsFloor then
             local starts, byEnd, right, shortRight = {}, {}, {}, {}
@@ -2841,7 +2351,7 @@ end
                     left = math.max(left, prior.use and prior.e or prior.oe)
                     ended = ended + 1
                 end
-                if it.use and (it.chars or 0) > 0 then
+                if it.use and ((it.chars or 0) > 0 or it.blank) then
                     local short = cfg.duration_floor_ms - (it.e - it.s)
                     if short > 0 then
                         local tiny = it.oe - it.os <= eps
@@ -2925,6 +2435,7 @@ end
                     idx = idx, line = line, os = osMs, oe = oeMs,
                     spoken = oeMs > osMs and isSpoken(line, cfg),
                     chars = readableCharacters(line.text),
+                    blank = trim(line.text) == "",
                     old_marks = oldMarks,
                     flags = {},
                 }
@@ -2953,12 +2464,7 @@ end
         for i, it in ipairs(items) do
             if it.spoken then
                 local line = it.line
-                if it.use and it.s and it.e then
-                    local ns = round(it.s)
-                    local ne = math.max(round(it.e), ns + TUNE.min_event_ms)
-                    line.start_time = ns
-                    line.end_time = ne
-                end
+                if it.use then line.start_time, line.end_time = it.s, it.e end
                 local eff = cleanMarks(line.effect)
                 if #it.flags > 0 then
                     local tags = {}
@@ -2974,7 +2480,7 @@ end
         return flagged
     end
 
-    local function runAutoTimingPipeline(subs, sel, cfg, mode, detect, kfs, kfset)
+    local function runAutoTimingPipeline(subs, sel, cfg, mode, detect, kfs, kfset, preview)
         local items = collectAutoTimingItems(subs, sel, cfg)
         if #items == 0 then return nil, "no_lines" end
 
@@ -3007,6 +2513,7 @@ end
             if it.spoken or k % 128 == 0 or k == #items then reportRows("Checking voice activity", k, #items) end
         end
 
+        if stats.spoken == 0 then return nil, "no_lines" end
         if mode ~= 2 and stats.matched == 0 then return nil, "no_voice" end
 
         progress("Planning timing...", 0)
@@ -3024,8 +2531,15 @@ end
         else
             planPadding(items, kfs, kfset, cfg, stats)
         end
+        for _, it in ipairs(items) do
+            if it.use then
+                it.s = round(it.s / 10) * 10
+                it.e = math.max(round(it.e / 10) * 10, it.s + TUNE.min_event_ms)
+            end
+        end
         addCpsFlags(items, cfg)
 
+        if preview then return {items=items, stats=stats, ordinals=dialogueOrdinals(subs)} end
         reportRows("Applying timing changes", 0, #items)
         local ordinals = dialogueOrdinals(subs)
         local flagged
@@ -3047,6 +2561,8 @@ end
         parse_waveform_json = parseWaveformJson,
         detect_voice_waveform = detectVoiceWaveform,
         run_pipeline = runAutoTimingPipeline,
+        apply = applyAutoTimingItems,
+        collect = collectAutoTimingItems,
     }
 
     VTMOD = VT
@@ -3055,53 +2571,51 @@ end
     return VTMOD
     end
 
-    local atDetectors = { "Lazy", "Busy" }
-    local atModes = { "Full Timing", "Raw Timing", "Post-Timing" }
-    local atModeSet = {}
-    for _, m in ipairs(atModes) do atModeSet[m] = true end
-    local lztMethods = { "LazyFusion", "Cluster (±ms)", "Table (±ms)" }
-    local lazyNumeric = {
-        "lead_in_ms", "lead_out_ms", "max_lead_out_ms", "max_lead_in_ms",
-        "kf_end_range_ms", "kf_start_range_ms", "kf_back_ms", "duration_floor_ms", "cps_flag",
-        "smooth_ms", "fill_gap_ms", "min_island_ms", "outer_search_ms",
-    }
-    local dataKeys = { "sil30", "sil40", "sil50", "vad", "flux", "env" }
-    local legacyKeys = { "sil30", "sil40", "sil50" }
-    local atWave = { path = nil, data = nil }
-    local busyPaths = { sil30 = "", sil40 = "", sil50 = "", vad = "", flux = "", env = "" }
-    local busyDiscovered = false
+    local atModeSet = {["Full Timing"]=true, ["Raw Timing"]=true, ["Post-Timing"]=true}
+    local dataKeys = {"sil30","sil40","sil50","vad","flux","env"}
 
-    local function atKeyframesMs()
-        local kf = getKeyframes()
-        if not kf or #kf == 0 then return nil end
-        local ms, seen = {}, {}
-        for _, fr in ipairs(kf) do
-            local t = frameToMs(fr)
-            if t and not seen[t] then seen[t] = true; ms[#ms + 1] = t end
-        end
-        table.sort(ms)
-        if #ms == 0 then return nil end
-        local set = {}
-        for _, t in ipairs(ms) do set[t] = true end
-        return ms, set
-    end
-
-    local function atGetWave(VT, jsonField, forceReload)
-        local path = (jsonField ~= "" and jsonField) or atWave.path or ""
-        if forceReload or path == "" then
-            local picked = aegisub.dialog.open(L("lazyt_open_title"), "", path, L("lazyt_json_filter"), false, true)
-            if not picked or picked == "" then return nil, "cancel" end
-            path = picked
-        end
-        if forceReload or atWave.data == nil or atWave.path ~= path then
-            local ok, waveOrErr = pcall(VT.parse_waveform_json, path)
-            if not ok or type(waveOrErr) ~= "table" then
-                showMsg(string.format(L("lazyt_err_parse"), tostring(waveOrErr)))
-                return nil, "parse"
+    local function atKeyframesMs(reply)
+        local frames, times, seen = {}, {}, {}
+        if reply.keys == "Aegisub" then
+            frames = getKeyframes() or {}
+        else
+            local f = assert(io.open(reply.log, "rb"))
+            local header = (f:read("*l") or ""):gsub("^\239\187\191", "")
+            local fps = tonumber((f:read("*l") or ""):match("^fps%s+([%d.]+)%s*$") or "")
+            if not header:match("^# keyframe format v1%s*$") or not fps or fps == math.huge then
+                f:close()
+                error("Expected an Aegisub keyframe format v1 log.", 0)
             end
-            atWave.path, atWave.data = path, waveOrErr
+            for row in f:lines() do
+                if row:find("%S") then
+                    local frame = tonumber(row:match("^%s*(%d+)%s*$") or "")
+                    if not frame or frame > 2147483647 then
+                        f:close()
+                        error("Invalid frame number in keyframe log.", 0)
+                    end
+                    frames[#frames+1] = frame
+                end
+            end
+            f:close()
+            table.sort(frames)
         end
-        return atWave.data
+        assert(#frames > 0, "The selected keyframe source is empty.")
+        for _, frame in ipairs(frames) do
+            local ms = frameToMs(frame)
+            if frame == 0 and ms then ms = 0 end
+            if not ms or ms < 0 then error("Cannot map frame " .. frame .. ". Check the video and timecodes.", 0) end
+            if reply.keys == "Import log" and type(reply.video_ms) == "number" and ms >= reply.video_ms then
+                error("The log extends beyond the loaded video. Check the episode and timecodes.", 0)
+            end
+            local t = math.floor(ms / 10 + 0.5) * 10
+            if msToFrame(t) ~= frame then
+                if msToFrame(t + 10) == frame then t = t + 10
+                elseif t >= 10 and msToFrame(t - 10) == frame then t = t - 10
+                else error("Frame " .. frame .. " cannot be represented in ASS centiseconds.", 0) end
+            end
+            if not seen[t] then seen[t] = true; times[#times+1] = t end
+        end
+        return times, seen
     end
 
     local function atWaveEnvelope(wave)
@@ -3120,29 +2634,10 @@ end
         return { t = ts, v = vs }
     end
 
-    local function atDiscoverBusyPaths()
-        if not Timing or busyDiscovered then return end
-        busyDiscovered = true
-        local p = {}
-        for _, k in ipairs(Timing.pathKeys or dataKeys) do p[k] = "" end
-        local ok = pcall(Timing.discoverPaths, p)
-        if ok then
-            for _, k in ipairs(dataKeys) do
-                if (busyPaths[k] or "") == "" and p[k] and p[k] ~= "" then busyPaths[k] = p[k] end
-            end
-        end
-    end
-
-    local function atBusyHasInput(wave)
-        if wave then return true end
-        for _, k in ipairs(dataKeys) do if (busyPaths[k] or "") ~= "" then return true end end
-        return false
-    end
-
-    local function atMakeBusyDetect(cfg, wave, kfs)
+    local function atMakeBusyDetect(cfg, wave, kfs, busyPaths)
         local paths = {}
         for _, k in ipairs(dataKeys) do paths[k] = busyPaths[k] or "" end
-        if wave then paths.waveEnv = atWaveEnvelope(wave) end
+        if wave and paths.env == "" then paths.waveEnv = atWaveEnvelope(wave) end
         local sig = Timing.buildSignals(paths)
         if #sig.sources == 0 and not sig.env then return nil end
         return function(it)
@@ -3152,569 +2647,319 @@ end
         end
     end
 
-    local function atLegacySelection(VT, subs, sel, cfg)
-        local out = {}
-        for _, i in ipairs(sel) do
-            local l = subs[i]
-            if l and l.class == "dialogue" and not l.comment
-                and VT.style_ok(l.style, cfg.style_filter, cfg.extra_style) then
-                local skip = false
-                if cfg.skip_signs then
-                    local st = tostring(l.style or ""):lower()
-                    skip = st:find("sign", 1, true) ~= nil or st:find("kara", 1, true) ~= nil or st:find("fx", 1, true) ~= nil
-                end
-                if not skip then out[#out + 1] = i end
-            end
-        end
-        return out
-    end
-
-    local function atRunLegacy(VT, subs, sel, cfg)
-        if not Timing then showMsg(L("at_err_module")); return end
-        local silencesOnly = currentConfig.lzt_silences_only and true or false
-        local opts = {
-            method = currentConfig.lzt_method,
-            limit = tonumber(currentConfig.lzt_limit) or 800,
-            silences_only = silencesOnly,
-            apply_start = true, apply_end = true,
-            enable_tagging = true, tag_mode = "Both", tag_scope = "Both",
-        }
-        local tsel = atLegacySelection(VT, subs, sel, cfg)
-        local modified = Timing.lzt.run(subs, tsel, busyPaths, opts)
-        if modified == nil then showMsg(L("at_err_sil")); return end
-        aegisub.set_undo_point("Auto Timing (Legacy)")
-        showMsg(string.format(L("at_legacy_done"), modified))
-        return true
-    end
-
-    local function atBusyDialog()
-        if not Timing then showMsg(L("at_err_module")); return end
-        atDiscoverBusyPaths()
-        while true do
-            local d = {
-                { class="label", label=L("at_lbl_data"), x=0, y=0, width=8, height=1 },
-                { class="checkbox", name="discover", label=L("at_chk_discover"), value=false, x=0, y=1, width=8, height=1 },
-                { class="label", label=L("at_lbl_sil"), x=0, y=2, width=2, height=1 },
-                { class="edit", name="sil30", value=busyPaths.sil30, x=2, y=2, width=6, height=1 },
-                { class="edit", name="sil40", value=busyPaths.sil40, x=0, y=3, width=4, height=1 },
-                { class="edit", name="sil50", value=busyPaths.sil50, x=4, y=3, width=4, height=1 },
-                { class="label", label=L("at_lbl_vad"), x=0, y=4, width=2, height=1 },
-                { class="edit", name="vad", value=busyPaths.vad, x=2, y=4, width=6, height=1 },
-                { class="label", label=L("at_lbl_flux"), x=0, y=5, width=2, height=1 },
-                { class="edit", name="flux", value=busyPaths.flux, x=2, y=5, width=6, height=1 },
-                { class="label", label=L("at_lbl_env"), x=0, y=6, width=2, height=1 },
-                { class="edit", name="env", value=busyPaths.env, x=2, y=6, width=6, height=1 },
-                { class="label", label=L("at_busy_hint"), x=0, y=7, width=8, height=1 },
-            }
-            local pressed, r = aegisub.dialog.display(d, { L("btn_ok"), L("btn_browse"), L("btn_cancel") }, { close = L("btn_cancel") })
-            if not pressed or pressed == L("btn_cancel") then return end
-            for _, k in ipairs(dataKeys) do busyPaths[k] = normalizeString(r[k]) end
-            if r.discover then busyDiscovered = false; atDiscoverBusyPaths() end
-            if pressed == L("btn_browse") then
-                local dir = Timing and select(1, Timing.scriptDirAndBase()) or ""
-                local ok, got = pcall(aegisub.dialog.open, L("at_data_title"), "", dir or "", "*.txt;*.log;*.tsv;*.csv", true, true)
-                if ok and got then
-                    local picks = type(got) == "table" and got or { got }
-                    for _, p in ipairs(picks) do
-                        local slot = Timing and Timing.classifyDataFile((tostring(p):match("[^/\\]+$")) or p)
-                        if slot and busyPaths[slot] ~= nil then busyPaths[slot] = p end
-                    end
-                end
-            else
-                saveConfig()
-                return "ok"
-            end
-        end
-    end
-
-    local function atLegacyDialog()
-        if not Timing then showMsg(L("at_err_module")); return end
-        atDiscoverBusyPaths()
-        if currentConfig.lzt_method == "Cluster (\195\130\194\177ms)" then currentConfig.lzt_method = "Cluster (±ms)"
-        elseif currentConfig.lzt_method == "Table (\195\130\194\177ms)" then currentConfig.lzt_method = "Table (±ms)" end
-        local methodUi = UI.options(lztMethods, currentConfig.lzt_method)
-        while true do
-            local d = {
-                { class="label", label=L("at_sec_legacy"), x=0, y=0, width=8, height=1 },
-                { class="label", label=L("at_legacy_hint"), x=0, y=1, width=8, height=1 },
-                { class="checkbox", name="discover", label=L("at_chk_discover_legacy"), value=false, x=0, y=2, width=8, height=1 },
-                { class="label", label=L("at_lbl_sil"), x=0, y=3, width=2, height=1 },
-                { class="edit", name="sil30", value=busyPaths.sil30, x=2, y=3, width=6, height=1 },
-                { class="edit", name="sil40", value=busyPaths.sil40, x=0, y=4, width=4, height=1 },
-                { class="edit", name="sil50", value=busyPaths.sil50, x=4, y=4, width=4, height=1 },
-                { class="label", label=L("at_lbl_method"), x=0, y=5, width=2, height=1 },
-                { class="dropdown", name="method", items=methodUi.items, value=methodUi.value, x=2, y=5, width=4, height=1 },
-                { class="label", label=L("at_lbl_limit"), x=6, y=5, width=1, height=1 },
-                { class="intedit", name="limit", value=tonumber(currentConfig.lzt_limit) or 800, min=0, x=7, y=5, width=1, height=1 },
-                { class="checkbox", name="silonly", label=L("at_chk_silonly"), value=currentConfig.lzt_silences_only and true or false, x=0, y=6, width=8, height=1 },
-            }
-            local pressed, r = aegisub.dialog.display(d, { L("btn_run_legacy"), L("btn_browse"), L("btn_cancel") }, { close = L("btn_cancel") })
-            if not pressed or pressed == L("btn_cancel") then return end
-            for _, k in ipairs(legacyKeys) do busyPaths[k] = normalizeString(r[k]) end
-            currentConfig.lzt_method = UI.from(methodUi, r.method)
-            currentConfig.lzt_limit = tonumber(r.limit) or currentConfig.lzt_limit
-            currentConfig.lzt_silences_only = r.silonly and true or false
-            if r.discover then busyDiscovered = false; atDiscoverBusyPaths() end
-            if pressed == L("btn_browse") then
-                local dir = Timing and select(1, Timing.scriptDirAndBase()) or ""
-                local ok, got = pcall(aegisub.dialog.open, L("at_legacy_data_title"), "", dir or "", "*.txt;*.log;*.tsv;*.csv", true, true)
-                if ok and got then
-                    local picks = type(got) == "table" and got or { got }
-                    for _, p in ipairs(picks) do
-                        local slot = Timing and Timing.classifyDataFile((tostring(p):match("[^/\\]+$")) or p)
-                        if slot and (slot == "sil30" or slot == "sil40" or slot == "sil50") then busyPaths[slot] = p end
-                    end
-                end
-            else
-                saveConfig()
-                return "legacy"
-            end
-        end
-    end
-
-    local function atRunPipeline(VT, subs, tsel, cfg, modeNum, detect, kfs, kfset)
-        local res, why = VT.run_pipeline(subs, tsel, cfg, modeNum, detect, kfs, kfset)
-        if not res then return nil, why end
-        local s = res.stats
-        local txt = string.format(L("lazyt_sum"), s.used or 0, s.spoken or 0, s.snaps or 0, s.joins or 0, #res.flagged)
-        local rows = {}
-        for i, it in ipairs(res.flagged) do
-            if i > 15 then rows[#rows + 1] = string.format("(+%d)", #res.flagged - 15); break end
-            rows[#rows + 1] = string.format("#%d %s", res.ordinals[it.idx] or it.idx, table.concat(it.flags, ","))
-        end
-        if #rows > 0 then txt = txt .. "\n" .. table.concat(rows, "\n") end
-        return txt, nil, #res.flagged
-    end
-
-    M.run = function(subs, sel)
-        resolveConfig()
-        if not sel or #sel == 0 then showMsg(L("err_no_selection")); return end
+    local function plan(subs, sel, reply)
         local VT = getVT()
-        if not atModeSet[currentConfig.lazyt_mode] then currentConfig.lazyt_mode = "Full Timing" end
-        if currentConfig.at_detector ~= "Busy" then currentConfig.at_detector = "Lazy" end
-        local cfg = VT.get_cfg()
-
-        local subsName
-        if aegisub.file_name then
-            local ok, n = pcall(aegisub.file_name)
-            if ok and n and n ~= "" then
-                subsName = n:match("[^/\\]+$") or n
-                if #subsName > 38 then subsName = "..." .. subsName:sub(-35) end
-            end
-        end
-
-        local styles = collectStyles(subs, sel)
-        do
-            local present = {}
-            for _, s in ipairs(styles) do present[s] = true end
-            if cfg.style_filter ~= "" and not present[cfg.style_filter] then styles[#styles + 1] = cfg.style_filter end
-        end
-        local B = VT.GUI_BOUNDS
-
-        while true do
-            local modeUi = UI.options(atModes, currentConfig.lazyt_mode)
-            local detUi = UI.options(atDetectors, currentConfig.at_detector)
-            local styleUi = UI.options(styles, cfg.style_filter)
-            local d = {
-                { class="label", label=string.format(L("at_title"), subsName or "?"), x=0, y=0, width=4, height=1 },
-                { class="label", label=L("lazyt_lbl_mode"), x=4, y=0, width=1, height=1 },
-                { class="dropdown", name="mode", items=modeUi.items, value=modeUi.value, x=5, y=0, width=2, height=1 },
-                { class="label", label=L("at_lbl_detector"), x=7, y=0, width=2, height=1 },
-                { class="dropdown", name="detector", items=detUi.items, value=detUi.value, x=9, y=0, width=3, height=1 },
-
-                { class="label", label=L("lazyt_lbl_json"), x=0, y=1, width=3, height=1 },
-                { class="edit", name="json", value=(atWave.path or ""), x=3, y=1, width=9, height=1 },
-                { class="checkbox", name="reload_json", label=L("lazyt_chk_reload"), value=false, x=0, y=2, width=4, height=1 },
-                { class="label", label=L("lazyt_lbl_outer"), x=4, y=2, width=2, height=1 },
-                { class="intedit", name="outer_search_ms", value=cfg.outer_search_ms, min=B.outer_search_ms.min, max=B.outer_search_ms.max, x=6, y=2, width=2, height=1 },
-
-                { class="label", label=L("lazyt_sec_detect"), x=0, y=3, width=12, height=1 },
-                { class="label", label=L("lazyt_lbl_smooth"), x=0, y=4, width=2, height=1 },
-                { class="intedit", name="smooth_ms", value=cfg.smooth_ms, min=B.smooth_ms.min, max=B.smooth_ms.max, x=2, y=4, width=1, height=1 },
-                { class="checkbox", name="auto_otsu", label=L("lazyt_chk_otsu"), value=cfg.auto_otsu, x=3, y=4, width=3, height=1 },
-                { class="label", label=L("lazyt_lbl_bridge"), x=6, y=4, width=2, height=1 },
-                { class="intedit", name="fill_gap_ms", value=cfg.fill_gap_ms, min=B.fill_gap_ms.min, max=B.fill_gap_ms.max, x=8, y=4, width=1, height=1 },
-                { class="label", label=L("lazyt_lbl_island"), x=9, y=4, width=2, height=1 },
-                { class="intedit", name="min_island_ms", value=cfg.min_island_ms, min=B.min_island_ms.min, max=B.min_island_ms.max, x=11, y=4, width=1, height=1 },
-                { class="checkbox", name="edge_spill_cleanup", label=L("lazyt_chk_spill"), value=cfg.edge_spill_cleanup, x=0, y=5, width=6, height=1 },
-
-                { class="label", label=L("lazyt_sec_margins"), x=0, y=6, width=12, height=1 },
-                { class="label", label=L("lazyt_lbl_leads"), x=0, y=7, width=3, height=1 },
-                { class="intedit", name="lead_in_ms", value=cfg.lead_in_ms, min=B.lead_in_ms.min, max=B.lead_in_ms.max, x=3, y=7, width=2, height=1 },
-                { class="intedit", name="lead_out_ms", value=cfg.lead_out_ms, min=B.lead_out_ms.min, max=B.lead_out_ms.max, x=5, y=7, width=2, height=1 },
-                { class="label", label=L("lazyt_lbl_chain"), x=7, y=7, width=3, height=1 },
-                { class="intedit", name="max_lead_out_ms", value=cfg.max_lead_out_ms, min=B.max_lead_out_ms.min, max=B.max_lead_out_ms.max, x=10, y=7, width=1, height=1 },
-                { class="intedit", name="max_lead_in_ms", value=cfg.max_lead_in_ms, min=B.max_lead_in_ms.min, max=B.max_lead_in_ms.max, x=11, y=7, width=1, height=1 },
-                { class="label", label=L("lazyt_lbl_kfrange"), x=0, y=8, width=3, height=1 },
-                { class="intedit", name="kf_end_range_ms", value=cfg.kf_end_range_ms, min=B.kf_end_range_ms.min, max=B.kf_end_range_ms.max, x=3, y=8, width=2, height=1 },
-                { class="intedit", name="kf_start_range_ms", value=cfg.kf_start_range_ms, min=B.kf_start_range_ms.min, max=B.kf_start_range_ms.max, x=5, y=8, width=2, height=1 },
-                { class="label", label=L("lazyt_lbl_cut"), x=7, y=8, width=3, height=1 },
-                { class="intedit", name="kf_back_ms", value=cfg.kf_back_ms, min=B.kf_back_ms.min, max=B.kf_back_ms.max, x=10, y=8, width=2, height=1 },
-                { class="label", label=L("lazyt_lbl_floor"), x=0, y=9, width=3, height=1 },
-                { class="intedit", name="duration_floor_ms", value=cfg.duration_floor_ms, min=B.duration_floor_ms.min, max=B.duration_floor_ms.max, x=3, y=9, width=2, height=1 },
-                { class="label", label=L("lazyt_lbl_cps"), x=7, y=9, width=3, height=1 },
-                { class="intedit", name="cps_flag", value=cfg.cps_flag, min=B.cps_flag.min, max=B.cps_flag.max, x=10, y=9, width=2, height=1 },
-
-                { class="checkbox", name="skip_signs", label=L("lazyt_chk_signs"), value=cfg.skip_signs, x=0, y=10, width=5, height=1 },
-                { class="checkbox", name="show_stats", label=L("lazyt_chk_stats"), value=cfg.show_stats, x=5, y=10, width=4, height=1 },
-                { class="label", label=L("lazyt_lbl_style"), x=0, y=11, width=3, height=1 },
-                { class="dropdown", name="style_filter", items=styleUi.items, value=styleUi.value, x=3, y=11, width=4, height=1 },
-                { class="edit", name="extra_style", value=cfg.extra_style, x=7, y=11, width=5, height=1 },
-                { class="label", label=L("at_hint"), x=0, y=12, width=12, height=1 },
-                { class="label", label=L("at_hint_mode"), x=0, y=13, width=12, height=1 },
-            }
-            local pressed, r = aegisub.dialog.display(d, { L("btn_process"), L("btn_browse"), L("btn_data"), L("btn_legacy"), L("btn_save"), L("btn_cancel") }, { close = L("btn_cancel") })
-            if not pressed or pressed == L("btn_cancel") then return end
-
-            currentConfig.lazyt_mode = UI.from(modeUi, r.mode)
-            currentConfig.at_detector = UI.from(detUi, r.detector)
-            cfg.style_filter = UI.from(styleUi, r.style_filter)
-            cfg.extra_style = normalizeString(r.extra_style)
-            for _, k in ipairs(lazyNumeric) do cfg[k] = r[k] end
-            cfg.auto_otsu = r.auto_otsu and true or false
-            cfg.edge_spill_cleanup = r.edge_spill_cleanup and true or false
-            cfg.skip_signs = r.skip_signs and true or false
-            cfg.show_stats = r.show_stats and true or false
-            VT.normalize_cfg(cfg)
-            local jsonField = normalizeString(r.json)
-            local enteredPath = jsonField ~= "" and jsonField or nil
-            if atWave.path ~= enteredPath then atWave.path, atWave.data = enteredPath, nil end
-
-            if pressed == L("btn_save") then
-                local saved, message = VT.save_cfg(cfg)
-                showMsg(saved and L("msg_config_saved") or tostring(message or "Could not save configuration."))
-            elseif pressed == L("btn_browse") then
-                local picked = aegisub.dialog.open(L("lazyt_open_title"), "", jsonField ~= "" and jsonField or (atWave.path or ""), L("lazyt_json_filter"), false, true)
-                if picked and picked ~= "" then atWave.path = picked; atWave.data = nil end
-            elseif pressed == L("btn_data") then
-                atBusyDialog()
-            elseif pressed == L("btn_legacy") then
-                local action = atLegacyDialog()
-                if action == "legacy" then
-                    if atRunLegacy(VT, subs, sel, cfg) then return sel end
-                end
+        local cfg = VT.normalize_cfg(reply.config)
+        local mode = assert(({["Raw Timing"]=1, ["Post-Timing"]=2, ["Full Timing"]=3})[reply.mode])
+        local keys, set = {}, {}
+        if mode ~= 1 then keys, set = atKeyframesMs(reply) end
+        local wave, detect
+        if mode ~= 2 then
+            local paths = reply.paths
+            if paths.wave then wave = VT.parse_waveform_json(paths.wave) end
+            if reply.detector == "Busy" then
+                detect = assert(atMakeBusyDetect(cfg, wave, keys, paths), "Busy needs usable signals or a waveform.")
             else
-                VT.save_cfg(cfg)
-                local modeKey = currentConfig.lazyt_mode
-                local modeNum = (modeKey == "Full Timing") and 3 or (modeKey == "Post-Timing") and 2 or 1
-                local busy = (currentConfig.at_detector == "Busy")
-                local kfs, kfset = {}, {}
-                local ready = true
-                if modeNum ~= 1 then
-                    kfs, kfset = atKeyframesMs()
-                    if not kfs then showMsg(L("err_no_keyframes")); ready = false; kfs, kfset = {}, {} end
-                end
-                local detect
-                if ready and modeNum ~= 2 then
-                    local wave
-                    if busy then
-                        if jsonField ~= "" or atWave.path then
-                            wave = atGetWave(VT, jsonField, r.reload_json and true or false)
+                assert(wave, "Lazy needs a Wave2json waveform.")
+                detect = function(it) return VT.detect_voice_waveform(it, wave, cfg) end
+            end
+        end
+        local res, why = VT.run_pipeline(subs, sel, cfg, mode, detect, keys, set, true)
+        if not res then
+            if why == "no_lines" then return nil, "No eligible dialogue. Check the selection, styles, signs and line durations." end
+            if wave then
+                local range = string.format("Waveform range %.2f–%.2f s.", wave.origin/1000, (wave.origin+wave.duration)/1000)
+                local covered, audible = false, false
+                for _, it in ipairs(VT.collect(subs,sel,cfg)) do
+                    if it.spoken then
+                        local a = math.max(0, math.floor((it.os - cfg.outer_search_ms - wave.origin)/wave.point_ms))
+                        local b = math.min(wave.n, math.ceil((it.oe + cfg.outer_search_ms - wave.origin)/wave.point_ms))
+                        if b > a then
+                            covered = true
+                            audible = audible or wave.prefix[b] > wave.prefix[a]
                         end
-                        if not Timing then showMsg(L("at_err_module")); ready = false
-                        elseif not atBusyHasInput(wave) then
-                            local action = atBusyDialog()
-                            if action ~= "ok" or not atBusyHasInput(wave) then showMsg(L("at_err_busy_input")); ready = false end
-                        else
-                            detect = atMakeBusyDetect(cfg, wave, kfs)
-                            if not detect then showMsg(L("at_err_busy_input")); ready = false end
-                        end
-                        if ready and not detect then
-                            detect = atMakeBusyDetect(cfg, wave, kfs)
-                            if not detect then showMsg(L("at_err_busy_input")); ready = false end
-                        end
-                    else
-                        wave = atGetWave(VT, jsonField, r.reload_json and true or false)
-                        if not wave then ready = false
-                        else detect = function(it) return VT.detect_voice_waveform(it, wave, cfg) end end
                     end
                 end
-                if ready then
-                    local txt, why, nflag = atRunPipeline(VT, subs, sel, cfg, modeNum, detect, kfs, kfset)
-                    if txt then
-                        aegisub.set_undo_point("Auto Timing")
-                        if cfg.show_stats or (nflag or 0) > 0 then
-                            showMsg(string.format(L("at_msg_done"), UI.text(currentConfig.at_detector) .. " / " .. UI.text(currentConfig.lazyt_mode), txt))
-                        end
-                        return sel
-                    else
-                        showMsg(why == "no_lines" and L("err_no_selection") or L("lazyt_no_voice"))
-                    end
+                if not covered then return nil, range .. "\nNo eligible line overlaps this waveform." end
+                if not audible then return nil, range .. "\nThe waveform is silent in the selected intervals." end
+                return nil, range .. "\nAudio is present, but no voice boundary matched. Check the track, search window and minimum island."
+            end
+            return nil, "No voice matched the selected intervals. Check the signal files and audio track."
+        end
+        local s = res.stats
+        local rows = {reply.mode .. (mode ~= 2 and (" · " .. reply.detector .. " · " .. (reply.audio_label or "Imported signals")) or "")}
+        if mode ~= 1 then
+            local source = reply.keys == "Import log" and reply.log:match("[^\\/]+$") or reply.keys
+            rows[#rows+1] = string.format("%s · %d keyframes · %d aligned boundaries", source, #keys, s.snaps or 0)
+        end
+        local changed, flagged = 0, 0
+        for _, it in ipairs(res.items) do
+            if it.spoken then
+                if #it.flags > 0 then flagged = flagged + 1 end
+                if it.use and (it.os ~= it.s or it.oe ~= it.e) then changed = changed + 1 end
+                if cfg.show_stats or #it.flags > 0 then
+                    local marks = {}
+                    if it.use and set[it.s] then marks[#marks+1] = "IN #" .. msToFrame(it.s) end
+                    if it.use and set[it.e] then marks[#marks+1] = "OUT #" .. msToFrame(it.e) end
+                    rows[#rows+1] = string.format("#%d    %d–%d   →   %d–%d ms    %s    %s",
+                        res.ordinals[it.idx], it.os, it.oe, it.s or it.os, it.e or it.oe,
+                        table.concat(marks, "  "), table.concat(it.flags,", "))
                 end
             end
         end
-    end
-    end
-
-    local Scream = { MARKER = "[SCREAM]" }
-
-    function Scream.analysisFolder(media)
-        local folder = Kite.LineOps and Kite.LineOps.subtitleFolder and Kite.LineOps.subtitleFolder() or nil
-        folder = folder or (Kite.PyBridge and Kite.PyBridge.parentPath(media)) or (Kite.PyBridge and Kite.PyBridge.tempRoot())
-        if not folder then return nil end
-        local ok = Kite.PyBridge.ensureDir(folder)
-        if not ok then return nil end
-        return folder
+        table.insert(rows, mode == 1 and 2 or 3, string.format(
+            "%d eligible · %d timed · %d changed · %d flagged · %d skipped\n", s.spoken, s.used, changed, flagged, #sel-s.spoken))
+        return res, table.concat(rows,"\n")
     end
 
-    function Scream.analysisLog(media)
-        local folder = Scream.analysisFolder(media)
-        if not folder then return nil end
-        return Kite.PyBridge.joinPath(folder, "chrono_suite_scream.log")
-    end
-
-    function Scream.median(values) return require("kite.Core").median(values, true) or 0 end
-
-    function Scream.dbToPower(db) return 10 ^ (db / 10) end
-    function Scream.powerToDb(power)
-        if not power or power <= 0 then return -120 end
-        return 10 * math.log(power) / math.log(10)
-    end
-
-    function Scream.annotateSpans(samples)
-        local gaps = {}
-        for i = 2, #samples do
-            local gap = samples[i].time - samples[i - 1].time
-            if gap > 0 then gaps[#gaps+1] = gap end
-        end
-        local medianGap = Scream.median(gaps)
-        if medianGap <= 0 then medianGap = 40 end
-        for i, sample in ipairs(samples) do
-            local right = i < #samples and (samples[i + 1].time - sample.time) or medianGap
-            if right <= 0 then right = medianGap end
-            if right > medianGap * 3 then right = medianGap end
-            sample.start  = sample.time
-            sample["end"] = sample.time + right
-        end
-    end
-
-    function Scream.parseLog(path)
-        local f = io.open(path, "r"); if not f then return {} end
-        local samples, timeMs = {}, nil
-        for line in f:lines() do
-            local t = line:match("pts_time:([%-%d%.]+)")
-            if t then timeMs = tonumber(t) and tonumber(t) * 1000 or nil end
-            local peak = line:match("lavfi%.astats%.Overall%.Peak_level=([%-%d%.]+)")
-            if peak and timeMs then
-                local db = tonumber(peak)
-                if db then samples[#samples+1] = { time = timeMs, db = db, power = Scream.dbToPower(db) } end
-            end
-        end
-        f:close()
-        table.sort(samples, function(a, b) return a.time < b.time end)
-        Scream.annotateSpans(samples)
-        return samples
-    end
-
-    function Scream.firstSampleIndex(samples, t)
-        local lo, hi = 1, #samples + 1
-        while lo < hi do
-            local mid = math.floor((lo + hi) / 2)
-            if samples[mid]["end"] <= t then lo = mid + 1 else hi = mid end
-        end
-        return lo
-    end
-
-    function Scream.scoreLine(line, samples, cfg)
-        local startT, endT = line.start_time or 0, line.end_time or 0
-        local count, duration, loud, powerSum, peakDb = 0, 0, 0, 0, -120
-        for k = Scream.firstSampleIndex(samples, startT), #samples do
-            local sample = samples[k]
-            if sample.start >= endT then break end
-            local overlap = math.min(endT, sample["end"]) - math.max(startT, sample.start)
-            if overlap > 0 then
-                duration = duration + overlap
-                count = count + 1
-                powerSum = powerSum + sample.power * overlap
-                if sample.db >= cfg.scream_sample_db then loud = loud + overlap end
-                if sample.db > peakDb then peakDb = sample.db end
-            end
-        end
-        if count == 0 then
-            return { samples = 0, avg_db = -120, peak_db = -120, loud_ratio = 0, robust_z = 0 }
-        end
+    function M.setup(subs, sel, media)
+        resolveConfig()
+        local VT = getVT()
+        local props = aegisub.project_properties and aegisub.project_properties() or {}
         return {
-            samples    = count,
-            avg_db     = Scream.powerToDb(powerSum / duration),
-            peak_db    = peakDb,
-            loud_ratio = loud / duration,
-            robust_z   = 0,
+            mode=atModeSet[currentConfig.lazyt_mode] and currentConfig.lazyt_mode or "Full Timing",
+            detector=currentConfig.at_detector=="Busy" and "Busy" or "Lazy",
+            config=VT.get_cfg(), defaults=VT.normalize_cfg({}), styles=collectStyles(subs,sel), selected=#sel,
+            audio=media.audio, video=media.video, vocals=media.vocals, ffmpeg=media.ffmpeg, home=media.home,
+            device=media.device, separator=media.separator, model_dir=media.model_dir,
+            suffix=currentConfig.keyframe_suffix, profile="Fast",
+            count=#(getKeyframes() or {}), mapped=frameToMs(0)~=nil and msToFrame(0)~=nil,
+            active_log=props.keyframes_file~="" and props.keyframes_file or nil,
         }
     end
-
-    function Scream.robustStats(scores)
-        local values = {}
-        for _, s in ipairs(scores) do if s.samples > 0 then values[#values+1] = s.avg_db end end
-        local med = Scream.median(values)
-        if #values < 5 then return med, 0, 0 end
-        local deviations = {}
-        for _, v in ipairs(values) do deviations[#deviations+1] = math.abs(v - med) end
-        local mad = Scream.median(deviations)
-        local sigma = mad * 1.4826
-        if sigma < 0.25 then sigma = 0 end
-        return med, mad, sigma
+    M.plan, M.keyframes = plan, atKeyframesMs
+    function M.apply(subs, result)
+        getVT().apply(subs, result.items)
     end
-
-    function Scream.passes(score, cfg, sigma)
-        if score.samples < cfg.scream_min_samples then return false end
-        if score.avg_db < cfg.scream_avg_db then return false end
-        if score.loud_ratio < (cfg.scream_loud_ratio / 100) then return false end
-        if cfg.scream_robust_z > 0 and sigma > 0 and score.robust_z < cfg.scream_robust_z then return false end
-        return true
-    end
-
-    function Scream.stripMarker(effect)
-        return trimText(normalizeString(effect):gsub("%s*%[SCREAM%]", ""))
-    end
-
-    function Scream.runAnalysis(media, logPath)
-        local ffmpeg, message = require("kite.Automatons").tool("ffmpeg")
-        if not ffmpeg then return false, message end
-        Kite.PyBridge.removeFile(logPath)
-        local filter = "astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.Peak_level:file='" .. Kite.Media.filterPath(logPath) .. "'"
-        local nullOutput = Kite.PyBridge.isWindows and "NUL" or "/dev/null"
-        local args = {
-            "-hide_banner", "-nostdin", "-loglevel", "warning", "-y", "-i", media,
-            "-map", "0:a:0", "-vn", "-af", filter, "-f", "null", nullOutput
-        }
-        return Kite.PyBridge.run(Kite.PyBridge.commandLine(ffmpeg, args))
-    end
-
-    function Scream.configDialog()
+    function M.remember(reply)
         resolveConfig()
-        local scopeUi = UI.options({ "All dialogue", "Selected lines" }, currentConfig.scream_scope)
-        local dlg = {
-            { class = "label", label = L("scream_title"),     x = 0, y = 0, width = 10, height = 1 },
-            { class = "label", label = L("scream_lbl_avg"),    x = 0, y = 1, width = 6, height = 1 },
-            { class = "edit",  name  = "scream_avg_db",        value = tostring(currentConfig.scream_avg_db),    x = 6, y = 1, width = 4, height = 1 },
-            { class = "label", label = L("scream_lbl_sample"), x = 0, y = 2, width = 6, height = 1 },
-            { class = "edit",  name  = "scream_sample_db",     value = tostring(currentConfig.scream_sample_db), x = 6, y = 2, width = 4, height = 1 },
-            { class = "label", label = L("scream_lbl_ratio"),  x = 0, y = 3, width = 6, height = 1 },
-            { class = "intedit", name = "scream_loud_ratio",   value = currentConfig.scream_loud_ratio, min = 0, max = 100, x = 6, y = 3, width = 4, height = 1 },
-            { class = "label", label = L("scream_lbl_min"),    x = 0, y = 4, width = 6, height = 1 },
-            { class = "intedit", name = "scream_min_samples", value = currentConfig.scream_min_samples, min = 1, x = 6, y = 4, width = 4, height = 1 },
-            { class = "label", label = L("scream_lbl_z"),      x = 0, y = 5, width = 6, height = 1 },
-            { class = "edit",  name  = "scream_robust_z",      value = tostring(currentConfig.scream_robust_z),  x = 6, y = 5, width = 4, height = 1 },
-            { class = "label", label = L("lbl_apply_to"),      x = 0, y = 6, width = 6, height = 1 },
-            { class = "dropdown", name = "scream_scope", items = scopeUi.items, value = scopeUi.value, x = 6, y = 6, width = 4, height = 1 },
-            { class = "checkbox", name = "scream_clean_previous", label = L("scream_chk_clean"), value = currentConfig.scream_clean_previous, x = 0, y = 7, width = 10, height = 1 },
-            { class = "checkbox", name = "scream_reuse_log",      label = L("scream_chk_reuse"), value = currentConfig.scream_reuse_log,      x = 0, y = 8, width = 10, height = 1 },
-        }
-        local btn, res = aegisub.dialog.display(dlg, { L("scream_btn_analyze"), L("btn_cancel") }, { close = L("btn_cancel") })
-        if not btn or btn == L("btn_cancel") then return nil end
-        local scope = UI.from(scopeUi, res.scream_scope)
-        if scope ~= "Selected lines" then scope = "All dialogue" end
-        local cfg = {
-            scream_avg_db        = tonumber(res.scream_avg_db)        or currentConfig.scream_avg_db,
-            scream_sample_db     = tonumber(res.scream_sample_db)     or currentConfig.scream_sample_db,
-            scream_loud_ratio    = math.max(0, math.min(100, tonumber(res.scream_loud_ratio) or currentConfig.scream_loud_ratio)),
-            scream_min_samples   = math.max(1, tonumber(res.scream_min_samples) or currentConfig.scream_min_samples),
-            scream_robust_z      = math.max(0, tonumber(res.scream_robust_z) or currentConfig.scream_robust_z),
-            scream_clean_previous = res.scream_clean_previous == true,
-            scream_reuse_log     = res.scream_reuse_log == true,
-            scream_scope         = scope,
-        }
-        for k, v in pairs(cfg) do currentConfig[k] = v end
-        saveConfig()
-        return cfg
+        currentConfig.lazyt_mode = atModeSet[reply.mode] and reply.mode or currentConfig.lazyt_mode
+        currentConfig.at_detector = (reply.detector == "Busy" or reply.detector == "Lazy") and reply.detector or currentConfig.at_detector
+        return getVT().save_cfg(reply.config)
     end
-
-    function M.scream(subs, sel)
+    function M.loud()
         resolveConfig()
-        if not Kite.PyBridge or not Kite.Media or not Kite.LineOps then showMsg("Auto Timing requires kite.PyBridge, kite.PyBridge.Media and kite.Core.LineOps."); return end
-        local media = Kite.Media.projectPath("audio", { fallbackVideo = true })
-        if not media then showMsg(L("scream_msg_no_media")); return end
-        local cfg = Scream.configDialog()
-        if not cfg then return end
-        local logPath = Scream.analysisLog(media)
-        if not logPath then showMsg(L("scream_msg_no_folder")); return end
-        local sourcePath = logPath .. ".source"
-        local cachedSource = Kite.PyBridge.readFile(sourcePath)
-        if not cfg.scream_reuse_log or cachedSource ~= media or not Kite.PyBridge.fileExists(logPath) then
-            showMsg(L("scream_msg_running"))
-            Kite.PyBridge.removeFile(sourcePath)
-            local ok, diagnostic = Scream.runAnalysis(media, logPath)
-            if not ok then showMsg(string.format(L("err_process_failed"), tostring(diagnostic or ""))); return end
-            Kite.PyBridge.writeFile(sourcePath, media)
+        local loud = {}
+        for _, key in ipairs(loudKeys) do loud[key] = currentConfig[key] end
+        return loud
+    end
+    function M.saveLoud(loud)
+        resolveConfig()
+        for _, key in ipairs(loudKeys) do
+            if type(loud[key]) == type(defaultConfig[key]) then currentConfig[key] = loud[key] end
         end
-        local samples = Scream.parseLog(logPath)
-        if #samples == 0 then showMsg(string.format(L("scream_msg_no_log"), logPath)); return end
-        local lookup, restrictToSel = {}, cfg.scream_scope == "Selected lines"
-        if restrictToSel and sel then for _, idx in ipairs(sel) do lookup[idx] = true end end
-        if restrictToSel and (not sel or #sel == 0) then showMsg(L("err_no_selection")); return end
-        local candidates, scores, scanned = {}, {}, 0
-        for i = 1, #subs do
-            local line = subs[i]
-            if isDialogue(line) and not line.comment and (not restrictToSel or lookup[i]) then
-                scanned = scanned + 1
-                local score = Scream.scoreLine(line, samples, cfg)
-                candidates[#candidates + 1] = { index = i, score = score }
-                scores[#scores + 1] = score
+        return saveConfig()
+    end
+    end
+
+    function M.keyframeSuffix() resolveConfig(); return currentConfig.keyframe_suffix end
+    return M
+    end
+
+    local Manager = Automatons
+    local Timing = createTiming()
+    local Bridge, Core = require("kite.PyBridge"), require("kite.Core")
+    local ops, notify = Core.LineOps, require("kite.UI").message
+    local MARKER, FRAMES = "[SCREAM]", {0, 1, 2, 24, 1000, 10000, 100000}
+    local FIELDS = {"layer","start_time","end_time","margin_l","margin_r","margin_t","margin_b","style","actor","effect","text"}
+    local CONTEXT = {{"script","active script"},{"audio","audio file"},{"vocals","vocals file"},{"video","video file"},
+        {"timecodes","timecodes file"},{"keyframes","keyframes file"},{"frames","frame timing"},{"keyframe_list","loaded keyframes"}}
+    local TITLES = {timing="Timing", loud="Detect loud lines", tools="Tools"}
+
+    local function enc(value)
+        local text = tostring(value == nil and "" or value)
+        return #text .. ":" .. text
+    end
+
+    local function fingerprint(line)
+        if type(line) ~= "table" then return "?" end
+        if line.class ~= "dialogue" then return "N" .. enc(line.class) .. enc(line.raw) end
+        local parts, keys = {"D", enc(line.comment == true)}, {}
+        for _, key in ipairs(FIELDS) do parts[#parts+1] = enc(line[key]) end
+        for key in pairs(line.extra or {}) do keys[#keys+1] = tostring(key) end
+        table.sort(keys)
+        for _, key in ipairs(keys) do parts[#parts+1] = enc(key) .. enc(line.extra[key]) end
+        return table.concat(parts)
+    end
+
+    local function stamp(path)
+        if type(path) ~= "string" or path == "" then return "" end
+        return path .. "|" .. (Manager.native().stamp(path) or "missing")
+    end
+
+    local function resolveMedia(exe)
+        local cfg = Manager.config()
+        local source = Bridge.Media.projectPath("audio", {fallbackVideo=true})
+        if source and not Bridge.fileExists(source) then source = nil end
+        local stem, vocals = source and source:match("^(.*)%.[^%.\\/]+$"), nil
+        for _, ext in ipairs({"opus","flac","wav"}) do
+            local candidate = stem and stem .. " - Vocals." .. ext
+            if candidate and Bridge.fileExists(candidate) then vocals = candidate; break end
+        end
+        local resources = Bridge.parentPath(Bridge.parentPath(exe))
+        return {audio=source, vocals=vocals, video=Bridge.Media.projectPath("video"), home=cfg.home,
+            ffmpeg=(Manager.tool("ffmpeg")), device=cfg.device, separator=cfg.separator, model_dir=cfg.separator_models,
+            vad=Bridge.fileExists(Bridge.joinPath(resources, "models/silero_vad.onnx")) or Bridge.fileExists(Bridge.joinPath(cfg.home, "models/silero_vad.onnx"))}
+    end
+
+    local function context(media)
+        local props = aegisub.project_properties and aegisub.project_properties() or {}
+        local frames = {}
+        for i, frame in ipairs(FRAMES) do
+            local ok, ms = pcall(aegisub.ms_from_frame, frame)
+            frames[i] = ok and tostring(ms) or "-"
+        end
+        local ok, keys = pcall(aegisub.keyframes)
+        return {script=ops.subtitlePath() or "", audio=stamp(media.audio), vocals=stamp(media.vocals), video=stamp(media.video),
+            timecodes=stamp(props.timecodes_file), keyframes=stamp(props.keyframes_file), frames=table.concat(frames, ","),
+            keyframe_list=ok and type(keys) == "table" and table.concat(keys, ",") or ""}
+    end
+
+    local function firstDialogue(subs)
+        for i = 1, #subs do if subs[i].class == "dialogue" then return i end end
+        return 1
+    end
+
+    local function timed(line)
+        return line.class == "dialogue" and not line.comment and line.end_time > math.max(0, line.start_time)
+    end
+
+    local function span(index, line)
+        return {id=index, start_ms=math.max(0, line.start_time), end_ms=line.end_time}
+    end
+
+    local function capture(subs, sel, media, exe, everyLine)
+        local seen, indices = {}, {}
+        for _, index in ipairs(sel or {}) do
+            if not seen[index] then seen[index] = true; indices[#indices+1] = index end
+        end
+        table.sort(indices)
+        local snap = {exe=exe, rows=#subs, sel=indices, ctx=context(media), fps={},
+            lines=setmetatable({}, {__jsontype="array"})}
+        for _, index in ipairs(indices) do
+            local line = subs[index]
+            snap.fps[index] = fingerprint(line)
+            if timed(line) then snap.lines[#snap.lines+1] = span(index, line) end
+        end
+        if everyLine then
+            snap.dialogue = setmetatable({}, {__jsontype="array"})
+            for i = 1, #subs do
+                local line = subs[i]
+                if timed(line) then
+                    snap.dialogue[#snap.dialogue+1] = span(i, line)
+                    snap.fps[i] = fingerprint(line)
+                end
+                if i % 512 == 0 or i == #subs then reportRows("Reading subtitle rows", i, #subs) end
             end
         end
-        if scanned == 0 then showMsg(L("err_no_selection")); return end
-        local medianDb, madDb, sigmaDb = Scream.robustStats(scores)
-        for _, candidate in ipairs(candidates) do
-            if sigmaDb > 0 then candidate.score.robust_z = (candidate.score.avg_db - medianDb) / sigmaDb end
+        return snap
+    end
+
+    local function validate(subs, snap)
+        local now, problems = context(resolveMedia(snap.exe)), {}
+        if snap.ctx.vocals == "" then now.vocals = "" end
+        for _, item in ipairs(CONTEXT) do
+            if now[item[1]] ~= snap.ctx[item[1]] then problems[#problems+1] = "The " .. item[2] .. " changed." end
         end
-        local changes, marked = {}, 0
-        for _, candidate in ipairs(candidates) do
-            local line = subs[candidate.index]
-            local before = normalizeString(line.effect)
-            local after = before
-            if cfg.scream_clean_previous then after = Scream.stripMarker(after) end
-            if Scream.passes(candidate.score, cfg, sigmaDb) then
-                after = Scream.stripMarker(after)
-                after = trimText(after == "" and Scream.MARKER or (after .. " " .. Scream.MARKER))
+        if #subs ~= snap.rows then
+            problems[#problems+1] = ("Rows were added or removed (%d → %d)."):format(snap.rows, #subs)
+        else
+            local check, changed, first = {}, {}, firstDialogue(subs)
+            for index in pairs(snap.fps) do check[#check+1] = index end
+            table.sort(check)
+            for _, index in ipairs(check) do
+                if fingerprint(subs[index]) ~= snap.fps[index] then
+                    changed[#changed+1] = index >= first and ("#" .. (index - first + 1)) or ("header row " .. index)
+                    if #changed == 12 then changed[#changed+1] = "…"; break end
+                end
+            end
+            if #changed > 0 then problems[#problems+1] = "Lines changed: " .. table.concat(changed, ", ") .. "." end
+            if snap.dialogue then
+                local count = 0
+                for i = 1, #subs do
+                    local line = subs[i]
+                    if timed(line) then
+                        count = count + 1
+                        local want = snap.dialogue[count]
+                        if not (want and want.id == i and want.start_ms == math.max(0, line.start_time) and want.end_ms == line.end_time) then
+                            problems[#problems+1] = "The order or timing of All dialogue changed."
+                            break
+                        end
+                    end
+                end
+                if count ~= #snap.dialogue then problems[#problems+1] = ("All dialogue count changed (%d → %d)."):format(#snap.dialogue, count) end
+            end
+        end
+        if #problems == 0 then return true end
+        return false, "The script changed while the review was open. Nothing was changed.\n\n" .. table.concat(problems, "\n")
+    end
+
+    local function commit(subs, snap, label, write)
+        local valid, why = validate(subs, snap)
+        if not valid then error(why, 0) end
+        ops.transaction(subs, label, write)
+    end
+
+    local function review(exe, view, summary, ready, scope)
+        local decision = Manager.nativeCall(exe, {"timing"}, {automatic=true, audio_view=view, summary=summary, ready=ready == true, scope=scope})
+        if type(decision) ~= "table" then return nil end
+        if decision.apply == true and decision.back ~= true and ready == true then return "apply" end
+        if decision.back == true and decision.apply ~= true then return "back" end
+        return nil
+    end
+
+    local function loudPlan(subs, snap, reply)
+        if reply.scope ~= "All dialogue" and reply.scope ~= "Selected lines" then error("Detect loud lines returned an unknown scope.", 0) end
+        local scope = reply.scope == "All dialogue" and snap.dialogue or snap.lines
+        local cfg, scores, byId, inScope = reply.loud, reply.scores, {}, {}
+        if type(cfg) ~= "table" or type(scores) ~= "table" then error("Loud dialogue returned no scores.", 0) end
+        for _, key in ipairs({"scream_avg_db","scream_sample_db","scream_loud_ratio","scream_min_samples","scream_robust_z"}) do
+            if type(cfg[key]) ~= "number" then error("Loud dialogue returned invalid settings.", 0) end
+        end
+        for _, span in ipairs(scope) do inScope[span.id] = true end
+        for _, score in ipairs(scores) do
+            local id = tonumber(score.id)
+            if not (id and inScope[id] and not byId[id] and type(score.hit) == "boolean"
+                and (not score.hit or type(score.db) == "number")) then
+                error("Loud dialogue returned an invalid, duplicate or out-of-scope score.", 0)
+            end
+            byId[id] = score
+        end
+        if #scores ~= #scope then error("Loud dialogue returned incomplete scores.", 0) end
+        local changes, rows, marked, first = {}, {}, 0, firstDialogue(subs)
+        for _, span in ipairs(scope) do
+            local score, line = byId[span.id], subs[span.id]
+            local before = tostring(line.effect or "")
+            local loud = score.hit
+            local after = (loud or (cfg.scream_clean_previous and type(score.db) == "number" and before:find(MARKER, 1, true))) and Core.trim((before:gsub("%s*%[SCREAM%]", ""))) or before
+            if loud then
                 marked = marked + 1
+                after = after == "" and MARKER or after .. " " .. MARKER
             end
-            if after ~= before then changes[#changes + 1] = { index = candidate.index, effect = after } end
+            if after ~= before then
+                changes[#changes+1] = {index=span.id, effect=after}
+                rows[#rows+1] = ("#%d    %d–%d ms    %s"):format(span.id - first + 1, span.start_ms, span.end_ms, loud
+                    and ("%.1f dB   →   %s"):format(score.db, MARKER)
+                    or "previous " .. MARKER .. " removed")
+            end
         end
-        if #changes > 0 then
-            Kite.LineOps.transaction(subs, "Auto Timing - Scream Detector", function()
+        local summary = ("Loud dialogue · %s\n%d marked · %d scanned · %d Effect changes\nOnly Effect changes. Times stay as they are.\n\n%s"):format(
+            tostring(reply.scope), marked, #scope, #changes, #rows > 0 and table.concat(rows, "\n") or "No Effect changes.")
+        return {summary=summary, ready=#changes > 0, apply=function()
+            commit(subs, snap, "Audio - Detect loud lines", function()
                 for _, change in ipairs(changes) do
                     local line = subs[change.index]
                     line.effect = change.effect
                     subs[change.index] = line
                 end
             end)
-        end
-        showMsg(string.format(L("scream_msg_done"), marked, scanned, #samples, medianDb, madDb))
-        return true
+            return Timing.saveLoud(cfg)
+        end}
     end
 
-    function M.configure()
-        resolveConfig()
-        local button, values = aegisub.dialog.display({
-            {class="label",label="Keyframe log suffix",x=0,y=0,width=3,height=1},
-            {class="edit",name="scxvid_suffix",value=currentConfig.scxvid_suffix,x=3,y=0,width=5,height=1},
-        }, {"Save","Cancel"}, {ok="Save",close="Cancel"})
-        if button ~= "Save" then return end
-        if values.scxvid_suffix:find('[\\/:*?"<>|]') or values.scxvid_suffix == "" then
-            showMsg("Enter a filename suffix without directory characters."); return
-        end
-        currentConfig.scxvid_suffix = values.scxvid_suffix
-        local ok, message = saveConfig()
-        if not ok then showMsg(message) end
-    end
-    function M.keyframeSuffix() resolveConfig(); return currentConfig.scxvid_suffix end
-    M.screamEngine = Scream
-    return M
-    end
-
-    local script_name = "Auto Timing"
-    local Manager = Automatons
-    local Timing = createTiming()
-    local Audio = createAudio()
-    local Waveform = createWaveform()
-    local function audio(mode) return function(_,selection) return Audio.run(mode,selection,Timing.keyframeSuffix()) end end
-    local function nativeTiming(subs, selection, active)
-        local exe = Manager.nativeBinary("chrono_audio")
-        local bridge, ops = require("kite.PyBridge"), require("kite.Core").LineOps
-        local source = bridge.Media.projectPath("audio", {fallbackVideo=true})
-        if not exe or not source or not bridge.fileExists(source) then return Timing.run(subs, selection, active) end
+    local function manual(subs, snap, reply, frames)
         local lines, original = {}, {}
-        for _, index in ipairs(selection) do
+        for _, index in ipairs(snap.sel) do
             local line = subs[index]
             if line.class=="dialogue" and not line.comment and not ops.hasDrawing(line.text) and line.end_time>line.start_time then
                 local text = line.text:gsub("{[^}]*}", ""):gsub("\\[Nnh]", " ")
@@ -3723,65 +2968,138 @@ end
                 original[index] = line
             end
         end
-        if #lines==0 then return selection, active end
-        local frames = {}
-        if aegisub.keyframes and aegisub.ms_from_frame then
-            local ok, keys = pcall(aegisub.keyframes)
-            for _, frame in ipairs(ok and keys or {}) do
-                local ms = aegisub.ms_from_frame(frame)
-                if ms then frames[#frames+1] = ms end
+        if #lines == 0 then return review(snap.exe, "timing", "Select dialogue with a positive duration.", false) end
+        local media = resolveMedia(snap.exe)
+        local edit = Manager.nativeCall(snap.exe, {"timing"}, {audio=media.audio, stream=reply.track, home=media.vad and media.home or nil,
+            ffmpeg=media.ffmpeg, vocals=reply.vocals and media.vocals or nil, lines=lines, keyframes=frames})
+        if type(edit) ~= "table" then return nil end
+        if edit.action == "advanced" then return "back" end
+        if type(edit.lines) ~= "table" or #edit.lines ~= #lines then error("Timing returned an incomplete selection. Nothing was changed.", 0) end
+        local seen, changes = {}, {}
+        for _, entry in ipairs(edit.lines) do
+            local id, a, b = tonumber(entry.id), tonumber(entry.start_ms), tonumber(entry.end_ms)
+            local line = id and original[id]
+            if not (line and not seen[id] and a and b and a >= 0 and b > a and a == math.floor(a) and b == math.floor(b)) then
+                error("Timing returned an invalid interval. Nothing was changed.", 0)
+            end
+            seen[id] = true
+            if a ~= line.start_time or b ~= line.end_time then changes[#changes+1] = {index=id, start=a, finish=b} end
+        end
+        if #changes == 0 then return nil end
+        commit(subs, snap, "Audio - Timing", function()
+            reportRows("Applying timing changes", 0, #changes)
+            for i, change in ipairs(changes) do
+                local line = subs[change.index]
+                line.start_time, line.end_time = change.start, change.finish
+                subs[change.index] = line
+                if i % 128 == 0 or i == #changes then reportRows("Applying timing changes", i, #changes) end
+            end
+        end)
+        return nil
+    end
+
+    local function toolLines(subs, sel)
+        local seen, lines = {}, setmetatable({}, {__jsontype="array"})
+        for _, index in ipairs(sel or {}) do
+            local line = subs[index]
+            if not seen[index] and timed(line) then
+                seen[index] = true
+                lines[#lines+1] = span(index, line)
             end
         end
-        local cfg = Manager.config()
-        local resources = bridge.parentPath(bridge.parentPath(exe))
-        local vad = bridge.fileExists(bridge.joinPath(resources, "models/silero_vad.onnx")) or bridge.fileExists(bridge.joinPath(cfg.home, "models/silero_vad.onnx"))
-        local stem = source:match("^(.*)%.[^%.\\/]+$")
-        local vocals
-        for _, ext in ipairs({"opus","flac","wav"}) do
-            local candidate = stem and stem .. " - Vocals." .. ext
-            if candidate and bridge.fileExists(candidate) then vocals=candidate; break end
-        end
-        local reply = Manager.nativeCall(exe, {"timing"}, {audio=source, home=vad and cfg.home or nil,
-            ffmpeg=Manager.tool("ffmpeg"), vocals=vocals, lines=lines, keyframes=frames})
-        if not reply then return selection,active end
-        if reply.action=="advanced" then return Timing.run(subs,selection,active) end
-        if reply.action=="isolate" then
-            return Audio.run("isolate",selection,Timing.keyframeSuffix())
-        end
-        assert(type(reply.lines)=="table" and #reply.lines==#lines, "Timing returned an incomplete selection.")
-        local seen, changes = {}, {}
-        for _, entry in ipairs(reply.lines) do
-            local line=original[entry.id]
-            local a,b=tonumber(entry.start_ms),tonumber(entry.end_ms)
-            assert(line and not seen[entry.id] and a and b and a>=0 and b>a and a==math.floor(a) and b==math.floor(b),
-                "Timing returned an invalid interval.")
-            seen[entry.id]=true
-            if a~=line.start_time or b~=line.end_time then changes[#changes+1]={index=entry.id,start=a,finish=b} end
-        end
-        if #changes>0 then
-            ops.transaction(subs,"Timing",function()
-                reportRows("Applying timing changes", 0, #changes)
-                for i,change in ipairs(changes) do
-                    local line=subs[change.index]
-                    line.start_time, line.end_time=change.start,change.finish
-                    subs[change.index]=line
-                    if i % 128 == 0 or i == #changes then reportRows("Applying timing changes", i, #changes) end
-                end
-            end)
-        end
-        return selection,active
+        table.sort(lines, function(a, b) return a.id < b.id end)
+        return lines
     end
+
+    local function openTools(exe, media, lines)
+        local reply = Manager.nativeCall(exe, {"timing"}, {automatic=true, audio_view="tools", lines=lines,
+            audio=media.audio, vocals=media.vocals, video=media.video, ffmpeg=media.ffmpeg, home=media.home,
+            device=media.device, separator=media.separator, model_dir=media.model_dir,
+            suffix=Timing.keyframeSuffix(), profile="Fast", format="Opus", overwrite=false})
+        if reply ~= nil and (type(reply) ~= "table" or reply.background ~= true) then
+            error("Tools did not open in the background.", 0)
+        end
+    end
+
+    local function step(subs, snap, view, reply)
+        if type(reply.error) == "string" then return {summary=reply.error, ready=false} end
+        if view == "loud" then
+            if reply.action ~= "loud" then error("Detect loud lines returned an unexpected result.", 0) end
+            return loudPlan(subs, snap, reply)
+        end
+        if reply.action == "manual" then return {manual=true, frames=reply.keys and Timing.keyframes(reply) or nil} end
+        if reply.action ~= nil then error("Unsupported timing result: " .. tostring(reply.action), 0) end
+        local result, summary = Timing.plan(subs, snap.sel, reply)
+        return {summary=summary, ready=result ~= nil, apply=function()
+            commit(subs, snap, "Audio - Timing", function()
+                Timing.apply(subs, result)
+            end)
+            return Timing.remember(reply)
+        end}
+    end
+
+    local function session(subs, selection, exe, view)
+        local media = resolveMedia(exe)
+        if view == "tools" then return openTools(exe, media, toolLines(subs, selection)) end
+        local snap = capture(subs, selection, media, exe, view == "loud")
+        local setup = view == "loud"
+            and {loud=Timing.loud(), scope="Selected lines", selected=#snap.sel, audio=media.audio, vocals=media.vocals,
+                ffmpeg=media.ffmpeg, home=media.home}
+            or Timing.setup(subs, snap.sel, media)
+        while true do
+            setup.automatic, setup.audio_view = true, view
+            setup.lines, setup.dialogue = snap.lines, snap.dialogue
+            local function call()
+                local reply = Manager.nativeCall(exe, {"timing"}, setup)
+                if type(reply) ~= "table" then return nil end
+                local ok, plan = pcall(step, subs, snap, view, reply)
+                return reply, ok and plan or {summary=tostring(plan), ready=false}
+            end
+            local reply, plan
+            if view == "timing" then
+                local root = assert(Bridge.tempRoot())
+                assert(Bridge.ensureDir(root))
+                reply, plan = Manager.native().withWorkDir(root, function(work)
+                    setup.temp = work
+                    return call()
+                end)
+            else
+                reply, plan = call()
+            end
+            if not reply then return end
+            if type(reply.setup) == "table" then setup = reply.setup end
+            local choice
+            if plan.manual then
+                choice = manual(subs, snap, reply, plan.frames)
+            else
+                choice = review(exe, view, plan.summary, plan.ready, reply.scope)
+                if choice == "apply" then
+                    local saved, reason = plan.apply()
+                    if not saved then notify("The changes were applied, but the settings could not be saved:\n" .. tostring(reason)) end
+                    return
+                end
+            end
+            if choice ~= "back" then return end
+        end
+    end
+
+    local function entry(view)
+        return function(subs, selection, active)
+            local exe = Manager.nativeBinary("chrono_audio")
+            if not exe then notify(Manager.missing("chrono_audio")); return selection, active end
+            local ok, why = pcall(session, subs, selection, exe, view)
+            if not ok then
+                notify(TITLES[view] .. " stopped. Nothing was changed.\n\n" .. tostring(why))
+                aegisub.cancel()
+            end
+            return selection, active
+        end
+    end
+
     Manager.register("chrono_audio", {
-        {"Timing","Review dialogue timing, waveforms and keyframes.",nativeTiming,backend=false},
-        {"Scream Detector","Mark loud dialogue intervals.",Timing.scream,capability="ffmpeg"},
-        {"Audio/Separate vocals","Separate vocals from the full audio track.",audio("isolate"),backend=false},
-        {"Audio/Signals","Generate timing signals from isolated vocals.",audio("signals"),backend=false},
-        {"Audio/Complete","Separate vocals and generate signals and keyframes.",audio("all"),backend=false},
-        {"Keyframes","Extract SCXvid keyframes.",audio("keyframes"),backend=false},
-        {"Waveform/Full audio","Export the entire active audio waveform.",Waveform.full,Waveform.canFull,backend=false},
-        {"Waveform/Selected span","Export a waveform covering the selection.",Waveform.selected,Waveform.canSelection,backend=false},
-        {"Waveform/Each selected line","Export one waveform per selected line.",Waveform.each,Waveform.canSelection,backend=false},
-        {"Settings","Set the keyframe log suffix.",Timing.configure,backend=false},
+        {"Timing","Generate or correct the selected line times, review and apply.",entry("timing"),backend=false},
+        {"Tools","Export waveform, vocals, signals, keyframes or all files.",entry("tools"),backend=false},
+        {"Detect loud lines","Flag loud dialogue in Effect, review and apply.",entry("loud"),backend=false},
     })
 end
 
@@ -3815,173 +3133,37 @@ local function registerAutoMuxing()
         return credit, language
     end
 
-    local function choose(title, folder, filter)
-        local file = aegisub.dialog.open(title, "", folder or "", filter or "Media files|*.*", false, true)
-        return type(file) == "string" and file ~= "" and file or nil
-    end
-
-    local function trackList(items, languages)
-        local labels, ids = {}, {}
-        for _, t in ipairs(items) do
-            local p = t.properties
-            local label = "ID " .. t.id .. " | " .. t.codec
-            if languages then label = label .. " | " .. languages[tostring(t.id)] end
-            if p.audio_channels then label = label .. " | " .. p.audio_channels .. " channels" end
-            if p.track_name then label = label .. " | " .. p.track_name end
-            labels[#labels+1], ids[label] = label, t.id
-        end
-        if #labels > 1 then table.insert(labels, 1, "Select a track…") end
-        return labels, ids
-    end
-
-    local function options(req, found)
-        local videos, videoIds = trackList(found.videos)
-        local audios, audioIds = trackList(found.audios, found.audio_languages)
-        local groups = found.groups or {}
-        local buttons = {"Mux","Choose XML","Cancel"}
-        if #groups > 0 then table.insert(buttons, 2, "Choose group") end
-        local embedded, xml, none = "From the open MKV", "XML file", "No chapters"
-        local chapterSources = {"Select a source…", xml, none}
-        if found.has_embedded_chapters then table.insert(chapterSources, 2, embedded) end
-        local v = {series=found.series, episode=found.episode, group=found.group or "", bd=found.bd, credit=found.credit,
-            video=videos[1], audio=audios[1], audio_lang="", sub_lang=found.sub_lang or "und", chapter=found.chapter,
-            chapter_source=found.has_embedded_chapters and embedded or (found.chapter~="" and xml or chapterSources[1]),
-            output=found.output, font_dirs=found.font_dirs}
-        while true do
-            local controls = {}
-            local function field(label, name, items)
-                local y = #controls / 2
-                controls[#controls+1] = {class="label", label=label, x=0,y=y,width=4,height=1}
-                controls[#controls+1] = {class=items and "dropdown" or "edit", name=name, items=items, value=v[name], x=4,y=y,width=10,height=1}
-            end
-            field("Series or film title", "series")
-            field("Episode (leave blank for a film)", "episode")
-            field("Release group", "group")
-            field("ASS credit (Original Script)", "credit")
-            field("Video · " .. req.video:match("[^\\/]+$"), "video", videos)
-            field("Audio · " .. req.audio:match("[^\\/]+$"), "audio", audios)
-            field("Audio language (leave blank to keep the track language)", "audio_lang")
-            field("Subtitle language", "sub_lang")
-            field("Chapters", "chapter_source", chapterSources)
-            field("Chapter XML path", "chapter")
-            field("Additional font folders (separate with semicolons)", "font_dirs")
-            field("Output folder", "output")
-            local y = #controls / 2
-            controls[#controls+1] = {class="checkbox",name="bd",label="Include BD in the filename",value=v.bd,x=0,y=y,width=5,height=1}
-            local button, values = aegisub.dialog.display(controls, buttons, {ok="Mux",close="Cancel"})
-            if not button or button=="Cancel" then return end
-            v = values
-            if button=="Choose group" then
-                local current = groups[1]
-                for _, group in ipairs(groups) do if group==v.group then current=group; break end end
-                local pick, choice = aegisub.dialog.display({
-                    {class="dropdown",name="group",items=groups,value=current,x=0,y=0,width=8,height=1}
-                }, {"Use group","Cancel"}, {ok="Use group",close="Cancel"})
-                if pick=="Use group" then v.group=choice.group end
-            elseif button=="Choose XML" then
-                local path = choose("Select chapter XML", Bridge.parentPath(req.video), "Matroska XML|*.xml")
-                if path then v.chapter, v.chapter_source = path, xml end
-            else
-                local vid, aid = videoIds[v.video], audioIds[v.audio]
-                local lang = found.audio_languages[tostring(aid)]
-                local episode = Bridge.trim(v.episode)
-                v.group = Bridge.trim(v.group)
-                if not vid or not aid then
-                    UI.message("Select the video and audio tracks to include in the MKV.")
-                elseif v.group=="" then
-                    UI.message("Enter a release group.")
-                elseif v.group:find('[<>:"/\\|?*%[%]%z\1-\31]') then
-                    UI.message('Remove control characters and any of [ ] < > : " / \\ | ? * from the release group.')
-                elseif Bridge.trim(v.series)=="" or Bridge.trim(v.output)=="" then
-                    UI.message("Enter a title and an output folder.")
-                elseif episode~="" and not episode:match("^%d+$") and not episode:match("^%d+%.%d+$") then
-                    UI.message("Enter an episode number or leave it blank for a film.")
-                elseif Bridge.trim(v.audio_lang)=="" and lang=="und" then
-                    UI.message("The audio track has no language tag. Enter a language code such as ja, or und for an unspecified language.")
-                elseif v.chapter_source==chapterSources[1] then
-                    UI.message("Choose a chapter source or select No chapters.")
-                elseif v.chapter_source==xml and not Bridge.fileExists(v.chapter) then
-                    UI.message("Select an existing chapter XML file.")
-                else
-                    for _, key in ipairs({"series","episode","group","bd","credit","sub_lang","font_dirs","output"}) do req[key]=v[key] end
-                    req.chapter_source = v.chapter_source==embedded and "embedded" or (v.chapter_source==xml and "xml" or "none")
-                    req.chapter = v.chapter_source==xml and v.chapter or ""
-                    req.video_id, req.audio_id, req.stamp = vid, aid, found.stamp
-                    req.audio_lang = Bridge.trim(v.audio_lang)~="" and Bridge.trim(v.audio_lang) or lang
-                    return true
-                end
-            end
-        end
-    end
-
-    local function mux(subs, selection)
-        local engine, err = Automatons.muxEngine()
-        if not engine then
-            if err then UI.message(err) end
-            return selection
-        end
-        local scriptDir = Bridge.decodedPath("?script")
-        if not scriptDir or not Bridge.directoryExists(scriptDir) then scriptDir = "" end
-        local video = Bridge.Media.projectPath("video") or choose("Select a video to mux", scriptDir)
-        if not video then return selection end
-        local audio = Bridge.Media.projectPath("audio", {fallbackVideo=false}) or choose("Select an audio file or a container with an audio track", Bridge.parentPath(video))
-        if not audio then return selection end
-        local paths, message = Bridge.tempPaths("auto_muxing", {ass=".ass"})
-        if not paths then UI.message(message); return selection end
-        local function process()
-            local req = {video=video, audio=audio, script_dir=scriptDir, snapshot=paths.ass}
-            req.last_group = settings:values("release").group
-            req.credit, req.sub_lang = snapshot(subs, paths.ass)
-            req.script_name = aegisub.file_name and aegisub.file_name() or ""
-            aegisub.progress.title("Auto Muxing")
-            aegisub.progress.task("Reading video and audio tracks…")
-            aegisub.progress.set(0)
-            local found, detail = Automatons.muxCall(engine, "inspect", req)
-            if not found then error(detail, 0) end
-            if not options(req, found) then return end
-            aegisub.progress.task("Preparing subtitles, collecting fonts and checking the MKV…")
-            local result, problem = Automatons.muxCall(engine, "mux", req)
-            if not result then error(problem, 0) end
-            local warning = result.warning and result.warning ~= "" and ("\n\n" .. result.warning) or ""
-            settings:update("release", {group=req.group})
-            local saved, reason = settings:write()
-            if not saved then warning = warning .. "\n\nCould not save the release group: " .. tostring(reason) end
-            UI.message(result.path .. "\n\nFonts: " .. result.fonts .. "\nCRC32: " .. result.crc32 .. "\nSHA-256: " .. result.sha256 .. warning)
-        end
-        local ok, why = pcall(process)
-        Bridge.cleanup(paths)
-        if not ok then UI.message(why) end
-        return selection
-    end
-
-    local function compose(subs, selection)
+    local function compose(subs, selection, tagged)
         local exe = Automatons.nativeBinary("auto_muxing")
-        if not exe then return mux(subs, selection) end
-        local scriptDir = Bridge.decodedPath("?script")
-        local video = Bridge.Media.projectPath("video") or choose("Select a video", scriptDir)
-        if not video then return selection end
+        if not exe then error(Automatons.missing("auto_muxing"), 0) end
+        local video = Bridge.Media.projectPath("video") or ""
         local audio = Bridge.Media.projectPath("audio", {fallbackVideo=false}) or video
         local paths, err = Bridge.tempPaths("muxing", {ass=".ass"})
-        if not paths then UI.message(err); return selection end
+        if not paths then error(err, 0) end
         local ok, result = pcall(function()
-            snapshot(subs, paths.ass)
+            local credit, language = snapshot(subs, paths.ass)
             local sourcePath = require("kite.Core").LineOps.subtitlePath()
             if sourcePath and not Bridge.fileExists(sourcePath) then sourcePath = nil end
-            return Automatons.nativeCall(exe, {"muxing"}, {video=video, audio=audio, snapshot=paths.ass,
-                script_name=aegisub.file_name and aegisub.file_name() or "",script_path=sourcePath})
+            return Automatons.nativeCall(exe, {"muxing"}, {
+                video=video, audio=audio, snapshot=paths.ass, script_path=sourcePath,
+                script_name=aegisub.file_name and aegisub.file_name() or "",
+                tagged=tagged, credit=credit, sub_lang=language,
+                last_group=settings:values("release").group or ""
+            })
         end)
         Bridge.cleanup(paths)
-        if not ok then UI.message(result)
-        elseif result then
-            local warning = result.warning and result.warning ~= "" and ("\n\n" .. result.warning) or ""
-            UI.message(result.path .. warning)
+        if not ok then error(result, 0) end
+        if result and result.group then
+            settings:update("release", {group=result.group})
+            local saved, reason = settings:write()
+            if not saved then aegisub.log("Could not save the release group: %s\n", tostring(reason)) end
         end
         return selection
     end
 
     Automatons.register("auto_muxing", {
-        {"Open", "Select Matroska tracks, chapters and fonts for the current ASS.", compose, backend=false},
-        {"Tagged release", "Mux the current subtitles with a group tag and checksum.", mux, backend=false},
+        {"Open", "Select Matroska tracks, chapters and fonts for the current ASS.", function(s, sel) return compose(s, sel, false) end, backend=false},
+        {"Tagged release", "Mux the current subtitles with a group tag and checksum.", function(s, sel) return compose(s, sel, true) end, backend=false},
     })
 end
 
@@ -4000,17 +3182,7 @@ local function register(path, description, process)
     end)
 end
 
-register("Configure/Check/All automatons","Check all scripts, backends and media tools.",function() Automatons.check() end)
-register("Configure/Install/All automatons","Install or repair the complete collection.",function() Automatons.install() end)
-for _, item in ipairs(Automatons.catalog) do
-    local id = item.id
-    register("Configure/Install/" .. item.name,"Install or repair " .. item.name .. ".",function() Automatons.install(id) end)
-    register("Configure/Check/" .. item.name,"Diagnose " .. item.name .. ".",function() Automatons.check(id) end)
-end
-register("Configure/Muxing engine","Select the installed release workflow or a custom muxing engine.",Automatons.selectMuxEngine)
-register("Configure/Install/Media tools","Install FFmpeg, FFprobe and the muxing tools.",function() Automatons.install("tools") end)
-register("Configure/Install/Mask models","Install the Mask models.",Automatons.installModels)
-register("Configure/Settings","Configure the shared runtime and compute device.",Automatons.configure)
+register("Manage","Install, check and configure Hephaestus.",Automatons.open)
 
 require("kite.UI").publishActions("cache")
 

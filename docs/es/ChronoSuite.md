@@ -1,4 +1,4 @@
-# Chrono Suite 1.8.1
+# Chrono Suite 1.8.2
 
 Chrono tiene botones directos para **Cleanup**, **Joinator** y **Final Data**. Los demás editores permanecen en Tools.
 
@@ -15,7 +15,7 @@ La interfaz admite inglés, español y portugués. Los identificadores de las ac
 ## Elegir una operación
 
 - Para revisar tiempos, selecciona diálogos, aplica un preajuste de Audit y revisa las marcas de Effect. Usa esas marcas para orientar la revisión de la escena.
-- Para sincronizar el diálogo con el audio, abre [Timing de Hephaestus](AutoTiming.md), elige **Lazy** o **Busy** y carga los datos de ese método. Con **Raw voice** puedes comprobar dónde empieza y termina la voz antes de añadir márgenes o ajustar las líneas a fotogramas clave.
+- Para sincronizar el diálogo con el audio, abre [Timing de Hephaestus](AutoTiming.md), elige **Lazy** o **Busy** y carga los datos de ese método. Con **Raw Timing** puedes comprobar dónde empieza y termina la voz antes de añadir márgenes o ajustar las líneas a fotogramas clave.
 - Para editar texto, activa la utilidad deseada. Las secciones no vacías se ejecutan en el orden del panel; deja vacías las demás.
 - Para preparar créditos y propiedades, abre Final Data. Su limpieza opcional afecta al archivo completo.
 

@@ -22,7 +22,7 @@ This table includes direct declarations and dependencies inherited through Kite 
 | [Selesub](Selesub.md) | **aka.command**, **ASS Parser** |
 | [Kiri-Shot](KiriShot.md) | **LineCollection**, **aka.command**, **ASSFoundation**, **ASS Parser**, **Yutils (tstools)** |
 | [Zheus Color](Zheus.md) | **aka.command** |
-| [Hephaestus Fansubber](Hephaestus.md) | **ZF main**, **LineCollection**, **Tags**, **aka.command**, **ArchMath**, **Perspective**, **Util**, **ASSFoundation**, **dkjson**, **Yutils (tstools)** |
+| [Hephaestus](Hephaestus.md) | **ZF main**, **LineCollection**, **Tags**, **aka.command**, **ArchMath**, **Perspective**, **Util**, **ASSFoundation**, **dkjson**, **Yutils (tstools)** |
 
 `tstools.Yutils` provides Yutils; the distribution retains compatibility with `require("Yutils")`. DependencyControl includes `l0.dkjson`. Timing and some dependencies also use LuaJSON (`json`); keep its complete package and LPeg as described in the installation guide. Keep the libraries supplied with Aegisub (`karaskel`, `utils`, `aegisub.*`, LPeg and MoonScript).
 
@@ -63,8 +63,8 @@ In **DependencyControl → Install Script**, use **Modules:** for libraries and 
 | `kite.AssContext` | 2.0.1 | ASS state, temporal evaluation and AssContext.Color. |
 | `kite.ShapeOptimizer` | 2.0.1 | Geometry optimization and ShapeOptimizer.AssDrawing. |
 | `kite.EventOps` | 1.4.0 | Event operations, cleanup and Final Data. |
-| `kite.Timing` | 1.5.2 | Timing, karaoke, waveform reading and localization. |
-| `kite.Automatons` | 1.4.5 | Manages Hephaestus installation, settings and diagnostics. Connects its editors to Aegisub video frames and registers Warp commands. |
+| `kite.Timing` | 1.5.3 | Timing, karaoke, waveform reading and localization. |
+| `kite.Automatons` | 2.2.0 | Manages Hephaestus installation, settings and diagnostics. Connects its editors to Aegisub video frames and registers Warp commands. |
 | `kite.MotionEngine` | 3.9.2 | Shared engine for Moka Motion and Hephaestus Motion. |
 
 ## Migration
@@ -83,4 +83,4 @@ Before moving an old module, check which scripts still import it. Keep backup co
 
 ## Hephaestus
 
-See the [Windows installation guide](FansubAutomatons.md) for the Hephaestus executable and its components.
+See the [Windows installation guide](HephaestusInstall.md) for the Hephaestus executable and its components.

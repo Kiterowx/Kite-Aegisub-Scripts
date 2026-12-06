@@ -10,10 +10,10 @@ Desarrollo estas herramientas para trabajar con carteles, texto, timing y export
 | --- | --- | --- |
 | [AddTexture](docs/es/AddTexture.md) | 2.2.1 | Texturas, patrones y efectos de dibujo. |
 | [Allure](docs/es/Allure.md) | 1.2.8 | Biblioteca de carteles, movimiento y animación. |
-| [Chrono Suite](docs/es/ChronoSuite.md) | 1.8.1 | Revisión, utilidades de texto, Import Lines, Cleanup, Joinator y Final Data. |
+| [Chrono Suite](docs/es/ChronoSuite.md) | 1.8.2 | Revisión, utilidades de texto, Import Lines, Cleanup, Joinator y Final Data. |
 | [Cliptomaniac](docs/es/Cliptomaniac.md) | 0.4.8 | Editar clips rectangulares y vectoriales. |
 | [Gradient Row](docs/es/GradientRow.md) | 1.9.2 | Degradados entre líneas y texto. |
-| [Hephaestus Fansubber](docs/es/Hephaestus.md) | 1.5.0 | Dibujo, máscaras, seguimiento, perspectiva, ajuste de tiempos, desenfoque y muxing en Matroska. |
+| [Hephaestus](docs/es/Hephaestus.md) | 2.2.0 | Dibujo, máscaras, seguimiento, perspectiva, ajuste de tiempos, desenfoque y muxing en Matroska. |
 | [Hotkeys](docs/es/Hotkeys.md) | 2.0.4 | Atajos, favoritos y preferencias compartidas. |
 | [Kiri-Shot](docs/es/KiriShot.md) | 1.0.0 | Capturas PNG, secuencias, máscaras y vídeo social. |
 | [Moka Motion](docs/es/MokaMotion.md) | 3.8.2 | Aplicar el seguimiento de Mocha a la posición, escala, rotación y perspectiva de los subtítulos. |
@@ -22,9 +22,9 @@ Desarrollo estas herramientas para trabajar con carteles, texto, timing y export
 | [Selesub](docs/es/Selesub.md) | 2.2.0 | Filtrar, seleccionar y asignar campos por grupos con Fields. |
 | [Zheus Color](docs/es/Zheus.md) | 1.0.0 | Paletas por actor, degradados y comparación de colores. |
 
-### Hephaestus Fansubber
+### Hephaestus
 
-Consulta las [siete herramientas de Hephaestus](docs/es/Hephaestus.md) y [cómo instalarlas en Windows](docs/es/FansubAutomatons.md).
+Consulta las [siete herramientas de Hephaestus](docs/es/Hephaestus.md) y [cómo instalarlas en Windows](docs/es/HephaestusInstall.md).
 
 ## Instalación
 
@@ -124,10 +124,9 @@ https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyC
 | Programa | Uso |
 | --- | --- |
 | FFmpeg y FFprobe | Procesamiento de medios en Hephaestus y exportaciones de Moka Motion y Kiri-Shot. FFprobe lee pistas y metadatos. El render ASS necesita libass y la exportación H.264, libx264. |
-| SCXvid | Se instala con Timing de Hephaestus y exporta fotogramas clave desde **Automata → Timing → Keyframes**. |
 | x264 | Alternativa opcional en **Moka Motion → Create Video Clip**. |
 
-Descarga [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/latest/download/hephaestus.exe) de la [última versión de Fansub Automatons](https://github.com/Kiterowx/Fansub-Automatons/releases/latest). Cierra Aegisub, ejecuta el instalador y elige las herramientas y el perfil de Aegisub. El paquete incluye la macro Lua y sus módulos.
+Descarga [`hephaestus.exe`](https://github.com/Kiterowx/Hephaestus/releases/latest/download/hephaestus.exe) de la [última versión de Hephaestus](https://github.com/Kiterowx/Hephaestus/releases/latest). Cierra Aegisub, ejecuta el instalador y elige las herramientas y el perfil de Aegisub. El paquete incluye la macro Lua y sus módulos.
 
 Moka Motion y Kiri-Shot permiten elegir FFmpeg en sus ajustes. También puedes añadirlo a `PATH`; reinicia Aegisub después de cambiar esa variable. En Windows se necesita PowerShell para supervisar los procesos externos. Drawing de Hephaestus puede convertir imágenes sin FFmpeg.
 
@@ -155,8 +154,8 @@ En [DependencyControl.json](DependencyControl.json), cada script declara `requir
 | Error de DLL, FFI o carga de una biblioteca nativa | Comprobar la compatibilidad del módulo con la versión y arquitectura de Aegisub. Reinstalar el paquete completo adecuado; cambiar de nombre una DLL no resuelve esa incompatibilidad. |
 | Función inexistente en `kite.UI` u otro módulo Kite | Actualizar también los módulos de `include/kite`; copiar solo la macro puede mezclar versiones incompatibles. |
 | Entradas duplicadas en Automation | Buscar copias de la misma macro en las rutas de autoload configuradas. Conservar una sola copia activa. |
-| `hephaestus.exe` funciona en la terminal, pero falla en Aegisub | Comprobar la carpeta de instalación en **Hephaestus Fansubber → Configure → Settings**, ejecutar **Configure → Check → All automatons** y conservar el diagnóstico. |
-| No se encuentra FFmpeg, FFprobe o SCXvid | En Hephaestus, volver a ejecutar el instalador y seleccionar la herramienta afectada. En Moka Motion o Kiri-Shot, revisar la ruta configurada para FFmpeg. |
+| `hephaestus.exe` funciona en la terminal, pero falla en Aegisub | Comprobar la carpeta de instalación en **Hephaestus → Manage → Settings**, ejecutar **Manage → Check** y conservar el diagnóstico. |
+| No se encuentra FFmpeg o FFprobe | En Hephaestus, volver a ejecutar el instalador y seleccionar la herramienta afectada. En Moka Motion o Kiri-Shot, revisar la ruta configurada para FFmpeg. |
 
 ## Inicio, memoria y caché
 

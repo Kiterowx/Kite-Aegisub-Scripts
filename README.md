@@ -10,10 +10,10 @@ I develop these tools for typesetting, text editing, timing and media export in 
 | --- | --- | --- |
 | [AddTexture](docs/AddTexture.md) | 2.2.1 | Texture, patterns and drawing effects. |
 | [Allure](docs/Allure.md) | 1.2.8 | Sign library, movement and animation. |
-| [Chrono Suite](docs/ChronoSuite.md) | 1.8.1 | Audit, text utilities, Import Lines, Cleanup, Joinator and Final Data. |
+| [Chrono Suite](docs/ChronoSuite.md) | 1.8.2 | Audit, text utilities, Import Lines, Cleanup, Joinator and Final Data. |
 | [Cliptomaniac](docs/Cliptomaniac.md) | 0.4.8 | Edit rectangular and vector clips. |
 | [Gradient Row](docs/GradientRow.md) | 1.9.2 | Gradients across lines and text. |
-| [Hephaestus Fansubber](docs/Hephaestus.md) | 1.5.0 | Drawing, masking, tracking, perspective, timing, blur and Matroska muxing. |
+| [Hephaestus](docs/Hephaestus.md) | 2.2.0 | Drawing, masking, tracking, perspective, timing, blur and Matroska muxing. |
 | [Hotkeys](docs/Hotkeys.md) | 2.0.4 | Shortcuts, favorites and shared preferences. |
 | [Kiri-Shot](docs/KiriShot.md) | 1.0.0 | PNG captures, sequences, masks and social video. |
 | [Moka Motion](docs/MokaMotion.md) | 3.8.2 | Apply Mocha tracking to subtitle position, scale, rotation and perspective. |
@@ -22,9 +22,9 @@ I develop these tools for typesetting, text editing, timing and media export in 
 | [Selesub](docs/Selesub.md) | 2.2.0 | Filter, select and assign grouped field values with Fields. |
 | [Zheus Color](docs/Zheus.md) | 1.0.0 | Actor palettes, gradients and color comparison. |
 
-### Hephaestus Fansubber
+### Hephaestus
 
-See the [seven Hephaestus tools](docs/Hephaestus.md) and [how to install them on Windows](docs/FansubAutomatons.md).
+See the [seven Hephaestus tools](docs/Hephaestus.md) and [how to install them on Windows](docs/HephaestusInstall.md).
 
 ## Installation
 
@@ -124,10 +124,9 @@ https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyC
 | Program | Use |
 | --- | --- |
 | FFmpeg and FFprobe | Media processing in Hephaestus and exports from Moka Motion and Kiri-Shot. FFprobe reads tracks and metadata. ASS rendering needs libass; H.264 export needs libx264. |
-| SCXvid | Included with Hephaestus Timing for **Automata → Timing → Keyframes**. |
 | x264 | Optional alternative in **Moka Motion → Create Video Clip**. |
 
-Download [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/latest/download/hephaestus.exe) from the [Fansub Automatons release](https://github.com/Kiterowx/Fansub-Automatons/releases/latest). Close Aegisub, run the installer and select the tools and Aegisub profile. The package includes the Lua macro and modules.
+Download [`hephaestus.exe`](https://github.com/Kiterowx/Hephaestus/releases/latest/download/hephaestus.exe) from the [Hephaestus release](https://github.com/Kiterowx/Hephaestus/releases/latest). Close Aegisub, run the installer and select the tools and Aegisub profile. The package includes the Lua macro and modules.
 
 Moka Motion and Kiri-Shot let you select FFmpeg in their settings. You can also add it to `PATH`; restart Aegisub after changing that variable. Windows uses PowerShell to supervise external processes. Hephaestus Drawing can convert images without FFmpeg.
 
@@ -155,8 +154,8 @@ In [DependencyControl.json](DependencyControl.json), each script declares `requi
 | DLL, FFI or native-library load error | Check compatibility with the Aegisub version and architecture. Reinstall the appropriate complete package; renaming a DLL does not resolve an architecture mismatch. |
 | Missing function in `kite.UI` or another Kite module | Update the modules under `include/kite` too. Copying only the macro can mix incompatible versions. |
 | Duplicate Automation entries | Check the configured autoload paths for copies of the same macro. Keep one active copy. |
-| `hephaestus.exe` works in a terminal but fails in Aegisub | Check the installation folder in **Hephaestus Fansubber → Configure → Settings**, run **Configure → Check → All automatons** and retain its diagnostics. |
-| FFmpeg, FFprobe or SCXvid cannot be found | For Hephaestus, rerun its installer and select the affected tool. For Moka Motion or Kiri-Shot, check the configured FFmpeg path. |
+| `hephaestus.exe` works in a terminal but fails in Aegisub | Check the installation folder in **Hephaestus → Manage → Settings**, run **Manage → Check** and retain its diagnostics. |
+| FFmpeg or FFprobe cannot be found | For Hephaestus, rerun its installer and select the affected tool. For Moka Motion or Kiri-Shot, check the configured FFmpeg path. |
 
 ## Startup, memory and cache
 

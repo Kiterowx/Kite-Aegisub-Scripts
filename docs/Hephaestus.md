@@ -1,10 +1,10 @@
-# Hephaestus Fansubber
+# Hephaestus
 
 English | [Español](es/Hephaestus.md) | [Index](../README.md#documentation)
 
-Hephaestus adds seven tools to Aegisub's Automation menu. On 64-bit Windows, close Aegisub and run [`hephaestus.exe`](https://github.com/Kiterowx/Fansub-Automatons/releases/latest/download/hephaestus.exe). Choose **Install all** to install the tools, their models and the Aegisub macro. DependencyControl can update the macro and its Lua modules from the Kite feed.
+Hephaestus adds seven tools to Aegisub's Automation menu. On 64-bit Windows, close Aegisub and run [`hephaestus.exe`](https://github.com/Kiterowx/Hephaestus/releases/latest/download/hephaestus.exe). Choose **Install all** to install the tools, their models and the Aegisub macro. Use the installer to keep the executable and the Lua modules on the same version.
 
-Open **Hephaestus Fansubber → Automata** and choose a tool.
+Open **Hephaestus → Automata** and choose a tool.
 
 | Tool | What it does |
 | --- | --- |
@@ -12,7 +12,7 @@ Open **Hephaestus Fansubber → Automata** and choose a tool.
 | [Drawing](AutoDrawing.md) | Convert an image or a sequence into ASS drawings. |
 | [Mask](AutoMask.md) | Segment a video frame and export a clip, drawing or repair patch. |
 | [Motion](AutoMotion.md) | Track a region, apply its movement to subtitle lines and save the track with the project. |
-| [Timing](AutoTiming.md) | Adjust dialogue timing, export waveforms, generate audio signals and extract keyframes. |
+| [Audio](AutoTiming.md) | Adjust dialogue timing, export waveforms, generate audio signals and extract keyframes. |
 | [Warp](#warp) | Shape a layered sign with four corner pins or a 3D mesh. |
 | [Muxing](#muxing) | Package subtitles, video, audio, chapters, fonts and other attachments in a Matroska file. |
 
@@ -22,7 +22,11 @@ Select the sign's text and layers, then open **Warp → Corner Pin** or **Warp �
 
 In **Faces**, choose the whole sign, a layer or a glyph before assigning a face. Assigning a face to the whole sign or layer also moves glyphs with individual face assignments in that selection. In **Texture**, Alt-click a visible glyph to select it directly. Drag the depth slider for a visual adjustment, or click the number and enter an exact value.
 
+Fit the mesh to the sign, then scale the content around a movable pivot. Enable **Deform clips** to transform clips together with the sign.
+
 ## Muxing
+
+Both modes use the included MKVToolNix tools.
 
 If MKVToolNix completes with a warning, the result dialog shows the output path and the warning. The file is saved after its track, chapter and attachment inventory passes verification.
 
@@ -32,4 +36,4 @@ In **Muxing → Tagged release**, enter the title, track languages and chapters.
 
 ## Settings
 
-**Configure → Settings** shows the installation folder and lets you choose the processing device and optional vocal separator. **Configure → Check → All automatons** shows the selected tools and available components. See the [installation guide](FansubAutomatons.md) for command-line options and included tools.
+**Manage → Settings** shows the installation folder and lets you choose the processing device and optional vocal separator. **Manage → Check** shows the selected tools and available components. See the [installation guide](HephaestusInstall.md) for command-line options and included tools.

@@ -22,7 +22,7 @@ La tabla incluye las dependencias declaradas directamente y las que llegan a tra
 | [Selesub](Selesub.md) | **aka.command**, **ASS Parser** |
 | [Kiri-Shot](KiriShot.md) | **LineCollection**, **aka.command**, **ASSFoundation**, **ASS Parser**, **Yutils (tstools)** |
 | [Zheus Color](Zheus.md) | **aka.command** |
-| [Hephaestus Fansubber](Hephaestus.md) | **ZF main**, **LineCollection**, **Tags**, **aka.command**, **ArchMath**, **Perspective**, **Util**, **ASSFoundation**, **dkjson**, **Yutils (tstools)** |
+| [Hephaestus](Hephaestus.md) | **ZF main**, **LineCollection**, **Tags**, **aka.command**, **ArchMath**, **Perspective**, **Util**, **ASSFoundation**, **dkjson**, **Yutils (tstools)** |
 
 `tstools.Yutils` proporciona Yutils; la distribución mantiene compatibilidad con `require("Yutils")`. DependencyControl incluye `l0.dkjson`. Timing y algunas dependencias usan además LuaJSON (`json`); conserva su paquete completo y LPeg, como se explica en la instalación. Conserva las bibliotecas incluidas con Aegisub (`karaskel`, `utils`, `aegisub.*`, LPeg y MoonScript).
 
@@ -65,8 +65,8 @@ En **DependencyControl → Install Script**, usa **Modules:** para las bibliotec
 | `kite.AssContext` | 2.0.1 | Estado ASS, evaluación temporal y `AssContext.Color`. |
 | `kite.ShapeOptimizer` | 2.0.1 | Optimización geométrica y `ShapeOptimizer.AssDrawing`. |
 | `kite.EventOps` | 1.4.0 | Operaciones sobre eventos, limpieza y Final Data. |
-| `kite.Timing` | 1.5.2 | Timing, karaoke, lectura de waveform y localización compartida. |
-| `kite.Automatons` | 1.4.5 | Gestiona la instalación, los ajustes y el diagnóstico de Hephaestus. Proporciona fotogramas de Aegisub a los editores y registra los comandos de Warp. |
+| `kite.Timing` | 1.5.3 | Timing, karaoke, lectura de waveform y localización compartida. |
+| `kite.Automatons` | 2.2.0 | Gestiona la instalación, los ajustes y el diagnóstico de Hephaestus. Proporciona fotogramas de Aegisub a los editores y registra los comandos de Warp. |
 | `kite.MotionEngine` | 3.9.2 | Motor común de Moka Motion y Motion de Hephaestus. |
 
 ## Migración
@@ -85,4 +85,4 @@ Antes de mover un módulo antiguo, comprueba qué scripts lo siguen usando. Guar
 
 ## Hephaestus
 
-La [guía de instalación en Windows](FansubAutomatons.md) describe el ejecutable de Hephaestus y sus componentes.
+La [guía de instalación en Windows](HephaestusInstall.md) describe el ejecutable de Hephaestus y sus componentes.
