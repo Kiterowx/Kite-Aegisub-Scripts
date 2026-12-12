@@ -1,8 +1,8 @@
-# Selesub 2.2.0
+# Selesub 2.2.1
 
 [English](../Selesub.md) | Español | [Índice](../../README.es.md#documentación)
 
-Selesub busca eventos, selecciona o comenta coincidencias, elimina coincidencias confirmadas, gestiona grupos de valores y transfiere eventos mediante archivos ASS. Incluye veinte acciones de navegación asignables a atajos.
+Selesub busca eventos, selecciona o comenta coincidencias, elimina coincidencias confirmadas, gestiona grupos de valores y transfiere eventos mediante archivos ASS. Puedes asignar atajos a 21 acciones de selección y navegación.
 
 Menú: `Selesub`.
 

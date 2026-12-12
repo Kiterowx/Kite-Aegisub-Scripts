@@ -1,8 +1,5 @@
-# Rhea Signs 2.4.0
+# Rhea Signs 2.5.0
 
-**After Effects Keyframes** is in Tools. It exports Position, Scale and Rotation from the selection to an AE text file without changing subtitles. Existing Chrono shortcuts migrate to Rhea.
-
-Tools are named **Font Manager**, **Frame Fades** and **Text Shuffler**; previous shortcuts are migrated.
 
 English | [Español](es/RheaSigns.md) | [Index](../README.md#documentation)
 
@@ -21,7 +18,11 @@ Main menu: **Rhea Signs**. The dedicated commands are registered under `: Kite H
 | Shapes/Unify Drawing Pivots | Share a drawing pivot while preserving placement |
 | Shapes/Place on Perimeter | Repeat drawing units around closed contours |
 | Shapes/Shape Color Optimizer | Merge compatible colors or reduce a gradient |
+| Shapes/Simplify Drawing | Reduce drawing points with an adjustable tolerance |
 | Tools/Style to Tags | Bake selected style properties into override tags |
+| Tools/After Effects Keyframes | Export position, scale and rotation for After Effects |
+| Tools/Split at Visual Changes | Split a line when the selected region changes |
+| Tools/Remove Redundant Zero Tags | Remove zero-valued tags that have no visual effect |
 | Font Manager | Inspect fonts, replace fonts, edit or clone styles |
 | Frame Fades | Choose a frame fade or continuous cleanup |
 | Frame Fades/In | Set fade-in duration using the active video frame |
@@ -178,6 +179,7 @@ The tools resolve style properties, script resolution and the existing plane. De
 | Copy Static Plane (keep `pos`) | Copy the plane state while keeping the destination position |
 | Copy Move Plane (whole plane) | Translate the copied plane/origin to the destination position |
 | Copy w/ corner swap | Remap source corners according to the selected permutation |
+| Rotate current plane | Rotate or mirror each selected line on its own plane |
 | Mass FSC (lock quad) | Set selected X/Y scales while reprojecting to retain the quad |
 | Scale Quad (3D Box) | Scale the quad about its center |
 | Bake Extradata | Put the stored ambient plane into a portable text marker |
@@ -185,6 +187,8 @@ The tools resolve style properties, script resolution and the existing plane. De
 | Identity reproject | Recalculate tags for the current plane |
 
 Copy modes use the source/target grouping rules described above. Corner maps include exact, horizontal/vertical mirror, rotations and explicit corner swaps. Invalid resulting quads are skipped.
+
+For **Rotate current plane**, choose **BCDA** for 90° clockwise, **DABC** for 90° counterclockwise or **CDAB** for 180°. **BADC** mirrors horizontally and **DCBA** vertically. A line with `\move` keeps its motion and timing. Rhea skips lines with animated or mixed geometry and invalid planes.
 
 Origin modes are **keep destination origin**, **quad center** and **minimize fax**. The layout scale compares PlayResY with LayoutResY, or video height if LayoutResY is absent. Rhea asks about a relevant mismatch and remembers that warning for the session.
 
@@ -213,6 +217,8 @@ Repetition count and gaps are calculated from contour length and template widths
 Uses `kite.ShapeOptimizer` for compatible static drawings. Modes: Auto, Similar colors and Full gradient. Intensities: Balanced, Fidelity and Aggressive. The OKLab threshold uses the chosen intensity when zero; the bounded tolerance limits color error.
 
 **Max. bands** is a requested gradient target, with minimum two. There is no 64-band ceiling, and the actual target cannot exceed the input item count. Valid higher drawing scales, including `p7`, are accepted while their coordinate factor remains finite.
+
+The optimizer keeps drawing order. If overlapping shapes prevent **Full gradient** from preserving that order, it tries **Similar colors**.
 
 The summary reports the proposed reduction. When enabled, confirmation occurs before applying it. If the shapes are incompatible or no acceptable reduction exists, the original events remain unchanged.
 
@@ -250,21 +256,21 @@ An invalid or incomplete form reopens with its draft intact. Color and clone for
 
 ## Toolbox
 
-**Style to Tags** converts chosen style properties through `AssContext.styleBake`. The dialog supports property selection, protection of existing families, zero omission and reset expansion. Explicit alignment retains its first-tag priority; resets do not introduce a new line alignment. Active resets resolve their actual styles, while comments and nested resets remain intact. The legacy Taggerize entry calls this integrated tool.
+**Style to Tags** converts chosen style properties through `AssContext.styleBake`. The dialog supports property selection, protection of existing families, zero omission and reset expansion. Explicit alignment retains its first-tag priority; resets do not introduce a new line alignment. Active resets resolve their actual styles, while comments and nested resets remain intact.
 
 **Frame Fades/In** sets the incoming duration to `current frame time − start`. **Out** sets the outgoing duration to `end − current frame time`. The frame must be inside every selected non-comment event. The other component is preserved. Invalid fade data aborts before applying the batch.
 
 **Remove Inner Fades** groups matching event intervals and cleans internal boundaries of continuous groups, retaining external fades. It requires more than one timing group. **Text Shuffler** shuffles only text among selected dialogue events; timing and other event fields remain attached to their rows.
 
-## Configuration and compatibility
+## Configuration
 
 Your settings are saved between sessions. Previous settings are imported automatically.
 
-Public menu paths, action names and existing helper aliases remain available. Shared dependencies handle ASS context, line transactions, drawing validation/mapping, colors, shape optimization and event operations. Rhea does not require the Hotkeys macro to run.
+Rhea Signs works independently of the Hotkeys macro.
 
 ## Split at Visual Changes and Simplify Drawing
 
-**Tools → Split at Visual Changes** absorbs the standalone script. Select one line, load video and choose a rectangular region; a static rectangular clip can guide it. Set color difference, global percentage and block percentage, then review runs before generating. **Conservar animación** retimes animation tags; **Congelar por tramo** samples the first frame of each run. It can retain a commented original and remove the guide clip. Karaoke and unsupported temporal effects are rejected before writing.
+Load the video, select one line and open **Tools → Split at Visual Changes**. Choose a rectangular region or use a static rectangular clip as a guide. Set color difference, global percentage and block percentage, then review runs before generating. **Conservar animación** retimes animation tags; **Congelar por tramo** samples the first frame of each run. It can retain a commented original and remove the guide clip. Karaoke and unsupported temporal effects are rejected before writing.
 
 **Shapes → Simplify Drawing** removes points on straight paths and converts nearly straight cubic Béziers to line segments. Default tolerance is **0.05 drawing units at p1**, before scale or perspective; **0** only removes collinear geometry. Original points and controls bound error per pass. Extrema, corners, backtracking, separate contours and detailed curves are retained. B-splines remain unchanged. Only selected drawing sections change; tags, text and metadata are preserved. Positive tolerance permits small geometric differences that scaling may magnify. Edge antialiasing can vary slightly even at zero tolerance.
 

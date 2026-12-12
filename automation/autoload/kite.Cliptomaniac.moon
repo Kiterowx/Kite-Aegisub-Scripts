@@ -1,13 +1,13 @@
 initializeScript = ->
-  package.preload["Yutils"] = -> require "tstools.Yutils"
+  package.preload["Yutils"] or= -> require "tstools.Yutils"
 
   export script_name = "Cliptomaniac"
   export script_description = "Clip toolbox for measuring, transforming, reshaping, fitting, and projecting ASS clips."
   export script_author = "Kiterow"
   export script_namespace = "kite.Cliptomaniac"
-  export script_version = "0.4.8"
+  export script_version = "0.4.9"
 
-  local ZF, ASS, ArchPerspective, KiteCore, Functional, Util, AMLine, LineOps, depctrl, logger
+  local ZF, ASS, ArchPerspective, KiteCore, Util, AMLine, LineOps, depctrl, logger
   Core = {}
   PerspectiveTools = {}
 
@@ -22,25 +22,20 @@ initializeScript = ->
           feed: "https://raw.githubusercontent.com/TypesettingTools/ASSFoundation/master/DependencyControl.json"}
         {"arch.Perspective", version: "1.2.1", url: "https://github.com/TypesettingTools/arch1t3cht-Aegisub-Scripts",
           feed: "https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"}
-        {"kite.Core", version: "2.0.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+        {"kite.Core", version: "2.1.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-        {"kite.UI", version: "2.0.1", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+        {"kite.UI", version: "2.0.5", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-        {"l0.Functional", version: "0.6.0", url: "https://github.com/TypesettingTools/Functional",
-          feed: "https://raw.githubusercontent.com/TypesettingTools/Functional/master/DependencyControl.json"}
         {"arch.Util", version: "0.1.0", url: "https://github.com/TypesettingTools/arch1t3cht-Aegisub-Scripts",
           feed: "https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"}
         {"a-mo.Line", version: "1.5.3", url: "https://github.com/TypesettingTools/Aegisub-Motion",
           feed: "https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json"}
-        {"kite.Core", version: "2.0.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-          feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-        {"kite.AssContext", version: "2.0.1", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+        {"kite.AssContext", version: "2.1.0", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+        {"kite.PyBridge", version: "2.0.5", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
       }
   }
-  depctrl\requireModules!
-  _, ZF, ASS, ArchPerspective, KiteCore, Core.UI, Functional, Util, AMLine, LineOps = depctrl\requireModules!
-  LineOps = LineOps.LineOps
-  AssContext = require "kite.AssContext"
+  _, ZF, ASS, ArchPerspective, KiteCore, Core.UI, Util, AMLine, AssContext, PyBridge = depctrl\requireModules!
+  LineOps = KiteCore.LineOps
   logger = depctrl\getLogger!
 
   ConfigHandler = (interface, fileName, _has_sections, version) ->
@@ -48,12 +43,7 @@ initializeScript = ->
       {path: "?user/" .. fileName, format: "json_sections"}
     }
 
-  Core.safeRequire = (name) ->
-    ok, mod = pcall require, name
-    if ok then mod else nil
-
-  unicode = Core.safeRequire "aegisub.unicode"
-  FunctionalMath = Functional and Functional.math or nil
+  unicode = require "aegisub.unicode"
 
   configFile = "kite-cliptomaniac.json"
   hotkeyMenuRoot = ": Kite Hotkeys :"
@@ -69,7 +59,6 @@ initializeScript = ->
   parametricEpsilon = 0.000001
   minFbfFrameBudget = 0
   defaultFbfFrameBudget = 400
-  trackingFallbackFps = 24000 / 1001
 
   OPERATIONS = {
     "Autofit clip to text"
@@ -332,6 +321,7 @@ initializeScript = ->
       track_segment: "must use exactly one m-l or m-b vector segment"
       track_zero: "has a zero-length clip segment"
       track_duration: "has an empty or invalid duration"
+      track_fps: "No constant video rate detected. Enter the After Effects frame rate."
       track_sample: "Selected sample"
     }
     es: {
@@ -399,6 +389,7 @@ initializeScript = ->
       track_segment: "debe usar exactamente un segmento vectorial m-l o m-b"
       track_zero: "tiene un segmento de clip de longitud cero"
       track_duration: "tiene una duración vacía o inválida"
+      track_fps: "No se detectó una tasa constante. Indica los FPS de After Effects."
       track_sample: "Muestra seleccionada"
       ["both"]: "ambos"
       ["none"]: "ninguno"
@@ -596,14 +587,6 @@ initializeScript = ->
 
   Core.finiteNumber = KiteCore.finiteNumber
 
-  Core.round = (n, decimals = 0) ->
-    n = tonumber(n) or 0
-    if FunctionalMath and FunctionalMath.round
-      ok, out = pcall FunctionalMath.round, n, decimals
-      return out if ok and tonumber(out)
-    p = 10 ^ (tonumber(decimals) or 0)
-    math.floor(n * p + 0.5) / p
-
   Core.warn = (message) ->
     if logger and logger.warn
       logger\warn message
@@ -681,11 +664,6 @@ initializeScript = ->
     Core.lineContext = AssContext.fromSubtitles subs
     true
 
-  Core.ensureTagBlock = (text) ->
-    text = tostring(text or "")
-    return text if text\find "^{"
-    "{}" .. text
-
   Core.overrideBlockSpans = (text) ->
     text = tostring(text or "")
     spans, pos = {}, 1
@@ -759,12 +737,6 @@ initializeScript = ->
     x, y = Core.videoResolution!
     if x and y then x, y else 1920, 1080
 
-  Core.spanIsInOverride = (text, absolutePos) ->
-    for block in *Core.overrideBlockSpans text
-      if absolutePos > block.start and absolutePos < block.stop and Core.looksLikeOverride block.inner
-        return true
-    false
-
   Core.mapOverrideBlocks = (text, mapper) ->
     text = tostring(text or "")
     out, pos, changed = {}, 1, 0
@@ -795,8 +767,6 @@ initializeScript = ->
     else
       "{" .. payload .. "}" .. text
 
-  Core.stripTags = (text) -> LineOps.analyzeText(text).plain
-
   Core.visibleText = (text) -> LineOps.visibleText text
 
   Core.overrideTagsOnly = (text) ->
@@ -807,22 +777,8 @@ initializeScript = ->
     Core.cleanEmptyOverrides table.concat(out)
 
   Core.nextChar = (text, pos) ->
-    if unicode and unicode.chars
-      rest = text\sub pos
-      for ch in unicode.chars rest
-        return ch, #ch
-    first = text\byte pos
-    len = if not first or first < 0x80
-      1
-    elseif first < 0xE0
-      2
-    elseif first < 0xF0
-      3
-    elseif first < 0xF8
-      4
-    else
-      1
-    text\sub(pos, math.min(#text, pos + len - 1)), len
+    len = unicode.charwidth text, pos
+    text\sub(pos, pos + len - 1), len
 
   Core.balancedParenEnd = (text, openPos) ->
     depth = 0
@@ -939,9 +895,6 @@ initializeScript = ->
   Core.clipTagText = (name, inner) ->
     "\\" .. (name or "clip") .. "(" .. tostring(inner or "") .. ")"
 
-  Core.clipKindFromSpan = (span) ->
-    span and span.name or "clip"
-
   Core.normalizeBounds = (bounds) ->
     left, top, right, bottom = unpack bounds
     left, right = right, left if left > right
@@ -1033,11 +986,6 @@ initializeScript = ->
           maxy = math.max maxy, p.y
         return {minx, miny, maxx, maxy}
     nil
-
-  Core.firstClipBounds = (text) ->
-    span = Core.firstClipSpan text
-    return nil unless span
-    Core.clipBoundsFromSpan span
 
   Core.tokensForPath = (path) ->
     s = tostring(path or "")\gsub ",", " "
@@ -3582,70 +3530,26 @@ initializeScript = ->
     aegisub.set_undo_point "Cliptomaniac - Create strip clips"
     true
 
-  Core.parseMoveTag = (text) ->
-    call = AssContext.firstTag text, {"move"}
-    return nil unless call
-    args = LineOps.splitArguments call.value
-    return nil unless #args == 4 or #args == 6
-    nums = {}
-    for index, value in ipairs args
-      nums[index] = Core.finiteNumber value
-      return nil unless nums[index]
-    {
-      x1: nums[1], y1: nums[2], x2: nums[3], y2: nums[4]
-      t1: nums[5], t2: nums[6]
-    }
-
-  Core.shiftClipText = (text, dx, dy) ->
-    Core.mapClipTags text, (span) ->
-      kind, scale, payload = Core.clipInnerParts span.inner
-      if kind == "rect"
-        b = Core.padBounds payload, 0
-        Core.rectClipTag {b[1] + dx, b[2] + dy, b[3] + dx, b[4] + dy}, span.name
-      elseif kind == "vector"
-        Core.clipTagText span.name, Core.vectorInnerWithScale(Core.shiftPath(payload, dx, dy), scale)
-      else
-        span.raw
-
-  Core.movePositionAt = (move, line, ms) ->
-    duration = math.max 1, (tonumber(line.end_time) or 0) - (tonumber(line.start_time) or 0)
-    localMs = (tonumber(ms) or 0) - (tonumber(line.start_time) or 0)
-    t1, t2 = Core.finiteNumber(move.t1) or 0, Core.finiteNumber(move.t2) or 0
-    t1, t2 = t2, t1 if t1 > t2
-    t1, t2 = 0, duration if t1 <= 0 and t2 <= 0
-    ratio = if localMs <= t1 then 0 elseif localMs >= t2 then 1 else (localMs - t1) / (t2 - t1)
-    {
-      x: move.x1 + (move.x2 - move.x1) * ratio
-      y: move.y1 + (move.y2 - move.y1) * ratio
-    }
-
-  Core.frameRangeForLine = (line) ->
-    AssContext.frameRange line
-
   Core.trackingFps = ->
-    if aegisub and aegisub.ms_from_frame
-      okFirst, firstMs = pcall aegisub.ms_from_frame, 0
-      okLast, lastMs = pcall aegisub.ms_from_frame, 1000
-      firstMs, lastMs = Core.finiteNumber(firstMs), Core.finiteNumber(lastMs)
-      elapsed = lastMs - firstMs if okFirst and okLast and firstMs and lastMs
-      return 1000000 / elapsed if elapsed and elapsed > 0
-    trackingFallbackFps
+    rate, measured = PyBridge.Media.frameRateArgument 0, 1000
+    if rate
+      num, den = rate\match "^(%d+)/(%d+)$"
+      return (if den then tonumber(num) / tonumber(den) else tonumber(rate)), true
+    button, result = aegisub.dialog.display {
+      {class: "label", label: Core.L("track_fps"), x: 0, y: 0}
+      {class: "floatedit", name: "fps", value: measured or 24000 / 1001, x: 0, y: 1}
+    }, {"OK", "Cancel"}
+    aegisub.cancel! unless button == "OK"
+    Core.finiteNumber(result.fps), measured != nil
 
-  Core.trackingFrameCount = (line, fps) ->
+  Core.trackingFrameCount = (line, fps, timed) ->
+    first, finish = AssContext.frameRange line
+    return finish - first if first and finish
+    return nil, "duration" if timed
     startMs = Core.finiteNumber(line and line.start_time)
     endMs = Core.finiteNumber(line and line.end_time)
     return nil, "duration" unless startMs and endMs and endMs > startMs
-    if aegisub and aegisub.frame_from_ms
-      okStart, startFrame = pcall aegisub.frame_from_ms, startMs
-      okEnd, endFrame = pcall aegisub.frame_from_ms, endMs
-      startFrame, endFrame = tonumber(startFrame), tonumber(endFrame)
-      return math.max(1, endFrame - startFrame) if okStart and okEnd and startFrame and endFrame
-    fps = Core.finiteNumber(fps) or trackingFallbackFps
     math.max 1, math.floor((endMs - startMs) * fps / 1000 + 0.5)
-
-  Core.manualMoveFbfLines = (line) ->
-    return nil unless Core.parseMoveTag(line.text) and Core.firstClipSpan(line.text)
-    Core.utilFbfLines line
 
   Core.copyPlainFbfLine = (item, fallback) ->
     return nil unless type(item) == "table"
@@ -3746,9 +3650,10 @@ initializeScript = ->
     true
 
   Core.collectAeClipTrack = (subs, sel) ->
-    fps = Core.trackingFps!
     indices = Core.dialogueIndices subs, sel, true
     return nil, nil, Core.L("select_one") if #indices == 0
+    fps, timed = Core.trackingFps!
+    return nil, nil, Core.L("track_fps") unless fps and fps > 0
     table.sort indices, (a, b) ->
       lineA, lineB = subs[a], subs[b]
       startA, startB = tonumber(lineA and lineA.start_time) or 0, tonumber(lineB and lineB.start_time) or 0
@@ -3756,7 +3661,7 @@ initializeScript = ->
     jobs, problems = {}, {}
     for n, i in ipairs indices
       segment, reason = Core.trackingSegmentForLine subs[i]
-      frame_count, timeReason = Core.trackingFrameCount subs[i], fps
+      frame_count, timeReason = Core.trackingFrameCount subs[i], fps, timed
       reason or= timeReason
       if reason
         problems[#problems + 1] = "#{Core.L 'track_sample'} #{n}: #{Core.L('track_' .. reason)}."
@@ -3767,6 +3672,7 @@ initializeScript = ->
     samples, frame = {}, 0
     for job in *jobs
       for _ = 1, job.frame_count
+        Core.checkCancelled! if frame % 1000 == 0
         samples[#samples + 1] = {
           :frame
           x: job.segment.x
@@ -3875,7 +3781,6 @@ initializeScript = ->
     quad = Core.planePointsToQuad points
     Core.planeExtraString quad
 
-  PerspectiveTools = PerspectiveTools or {}
 
   PerspectiveTools.finiteValue = (n) ->
     type(n) == "number" and Core.finiteNumber(n) != nil
@@ -4147,33 +4052,6 @@ initializeScript = ->
       out[item[2]] = value != 0 if value != nil
     out
 
-  PerspectiveTools.pointValue = (value) ->
-    seen = {}
-    while type(value) == "table" and value.startPos
-      return nil if seen[value]
-      seen[value] = true
-      value = value.startPos
-    return nil unless type(value) == "table"
-    x = tonumber(value.x or value[1])
-    y = tonumber(value.y or value[2])
-    return {x: x, y: y} if x and y
-    if value.getTagParams
-      ok, px, py = pcall -> value\getTagParams!
-      x, y = tonumber(px), tonumber(py) if ok
-      return {x: x, y: y} if x and y
-    nil
-
-  PerspectiveTools.pointFromTag = (text, name) ->
-    call = AssContext.firstTag text, name
-    return nil unless call
-    args = LineOps.splitArguments call.value
-    x, y = Core.finiteNumber(args[1]), Core.finiteNumber(args[2])
-    if x and y then {:x, :y} else nil
-
-  PerspectiveTools.moveStart = (text) ->
-    x, y = AssContext.explicitPosition text
-    if x and y then {:x, :y} else nil
-
   PerspectiveTools.rawTags = (line) ->
     state = Core.effectiveLineState line
     style = PerspectiveTools.measureStyle line, PerspectiveTools.style(state.style, line and line.style or "Default")
@@ -4219,14 +4097,7 @@ initializeScript = ->
     if #out > 0 then out else {" "}
 
   PerspectiveTools.textLen = (text) ->
-    text = tostring(text or "")
-    count = 0
-    if unicode and unicode.chars
-      for _ch in unicode.chars text
-        count += 1
-    else
-      count = #text
-    count
+    unicode.len tostring(text or "")
 
   PerspectiveTools.roughTextExtents = (line, style, state = nil) ->
     state or= Core.effectiveLineState line
@@ -4508,39 +4379,6 @@ initializeScript = ->
     return PerspectiveTools.fail reason unless finite
     true
 
-  PerspectiveTools.rectAtQuad = (archQuad, tags, sx = 1, sy = 1) ->
-    return nil unless archQuad and tags and ArchPerspective
-    an = PerspectiveTools.alignValue PerspectiveTools.tagValue(tags.align, 5), 5
-    xshift = (ArchPerspective.an_xshift and ArchPerspective.an_xshift[an]) or ({0, 0.5, 1, 0, 0.5, 1, 0, 0.5, 1})[an]
-    yshift = (ArchPerspective.an_yshift and ArchPerspective.an_yshift[an]) or ({1, 1, 1, 0.5, 0.5, 0.5, 0, 0, 0})[an]
-    return nil unless xshift and yshift
-    base = {{0, 0}, {1, 0}, {1, 1}, {0, 1}}
-    out = {}
-    for i, p in ipairs base
-      u = (p[1] - xshift) * sx + 0.5
-      v = (p[2] - yshift) * sy + 0.5
-      ok, mapped = pcall -> archQuad\uv_to_xy {u, v}
-      return nil unless ok and mapped
-      point = Core.matrixPoint mapped
-      return nil unless point
-      out[i] = {point.x, point.y}
-    if PerspectiveTools.validQuad(out) then out else nil
-
-  PerspectiveTools.applyTagsFromPlane = (tags, quad, width, height, line, orgMode) ->
-    return false unless PerspectiveTools.validQuad(quad) and PerspectiveTools.validDim(width) and PerspectiveTools.validDim(height)
-    PerspectiveTools.normalizePerspectiveTags(tags, line)
-    oldX = PerspectiveTools.tagValue tags.scale_x, 100
-    oldY = PerspectiveTools.tagValue tags.scale_y, 100
-    okQuad, archQuad = pcall -> ArchPerspective.Quad {quad[1], quad[2], quad[3], quad[4]}
-    return false unless okQuad and archQuad
-    rect = PerspectiveTools.rectAtQuad archQuad, tags, 1, 1
-    return false unless rect and PerspectiveTools.applyTagsFromQuad(tags, rect, width, height, line, orgMode)
-    curX = PerspectiveTools.tagValue tags.scale_x, oldX
-    curY = PerspectiveTools.tagValue tags.scale_y, oldY
-    return false unless PerspectiveTools.validDim(curX) and PerspectiveTools.validDim(curY)
-    rect = PerspectiveTools.rectAtQuad archQuad, tags, oldX / curX, oldY / curY
-    rect and PerspectiveTools.applyTagsFromQuad(tags, rect, width, height, line, orgMode)
-
   PerspectiveTools.serialize = (line, tags) ->
     text = Core.removeTagNames line.text, {"frx", "fry", "frz", "fr", "fax", "fay", "fscx", "fscy", "org", "pos", "move", "t"}
     payload = string.format "\\frx%.4f\\fry%.4f\\frz%.4f\\fax%.6f\\fay%.6f\\fscx%.4f\\fscy%.4f\\org(%.3f,%.3f)\\pos(%.3f,%.3f)",
@@ -4801,9 +4639,6 @@ initializeScript = ->
       actionHelpEs[operation] or actionHelp[operation] or ""
     else
       actionHelp[operation] or ""
-
-  Core.actionHelpLine = (operation) ->
-    "[#{Core.actionModeLabel operation}] #{Core.operationLabel operation}: #{Core.actionHelp(operation)}"
 
   controlHelpEs = {
     ["Add clip points"]: {
@@ -5515,7 +5350,7 @@ initializeScript = ->
   for operation in *OPERATIONS
     registerMacro Core.hotkeyMenuPath(operation), Core.actionHelp(operation), Core.actionMacro(operation), Core.validate
 
-  require("kite.UI").publishActions()
+  Core.UI.publishActions()
 
 registrations = {}
 registerMacro = aegisub.register_macro
@@ -5530,7 +5365,7 @@ loadScript = ->
   ok, message
 loaded, failure = loadScript!
 if loaded
-  registerMacro unpack action for action in *registrations
+  registerMacro unpack(action, 1, 5) for action in *registrations
 else
   registerMacro script_name, script_description, (subs, selection, active) ->
     unless loaded

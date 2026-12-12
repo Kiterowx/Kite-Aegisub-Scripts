@@ -1,21 +1,20 @@
 initializeScript = ->
-  package.preload["Yutils"] = -> require "tstools.Yutils"
+  package.preload["Yutils"] or= -> require "tstools.Yutils"
 
   export script_name = "Moka Motion"
-  export script_description = "Unified Mocha motion, shape, clip, perspective and FBF track tools"
+  export script_description = "Apply Mocha motion, masks and perspective to subtitles"
   export script_author = "Kiterow"
-  export script_version = "3.8.2"
+  export script_version = "3.8.3"
   export script_namespace = "kite.MokaMotion"
 
   DependencyControl = require "l0.DependencyControl"
   depctrl = DependencyControl{
     feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"
     {
-      {"kite.MotionEngine", version: "3.8.2", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-      {"kite.UI", version: "2.0.1", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+      {"kite.MotionEngine", version: "3.9.3", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+      {"kite.UI", version: "2.0.5", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
     }
   }
-  depctrl\requireModules!
   Core, KiteUI = depctrl\requireModules!
   for macro in *Core.macros
     depctrl\registerMacro macro[1], macro[2], macro[3], macro[4], nil, false
@@ -35,7 +34,7 @@ loadScript = ->
   ok, message
 loaded, failure = loadScript!
 if loaded
-  registerMacro unpack action for action in *registrations
+  registerMacro unpack(action, 1, 5) for action in *registrations
 else
   registerMacro script_name, script_description, (subs, selection, active) ->
     unless loaded

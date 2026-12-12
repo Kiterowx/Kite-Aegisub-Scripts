@@ -1,14 +1,9 @@
-# Chrono Suite 1.8.2
+# Chrono Suite 1.8.3
 
-Chrono has direct **Cleanup**, **Joinator** and **Final Data** buttons. The remaining editors stay in Tools.
-
-**Import Lines**, in Data Import, replaces each selected dialogue with the complete pasted ASS group. Every copy keeps its destination start and end and the other pasted fields, including comments, tags and whitespace. Same Layers and Import as comments do not alter this copy.
-
-**Final Data** uses one box with eight rows: title, original script, translation, editing, timing, sync point, updated by and update details. Empty rows keep their field empty without shifting later fields. Copy or paste the entire block.
 
 English | [Español](es/ChronoSuite.md) | [Index](../README.md#documentation)
 
-Open **Chrono Suite** for the combined panel. **Chrono Suite/Config** and **Chrono Suite/Help** are the other direct entries. The individual actions are registered under **: Kite Hotkeys :/Chrono Suite/**, including Audit Markers, the utility actions and extra tools. Utility submenus are Case, Punctuation, Tags, Smart, Split Join and Timing; Karaoke has its own branch. Moved suite hotkeys are migrated to their new menu paths.
+Open **Chrono Suite** to use the main panel. **Chrono Suite/Config** opens the settings and **Chrono Suite/Help** opens the guide. Under `: Kite Hotkeys :/Chrono Suite/` you can assign shortcuts to Audit Markers, the utilities, Karaoke and the individual tools.
 
 ## Start with the intended operation
 
@@ -23,7 +18,7 @@ The main panel places Audit Markers on the left and Utility Tools on the right, 
 
 ## Main panel
 
-**Text as {...}** wraps imported text in comment blocks. Its tooltip gives the full description; the Spanish and Portuguese labels are **Texto en {...}** and **Texto em {...}**. **Keyframe seal** retains its existing behavior and shows its marker codes in a tooltip. These compact labels keep the main window narrow.
+Hover over **Keyframe seal** to see its marker codes.
 
 The panel is organized around the current selection. Actions are triggered by pressing EXECUTE. The buttons are ordered **Execute, Cleanup, Joinator, Final Data, Config, Help, Cancel**. Cleanup opens Text and Tag Cleanup.
 
@@ -188,6 +183,8 @@ Each section offers an independent dropdown. An empty value skips that section d
 
 ### Split / Join
 
+When Chrono divides the duration by text length, it reserves at least one ASS centisecond for each part and keeps the original end time. If the line is too short, it stays intact.
+
 - Split by Sentence: splits the line by sentence.
 - Split by Comma: splits the line by comma.
 - Pivot \N: shifts the \N break within the line.
@@ -205,7 +202,7 @@ Each section offers an independent dropdown. An empty value skips that section d
 - Sort by CPS: sorts the lines by reading speed.
 - Sort Odd Even: sorts by the numeric value of the Effect field (odd and even).
 - Count CPS: shows the average CPS across the selection.
-- Import Text: imports text from an external source for controlled replacement.
+- **Import Text** replaces selected rows in order and inserts any extra rows after the selection. Plain text keeps the destination times. Complete ASS rows carry their own times.
 - Kite Timing: applies the Kite Timing algorithm (adaptive lead-in and lead-out, chaining, and edge protection) using the values from Config.
 - Align to First Start: shifts from the second selected row to align its start to the first row, retaining relative spacing.
 - Start Snap Back: snaps the start to the previous keyframe.
@@ -227,13 +224,20 @@ Each section offers an independent dropdown. An empty value skips that section d
 
 The import source is the text pasted into the Data Import box. An empty box skips this section.
 
-- **Import Effects:** copies the source Effect by time overlap.
-- **Import Text:** copies visible text by time overlap.
-- **Import Actor:** copies actor by best time overlap.
-- **Import Tags:** replaces initial overrides from one source with greatest positive overlap; ties follow pasted order. See details below.
-- **Song Sync:** duplicates or synchronizes groups using a Comment line on layer 50 as the sync anchor. The selected line's Effect is copied into each imported line's Effect; source Effects are retained.
-- **Same Layers:** when checked, Import Effects, Import Text, Import Actor, and Import Tags only match source lines whose layer equals the target line layer.
-- **Import as comments:** wraps the imported text inside {…} comment blocks.
+| Option | Result |
+| --- | --- |
+| Import Effects | Append nonempty Effect values from overlapping sources in pasted order. |
+| Import Text | Append text from overlapping sources in pasted order. |
+| Import Actor | Copy the nonempty actor with the greatest time overlap. |
+| Import Tags | Merge the initial tags from the source with the greatest positive overlap. The first pasted source wins a tie. |
+| Import Lines | Replace each selected dialogue with a copy of the entire pasted ASS group. Every copy takes its destination times and keeps the source fields, including comments, tags and spaces. |
+| Song Sync | Use a Comment event on layer 50 as the synchronization point. Add the selected line’s Effect to each imported event and keep its existing Effect. |
+| Same Layers | Restrict Import Effects, Import Text, Import Actor and Import Tags to matching layers. |
+| Text as {...} | Wrap each addition from Import Text in a comment block. The checkbox reads **Texto en {...}** in Spanish and **Texto em {...}** in Portuguese. |
+
+**Import Lines** requires complete ASS rows. **Same Layers** and **Text as {...}** do not affect it.
+
+**Import Tags** preserves the text, comments, inline tags and unrelated initial tags. For example, importing `\bord3` into `{\pos(200,180)\bord1}Sign` keeps the position and changes the border to 3. A `\move` replaces `\pos`, and `\iclip` replaces `\clip`. Imported `\t` transforms are appended. If the chosen source has no initial tags or the time ranges only touch, the destination stays unchanged.
 
 ## Tools and direct buttons
 
@@ -259,7 +263,18 @@ Global configuration persisted between sessions.
 
 ## Final Data in detail
 
-Edit Title, Original Script, Original Translation, Original Editing, Original Timing, Synch Point, Script Updated By and Update Details. Add episode from filename requires a saved subtitle filename with an episode number and a nonempty title. EventOps ignores bracketed resolution/hash suffixes, recognizes SxxExx and preserves long episode numbers without numeric conversion. Cleanup checks cancellation during mutation and restores on failure. Invalid input returns to the edited form. Save updates the script info fields; Cancel leaves them unchanged.
+Paste eight lines into **Final Data** in this order. Leave a blank line for any field you want to leave empty.
+
+1. Title
+2. Original script
+3. Translation
+4. Editing
+5. Timing
+6. Sync point
+7. Updated by
+8. Update details
+
+**Add episode from filename** needs a saved subtitle file with an episode number and a nonempty title. It recognizes `SxxExx`, ignores bracketed resolution and hash suffixes and keeps long episode numbers. **Save** applies the changes. **Cancel** leaves the properties unchanged.
 
 With **Clean the whole subtitle file**, the shared EventOps operation also removes project path metadata, extradata, comment events and inline comments, clears Actor and Effect, and removes empty dialogue. This affects all events. Keep an editable working copy if those fields carry timing notes or workflow metadata.
 
@@ -275,7 +290,7 @@ The interface supports English, Spanish and Portuguese. Stable English action ID
 
 ## Joining, splitting and shifting
 
-**Joinator** replaces ChronoJoin. Direct buttons have a fixed explanation:
+Open **Joinator** and choose the text to keep.
 
 - **Join:** joins visible text, keeps the first row's initial tags and lowercases a continuation after a comma or ellipsis.
 - **Keep Second:** requires two rows and copies the second text exactly.
@@ -285,10 +300,9 @@ The interface supports English, Spanish and Portuguese. Stable English action ID
 
 All modes keep the first row's other fields and span the earliest start and latest end. Text follows subtitle row order.
 
-**Smart → Smart Split** replaces ChronoSplit. It shares the waveform reader with Hephaestus Timing, selects the finest level and respects partial-export offsets. **Continuo** retains outer times and joins phrase boundaries; **Raw** trims each phrase to assigned activity. `[CS-*]` Effect markers identify estimates or uncertainty. Drawings, karaoke and temporally animated text are skipped. **Smart Break** is also in Smart and balances visual width and natural pauses while retaining existing breaks.
+**Smart → Smart Split** uses a Wave2json waveform. Choose **Examinar...** to select the JSON file. Check **Recargar onda** if you replaced its contents. **Continuo** keeps the outer times and splits at the midpoint of each pause. **Raw** trims each phrase to speech. Choose **Dividir** and review `[CS-*]` markers in Effect for uncertain cuts. Smart Split skips drawings, karaoke and timed animation. **Smart Break** balances line width and pauses while preserving existing line breaks.
 
-**Karaoke → Shift Following Lines** replaces ChronoK. It shifts every dialogue row below the active row, including comments, to place the first one **100 ms** after the active row's end. Durations and relative spacing are preserved. Scope follows list order; negative resulting times reject the entire operation.
+**Karaoke → Shift Following Lines** shifts all dialogue events below the active row, including comments, as a group. The first starts **100 ms** after the active line ends. Row order, durations and spacing are preserved. If a time would become negative, the operation stops without changing any lines.
 
-**Import Tags** chooses one source with the greatest positive overlap. Ties use pasted order; touching intervals do not overlap. It replaces all target initial tags with that source's block; a winning tagless source clears initial overrides. Target comments, text and inline tags are retained. No overlap leaves the line unchanged. It never combines source blocks or accumulates tags on repeated import.
 
 **Normalize Stutter** normalizes repeated initials and applies stutter to `[TT]` lines. It is a direct action.

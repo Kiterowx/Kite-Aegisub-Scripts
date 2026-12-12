@@ -1,4 +1,4 @@
-# Moka Motion 3.8.2
+# Moka Motion 3.8.3
 
 English | [Español](es/MokaMotion.md) | [Index](../README.md#documentation)
 
@@ -78,9 +78,9 @@ Window defines a neighborhood bounded by the available samples. Degree remains 1
 
 ## Create clips and drawings
 
-Supported inputs include AE Mask `Shape` blocks with vertices and optional tangents, legacy `Bezier(Point(...))` data and Shake RotoShape SSF 4.0. Tangent counts and finite coordinates are validated. Shape metadata is read from the complete relevant entry.
+Supported inputs include AE Mask `Shape` blocks with vertices and optional tangents, `Bezier(Point(...))` data and Shake RotoShape SSF 4.0. Tangent counts and finite coordinates are validated. Shape metadata is read from the complete relevant entry.
 
-Sparse AE/legacy shape data holds the previous shape at missing frames rather than compressing the timeline. Shake data interpolates compatible point layouts and otherwise holds available geometry. Interpolated/held samples are marked; strict synchronization can reject them because the original temporal easing is unavailable. Invisible or unsupported shape states can require editing the source export.
+For AE Shape and Bézier masks, missing frames keep the previous shape and retain their place on the timeline. Shake data interpolates compatible point layouts and otherwise holds available geometry. Interpolated/held samples are marked; strict synchronization can reject them because the original temporal easing is unavailable. Invisible or unsupported shape states can require editing the source export.
 
 | Control | Effect |
 | --- | --- |
@@ -137,7 +137,7 @@ Inspect reports detected type/format, parsed sample count, first/last source fra
 
 ## Export a video clip or exact PNG sequence
 
-Create Video Clip reads the selected frame range and loaded local video path. It prefers FFmpeg with libx264, then uses external x264 if needed. The fallback extracts lossless MKV when x264 has the required decoder, otherwise Y4M. Audio is omitted. Irregular timecodes are normalized to a stated CFR for the MP4.
+Create Video Clip reads the selected frame range and loaded local video path. It prefers FFmpeg with libx264, then uses external x264 if needed. The fallback extracts lossless MKV when x264 has the required decoder, otherwise Y4M. The MP4 contains video only and omits source chapters. Irregular timecodes are normalized to a stated CFR for the MP4.
 
 The encoded intermediate and final MP4 are decoded to verify the requested frame count. Only a verified MP4 is moved into the source directory. Its name includes the first and last included source frame; a numeric suffix avoids existing output filenames. An error leaves a diagnostic log. When useful, a valid intermediate MKV is retained; temporary source extractions and incomplete MP4s are cleaned. A failed export does not replace a previous published clip.
 

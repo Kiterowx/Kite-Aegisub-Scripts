@@ -1,10 +1,10 @@
 local function initializeScript()
-package.preload["Yutils"] = function() return require("tstools.Yutils") end
+package.preload["Yutils"] = package.preload["Yutils"] or function() return require("tstools.Yutils") end
 
 script_name        = "Rhea Signs"
-script_description = "Typesetting and sign operations suite"
+script_description = "Edit signs, masks, drawing paths and perspective planes"
 script_author      = "Kiterow"
-script_version     = "2.4.0"
+script_version     = "2.5.0"
 script_namespace   = "kite.RheaSigns"
 local rheaZeroEpsilon = 1e-9
 local rheaDimensionEpsilon = 0.0001
@@ -31,42 +31,34 @@ local depRec = DependencyControl{
         { "a-mo.Line", version = "1.5.3",
           url  = "https://github.com/TypesettingTools/Aegisub-Motion",
           feed = "https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json" },
-        { "kite.Core", version = "2.0.0",
+        { "kite.Core", version = "2.1.0",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.UI", version = "2.0.3",
+        { "kite.UI", version = "2.0.5",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.Core", version = "2.0.0",
+        { "kite.PyBridge", version = "2.0.5",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.PyBridge", version = "2.0.1",
+        { "kite.EventOps", version = "1.4.1",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.EventOps", version = "1.3.3",
+        { "kite.ShapeOptimizer", version = "2.0.2",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.ShapeOptimizer", version = "2.0.1",
-          url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-          feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.AssContext", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        { "kite.ShapeOptimizer", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        { "kite.AssContext", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        { "kite.PyBridge", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        { "kite.AssContext", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
         { "arch.Util", version = "0.1.0", feed= "https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"},
     },
 }
-depRec:requireModules()
-local _, ASS, Functional, ArchPersp, LineCollection, AMLine, Core, KiteUI, LineOps, PyBridge, EventOps, ShapeOptimizer = depRec:requireModules()
-LineOps = LineOps.LineOps
-local AssContext = require("kite.AssContext")
+local _, ASS, Functional, ArchPersp, LineCollection, AMLine, Core, KiteUI, PyBridge, EventOps, ShapeOptimizer, AssContext, ArchUtil = depRec:requireModules()
+local LineOps = Core.LineOps
 local function ConfigHandler(interface, fileName, _, version)
     return KiteUI.dialogHandler(interface, script_namespace, version, {
         { path = "?user/" .. fileName, format = "json_sections" },
     })
 end
-local AssDrawing = require("kite.ShapeOptimizer").AssDrawing
-local Color = require("kite.AssContext").Color
+local AssDrawing = ShapeOptimizer.AssDrawing
+local Color = AssContext.Color
 local LANG = {
     en = {
         mask_err_name = "Enter a mask name without colons or line breaks.",
@@ -386,6 +378,8 @@ local extraLang = {
         choice_inverted = "Inverted", choice_vertical = "Vertical", choice_from_clip = "From clip",
         pk_copy_exact = "Copy exact (same plane)", pk_copy_static = "Copy static plane (keep \\pos)", pk_copy_move_plane = "Copy move plane (whole plane)",
         pk_copy_swap = "Copy with corner swap", pk_copy_translate = "Copy translate (keep \\pos)", pk_copy_transport = "Copy transport (\\org -> \\pos)",
+        pk_rotate = "Rotate current plane", pk_rotate_map = "Choose BCDA, CDAB or DABC to rotate, or BADC or DCBA to mirror.",
+        pk_rotate_skipped = "Lines skipped (animated, mixed or invalid geometry): %d.",
         pk_mass_fsc = "Mass FSC (lock quad)", pk_scale_quad = "Scale quad (3D box)",
         pk_bake_extra = "Bake extradata", pk_restore_extra = "Restore extradata",
         pk_identity = "Identity reproject", map_abcd = "ABCD (exact copy)", map_badc = "BADC (horizontal mirror)",
@@ -504,6 +498,8 @@ local extraLang = {
         choice_inverted = "Invertido", choice_vertical = "Vertical", choice_from_clip = "Desde clip",
         pk_copy_exact = "Copiar exacto (mismo plano)", pk_copy_static = "Copiar plano estatico (mantener \\pos)", pk_copy_move_plane = "Copiar plano con \\move",
         pk_copy_swap = "Copiar intercambiando esquinas", pk_copy_translate = "Copiar traslacion (mantener \\pos)", pk_copy_transport = "Transportar copia (\\org -> \\pos)",
+        pk_rotate = "Rotar plano actual", pk_rotate_map = "Elige BCDA, CDAB o DABC para girar, o BADC o DCBA para reflejar.",
+        pk_rotate_skipped = "Líneas omitidas por geometría animada, mixta o inválida: %d.",
         pk_mass_fsc = "FSC masivo (bloquear quad)", pk_scale_quad = "Escalar quad (caja 3D)",
         pk_bake_extra = "Guardar extradata", pk_restore_extra = "Restaurar extradata",
         pk_identity = "Reproyectar identidad", map_abcd = "ABCD (copia exacta)", map_badc = "BADC (espejo horizontal)",
@@ -622,6 +618,8 @@ local extraLang = {
         choice_inverted = "Invertido", choice_vertical = "Vertical", choice_from_clip = "Do clip",
         pk_copy_exact = "Copiar exato (mesmo plano)", pk_copy_static = "Copiar plano estatico (manter \\pos)", pk_copy_move_plane = "Copiar plano com \\move",
         pk_copy_swap = "Copiar trocando cantos", pk_copy_translate = "Copiar translacao (manter \\pos)", pk_copy_transport = "Transportar copia (\\org -> \\pos)",
+        pk_rotate = "Girar plano atual", pk_rotate_map = "Escolha BCDA, CDAB ou DABC para girar, ou BADC ou DCBA para espelhar.",
+        pk_rotate_skipped = "Linhas ignoradas por geometria animada, mista ou inválida: %d.",
         pk_mass_fsc = "FSC em lote (travar quad)", pk_scale_quad = "Escalar quad (caixa 3D)",
         pk_bake_extra = "Gravar extradata", pk_restore_extra = "Restaurar extradata",
         pk_identity = "Reprojetar identidade", map_abcd = "ABCD (copia exata)", map_badc = "BADC (espelho horizontal)",
@@ -834,24 +832,11 @@ local function showMsg(msg, buttons, opts, dialogOpts)
     }}, buttons or {L("btn_ok")}, dialogOpts)
 end
 Rhea.trim             = Core.trim
-Rhea.escapePattern    = Functional.string.escLuaExp
 Rhea.clamp            = Core.clamp
-Rhea.round            = Functional.math.round
 Rhea.roundTo          = function(n, d) return Functional.math.round(tonumber(n) or 0, d or 0) end
-function Rhea.cloneLine(l)
-    if type(l.copy) == "function" then return l:copy() end
-    local d = { class = l.class or "dialogue" }
-    for k, v in pairs(l) do
-        if type(v) == "table" then
-            d[k] = {}; for ki, vi in pairs(v) do d[k][ki] = vi end
-        else d[k] = v end
-    end
-    setmetatable(d, getmetatable(l)); return d
-end
-Rhea.Lines.clone = Rhea.cloneLine
-Rhea.Lines.transaction = LineOps.transaction
+Rhea.cloneLine = LineOps.cloneLine
 function Rhea.stripTags(t) return LineOps.analyzeText(t).plain end
-function Rhea.visibleText(t) return LineOps.visibleText(t) end
+Rhea.visibleText = LineOps.visibleText
 function Rhea.visibleLines(t)
     local lines = LineOps.visibleLines(t)
     for i, line in ipairs(lines) do lines[i] = line ~= "" and line or " " end
@@ -861,13 +846,7 @@ function Rhea.isDialogue(l) return type(l) == "table" and (l.class == nil or l.c
 function Rhea.htmlToAss(value)
     return Color.parseAss(value) or Color.normalizeStrict(value) or "&H000000&"
 end
-function Rhea.styleMap(subs)
-    local s = {}
-    for i = 1, #subs do
-        if subs[i].class == "style" then s[subs[i].name] = subs[i] end
-    end
-    return s
-end
+Rhea.styleMap = LineOps.styleMap
 function Rhea.formatNum(value, decimals)
     return Core.formatNumber(value, decimals or 4)
 end
@@ -894,36 +873,6 @@ function Rhea.tokenize(text)
     end
     return tokens
 end
-function Rhea.tokenizeVisible(text)
-    local out = {}
-    for _, tk in ipairs(Rhea.tokenize(text)) do
-        if tk.type == "char" or tk.type == "break" then out[#out + 1] = { type = tk.type, content = tk.content } end
-    end
-    return out
-end
-local rheaBreakSentinels = {
-    ["\\N"] = string.char(238, 128, 128),
-    ["\\n"] = string.char(238, 128, 129),
-    ["\\h"] = string.char(238, 128, 130),
-}
-local rheaBreakFromSentinel = {}
-for breakText, sentinel in pairs(rheaBreakSentinels) do
-    rheaBreakFromSentinel[sentinel] = breakText
-end
-function Rhea.protectVisibleBreaks(text)
-    local out = {}
-    for _, tk in ipairs(Rhea.tokenize(text)) do
-        out[#out + 1] = tk.type == "break" and rheaBreakSentinels[tk.content] or tk.content
-    end
-    return table.concat(out)
-end
-function Rhea.restoreVisibleBreaks(text)
-    text = tostring(text or "")
-    for sentinel, breakText in pairs(rheaBreakFromSentinel) do
-        text = text:gsub(Rhea.escapePattern(sentinel), breakText)
-    end
-    return text
-end
 local RheaFoundation = setmetatable(Rhea.Foundation, { __index = Rhea })
 function RheaFoundation.colorAlpha(value)
     value = tostring(value or "")
@@ -945,41 +894,6 @@ function Rhea.Lines.atomic(subs, callback)
         LineOps.checkCancelled()
         return unpack(result, 1, result.n)
     end)
-end
-local rheaTagToAss = {
-    pos = "position", move = "move", org = "origin",
-    clip = "clip_vect", iclip = "iclip_vect",
-    fad = "fade_simple", fade = "fade",
-    t = "transform", r = "reset",
-    an = "align", a = "align",
-    q = "wrapstyle", fn = "fontname",
-    fs = "fontsize", fsp = "spacing",
-    fscx = "scale_x", fscy = "scale_y",
-    frz = "angle", fr = "angle",
-    frx = "angle_x", fry = "angle_y",
-    fax = "shear_x", fay = "shear_y",
-    bord = "outline", xbord = "outline_x", ybord = "outline_y",
-    shad = "shadow", xshad = "shadow_x", yshad = "shadow_y",
-    blur = "blur", be = "blur_edges",
-    b = "bold", i = "italic", u = "underline", s = "strikeout",
-    c = "color1", ["1c"] = "color1",
-    ["2c"] = "color2", ["3c"] = "color3", ["4c"] = "color4",
-    alpha = "alpha",
-    ["1a"] = "alpha1", ["2a"] = "alpha2", ["3a"] = "alpha3", ["4a"] = "alpha4",
-    k = "karaoke", kf = "karaoke_sweep", K = "karaoke_sweep", ko = "karaoke_outline",
-    p = "drawing", pbo = "drawing_offset", fe = "encoding",
-}
-function RheaFoundation.balancedParenEnd(text, startPos)
-    local depth = 0
-    for i = startPos, #text do
-        local c = text:sub(i, i)
-        if c == "(" then depth = depth + 1
-        elseif c == ")" then
-            depth = depth - 1
-            if depth == 0 then return i end
-        end
-    end
-    return #text
 end
 function RheaFoundation.iterTagBlocks(text)
     local blocks, i = {}, 1
@@ -1010,49 +924,12 @@ function RheaFoundation.parseTagBlock(block)
     end
     return tags
 end
-function RheaFoundation.namesToASS(rawNames)
-    local list, seen = {}, {}
-    local function addMapped(mapped)
-        if not seen[mapped] then seen[mapped] = true; list[#list + 1] = mapped end
-    end
-    local function add(n)
-        if n == "clip" then
-            addMapped("clip_vect")
-            addMapped("clip_rect")
-        elseif n == "iclip" then
-            addMapped("iclip_vect")
-            addMapped("iclip_rect")
-        else
-            addMapped(rheaTagToAss[n] or n)
-        end
-    end
-    if type(rawNames) == "string" then add(rawNames)
-    elseif type(rawNames) == "table" then
-        if rawNames[1] ~= nil then
-            for _, n in ipairs(rawNames) do add(n) end
-        else
-            for n, v in pairs(rawNames) do if v then add(n) end end
-        end
-    end
-    return list
-end
-function RheaFoundation.toASSLine(textOrLine)
-    return AssContext.toLine(textOrLine, AMLine)
-end
 function RheaFoundation.parseLine(textOrLine)
     if type(textOrLine) == "table" and textOrLine.class == ASS.LineContents then return textOrLine end
-    return ASS:parse(RheaFoundation.toASSLine(textOrLine))
-end
-function RheaFoundation.tryParseLine(textOrLine)
-    local ok, data = pcall(RheaFoundation.parseLine, textOrLine)
-    return ok and data or nil
+    return ASS:parse(AssContext.toLine(textOrLine, AMLine))
 end
 function RheaFoundation.removeTags(text, rawNames)
-    if not text or text == "" then return text end
-    local data = RheaFoundation.tryParseLine(text)
-    if not data then return text end
-    data:removeTags(RheaFoundation.namesToASS(rawNames))
-    return data:getString()
+    return AssContext.removeTags(text, rawNames, ASS, AMLine)
 end
 function RheaFoundation.insertTags(text, payload, mode)
     if not payload or payload == "" then return text end
@@ -1342,7 +1219,7 @@ end
 function RheaFoundation.sanitizeAlpha(a, defaultAlpha)
     local fallback = tostring(defaultAlpha or "80"):upper():match("^%x%x$") or "80"
     local value = tostring(a or ""):upper()
-    return value:match("^%x%x$") or value:match("^&H(%x%x)&$") or value:match("(%x%x)") or fallback
+    return value:match("^%x%x$") or value:match("^&H(%x%x)&$") or fallback
 end
 function RheaFoundation.atan2(dy, dx)
     dy, dx = tonumber(dy) or 0, tonumber(dx) or 0
@@ -1507,6 +1384,7 @@ local MODE_ITEMS = {
     "Copy Static Plane (keep \\pos)",
     "Copy Move Plane (whole plane)",
     "Copy w/ corner swap",
+    "Rotate current plane",
     "Mass FSC (lock quad)",
     "Scale Quad (3D Box)",
     "Bake Extradata",
@@ -1540,6 +1418,7 @@ local function computeLayoutScale(meta)
 end
 local function perspectiveModeUsesLayoutScale(mode)
     return mode == "Scale Quad (3D Box)"
+        or mode == "Rotate current plane"
         or mode == "Identity reproject"
         or mode == "Mass FSC (lock quad)"
         or (type(mode) == "string" and mode:match("^Copy") ~= nil)
@@ -1699,18 +1578,19 @@ local function buildTags(line, style, meta, styles)
         shadow_y  = eff.shadow_y or eff.shadow or dimTag(style and style.shadow or 0),
     }
 end
-local function serializeInto(line, t)
+local function planeTransformTags(t)
     RheaFoundation.syncDimTags(t)
-    local stripped = RheaFoundation.removeTags(line.text,
-        {"fr","frx","fry","frz","fax","fay","fscx","fscy","pos","org"})
-    local s = string.format(
-        "\\frx%.4f\\fry%.4f\\frz%.4f\\fax%.6f\\fay%.6f\\fscx%.4f\\fscy%.4f\\org(%.3f,%.3f)\\pos(%.3f,%.3f)",
+    return string.format(
+        "\\frx%.4f\\fry%.4f\\frz%.4f\\fax%.6f\\fay%.6f\\fscx%.4f\\fscy%.4f",
         RheaFoundation.tagValue(t.angle_x, 0), RheaFoundation.tagValue(t.angle_y, 0), RheaFoundation.tagValue(t.angle, 0),
         RheaFoundation.tagValue(t.shear_x, 0), RheaFoundation.tagValue(t.shear_y, 0),
-        RheaFoundation.tagValue(t.scale_x, 100), RheaFoundation.tagValue(t.scale_y, 100),
-        t.origin.x, t.origin.y,
-        t.position.x, t.position.y
-    )
+        RheaFoundation.tagValue(t.scale_x, 100), RheaFoundation.tagValue(t.scale_y, 100))
+end
+local function serializeInto(line, t)
+    local stripped = RheaFoundation.removeTags(line.text,
+        {"fr","frx","fry","frz","fax","fay","fscx","fscy","pos","org"})
+    local s = planeTransformTags(t) .. string.format("\\org(%.3f,%.3f)\\pos(%.3f,%.3f)",
+        t.origin.x, t.origin.y, t.position.x, t.position.y)
     if stripped:match("^{") then
         line.text = stripped:gsub("^{", "{" .. s, 1)
     else
@@ -2020,6 +1900,81 @@ local function applyCopiedPlane(line, tags, w, h, removeClip)
     if removeClip then line.text = removeClipTag(line.text) end
     return true
 end
+local rotateGeometry = {"fr","frx","fry","frz","fax","fay","fscx","fscy","pos","move","org"}
+local function rotateCurrentPlane(line, style, meta, styles, mapping, orgMode)
+    local text = line.text
+    local head = 0
+    while text:sub(head + 1, head + 1) == "{" do
+        local close = text:find("}", head + 1, true)
+        if not close then break end
+        head = close
+    end
+    local positions = 0
+    for _, call in ipairs(LineOps.tagCalls(text, {"fr","frx","fry","frz","fax","fay","fscx","fscy",
+            "pos","move","org","an","a","r","fs","fn","fsp","b","i","pbo"})) do
+        if not call.top_level or call.name == "r" or call.start > head then return false end
+        if call.name == "move" or call.name == "pos" then positions = positions + 1 end
+    end
+    if positions > 1 then return false end
+
+    local move = LineOps.tagArguments(text, "move")
+    local fixedOrigin = LineOps.hasTag(text, "org")
+    local sample = line
+    if move then
+        if #move ~= 4 and #move ~= 6 then return false end
+        for _, value in ipairs(move) do
+            if not Core.finiteNumber(value) then return false end
+        end
+        sample = Core.copy(line)
+        sample.text = LineOps.replaceTagCall(text, "move", "\\pos(" .. move[1] .. "," .. move[2] .. ")")
+    end
+    local q, tags, w, h = safeBuildQuadFor(sample, style, meta, styles)
+    if not q then return false end
+    local target = remapQuad(q, q, mapping)
+    local endQuad, alignment
+    if move then
+        orgMode = 1
+        if fixedOrigin then
+            tags.position.x, tags.position.y = tonumber(move[3]), tonumber(move[4])
+            local last = quadFromTags(tags, w, h)
+            if not last then return false end
+            endQuad = remapQuad(last, last, mapping)
+        else
+            alignment = 7 + (tags.align.value - 1) % 3
+            local pivot = Quad(target):uv_to_xy({(alignment - 7) / 2, 0})
+            tags.origin.x, tags.origin.y = pivot[1], pivot[2]
+            RheaFoundation.setTagValue(tags.align, alignment)
+        end
+    elseif orgMode == 3 and tags.angle_x.value == 0 and tags.angle_y.value == 0 then
+        orgMode = 2
+    end
+    if not applyTagsFromQuad(tags, target, w, h, orgMode) then return false end
+    local x, y = tags.position.x, tags.position.y
+    local payload = planeTransformTags(tags)
+    if not alignment then
+        payload = payload .. string.format("\\org(%.3f,%.3f)", tags.origin.x, tags.origin.y)
+    end
+    if move then
+        local ex, ey = x + (move[3] - move[1]), y + (move[4] - move[2])
+        if endQuad then
+            if not applyTagsFromQuad(tags, endQuad, w, h, 1) then return false end
+            ex, ey = tags.position.x, tags.position.y
+        end
+        local times = #move == 6 and ("," .. move[5] .. "," .. move[6]) or ""
+        payload = payload .. string.format("\\move(%.3f,%.3f,%.3f,%.3f%s)", x, y, ex, ey, times)
+    else
+        payload = payload .. string.format("\\pos(%.3f,%.3f)", x, y)
+    end
+    if alignment then
+        text = LineOps.removeTagCalls(text, {"a","an"})
+        payload = "\\an" .. alignment .. payload
+    end
+    text = LineOps.removeTagCalls(text, rotateGeometry)
+    text = text:gsub("{\\_persp%([^%)]+%)}", planeMarker(target))
+    line.text = LineOps.prependTag(text, payload)
+    setPlaneExtra(line, target)
+    return true
+end
 local function applyQuad(line, tags, quad, w, h, orgMode, removeClip)
     if not applyTagsFromQuad(tags, quad, w, h, orgMode) then
         return false
@@ -2253,6 +2208,26 @@ local function pkDispatch(subs, sel, opts)
             end
             return perspectiveFinish("Rhea Signs - Perspective Restore Extradata", done,
                 "Restore Extradata: 0 lines changed (no baked \\_persp marker).")
+        end
+        if res.mode == "Rotate current plane" then
+            local rotations = {BCDA=true, CDAB=true, DABC=true, BADC=true, DCBA=true}
+            if not rotations[res.map:sub(1, 4)] then
+                showMsg(L("pk_rotate_map"))
+                return false
+            end
+            local mapping = findMapping(res.map)
+            local changed = 0
+            for _, i in ipairs(sel) do
+                LineOps.checkCancelled()
+                local line = subs[i]
+                local style = perspectivePickStyle(styles, line.style)
+                if rotateCurrentPlane(line, style, meta, styles, mapping, orgMode) then
+                    subs[i] = line
+                    changed = changed + 1
+                end
+            end
+            if changed < #sel then showMsg(string.format(L("pk_rotate_skipped"), #sel - changed)) end
+            return perspectiveFinish("Rhea Signs - " .. L("pk_rotate"), changed)
         end
         if res.mode == "Scale Quad (3D Box)" then
             local changed, skipped = 0, 0
@@ -2985,7 +2960,7 @@ local function words(units)
 end
 function Editor.analyze(text)
     local model = {units={}, blocks={}, channels={}, plain="", drawing=false}
-    local state, reset = {}, false
+    local reset = false
     for _, section in ipairs(LineOps.scanSections(text)) do
         if section.type == "text" then
             for _, unit in ipairs(LineOps.graphemes(section.text)) do
@@ -4229,6 +4204,8 @@ The built-in square, rounded, circle, and triangle masks are centered around
 their own origin, so they behave predictably with the line position.
 Perspective:
 Copies, remaps, scales quads, bakes, restores, or reprojects perspective tags.
+Rotate current plane applies Map to each selected line. BCDA turns clockwise,
+CDAB turns halfway and DABC turns counterclockwise. Moving lines retain their motion.
 Map controls corner order. Org controls the destination origin. X, Y, and Quad
 drive the scale operations.
 Sign:
@@ -4283,6 +4260,8 @@ Las mascaras internas square, rounded, circle y triangle estan centradas sobre
 su propio origen para comportarse de forma predecible con la posicion de linea.
 Perspective:
 Copia, remapea, escala quads, guarda, restaura o reproyecta tags de perspectiva.
+Rotar plano actual aplica Mapa a cada línea seleccionada. BCDA gira a la derecha,
+CDAB da media vuelta y DABC gira a la izquierda. Las líneas con \move conservan el movimiento.
 Map controla el orden de esquinas. Org controla el origen destino. X, Y y Quad
 controlan las operaciones de escala.
 Sign:
@@ -4338,6 +4317,8 @@ As mascaras internas square, rounded, circle e triangle ficam centradas no
 proprio origem para agir de forma previsivel com a posicao da linha.
 Perspective:
 Copia, remapeia, escala quads, grava, restaura ou reprojeta tags de perspectiva.
+Girar plano atual aplica o mapa a cada linha selecionada. BCDA gira para a direita,
+CDAB dá meia-volta e DABC gira para a esquerda. Linhas com \move mantêm o movimento.
 Map controla a ordem dos cantos. Org controla a origem de destino. X, Y e Quad
 controlam as operacoes de escala.
 Sign:
@@ -4393,7 +4374,7 @@ local choiceKeys = {
     ["Invertido"] = "choice_inverted", ["Vertical"] = "choice_vertical", ["from clip"] = "choice_from_clip",
     ["Copy Exact (same plane)"] = "pk_copy_exact", ["Copy Static Plane (keep \\pos)"] = "pk_copy_static", ["Copy Move Plane (whole plane)"] = "pk_copy_move_plane",
     ["Copy w/ corner swap"] = "pk_copy_swap", ["Copy Translate (keep \\pos)"] = "pk_copy_translate", ["Copy Transport (\\org -> \\pos)"] = "pk_copy_transport",
-    ["Mass FSC (lock quad)"] = "pk_mass_fsc", ["Scale Quad (3D Box)"] = "pk_scale_quad",
+    ["Rotate current plane"] = "pk_rotate", ["Mass FSC (lock quad)"] = "pk_mass_fsc", ["Scale Quad (3D Box)"] = "pk_scale_quad",
     ["Bake Extradata"] = "pk_bake_extra", ["Restore Extradata"] = "pk_restore_extra",
     ["Identity reproject"] = "pk_identity", ["ABCD (exact copy)"] = "map_abcd", ["BADC (h-mirror)"] = "map_badc",
     ["DCBA (v-mirror)"] = "map_dcba", ["CDAB (rot 180)"] = "map_cdab", ["BCDA (rot 90 CW)"] = "map_bcda",
@@ -7482,7 +7463,7 @@ return ZeroTags
 end)()
 RheaOps.FrameChanges = (function()
 local Context, UI, Line = AssContext, KiteUI, AMLine
-local Media, Util = require("kite.PyBridge").Media, require("arch.Util")
+local Media, Util = PyBridge.Media, ArchUtil
 local toolName = "Rhea Signs - Split at Visual Changes"
 local FC = {}
 local FREEZE, KEEP = "Congelar por tramo", "Conservar animación"
@@ -8495,7 +8476,7 @@ for _, entry in ipairs(rheaMacros) do
     end
 end
 depRec:registerMacros(rheaMacros, false)
-require("kite.UI").publishActions()
+KiteUI.publishActions()
 
 end
 local registrations = {}
@@ -8513,7 +8494,7 @@ local function loadScript()
 end
 local loaded, failure = loadScript()
 if loaded then
-    for _, action in ipairs(registrations) do registerMacro(unpack(action)) end
+    for _, action in ipairs(registrations) do registerMacro(unpack(action, 1, 5)) end
 else
     registerMacro(script_name, script_description, function(subs, selection, active)
         if not loaded then

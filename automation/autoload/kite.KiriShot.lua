@@ -1,11 +1,11 @@
 local function initializeScript()
 script_name = "Kiri-Shot"
-script_description = "Capturas PNG, secuencias, máscaras ASS y vídeo social en un mismo flujo"
+script_description = "Capturas PNG, secuencias, máscaras ASS y vídeo para redes sociales"
 script_author = "Kiterow"
-script_version = "1.0.0"
+script_version = "1.0.1"
 script_namespace = "kite.KiriShot"
 
-package.preload["Yutils"] = function() return require("tstools.Yutils") end
+package.preload["Yutils"] = package.preload["Yutils"] or function() return require("tstools.Yutils") end
 local DependencyControl = require("l0.DependencyControl")
 local feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"
 local depctrl = DependencyControl {
@@ -13,12 +13,12 @@ local depctrl = DependencyControl {
     {
         {"tstools.Yutils", version="1.0.0", feed="https://raw.githubusercontent.com/TypesettingTools/Yutils/master/DependencyControl.json"},
         {"a-mo.LineCollection", version="1.3.0", feed="https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json"},
-        {"kite.UI", version="2.0.3", feed=feed},
+        {"kite.UI", version="2.0.5", feed=feed},
         {"l0.ASSFoundation", version="0.5.0", feed="https://raw.githubusercontent.com/TypesettingTools/ASSFoundation/master/DependencyControl.json"},
-        {"kite.Core", version="2.0.0", feed=feed},
-        {"kite.PyBridge", version="2.0.1", feed=feed},
-        {"kite.ShapeOptimizer", version="2.0.1", feed=feed},
-        {"kite.AssContext", version="2.0.1", feed=feed},
+        {"kite.Core", version="2.1.0", feed=feed},
+        {"kite.PyBridge", version="2.0.5", feed=feed},
+        {"kite.ShapeOptimizer", version="2.0.2", feed=feed},
+        {"kite.AssContext", version="2.1.0", feed=feed},
         {"myaa.ASSParser", version="0.0.4", feed="https://raw.githubusercontent.com/TypesettingTools/Myaamori-Aegisub-Scripts/master/DependencyControl.json"},
     }
 }
@@ -40,6 +40,7 @@ local function safeName(value, fallback)
     local name = trim(value):gsub('[%z\1-\31\\/:*?"<>|]+', '_'):gsub('%s+', '_')
     name = name:gsub('_+', '_'):gsub('^_+', ''):gsub('_+$', ''):gsub('[%.%s]+$', '')
     local lower = name:lower():match('^[^%.]+') or ''
+    lower = lower:gsub("¹", "1"):gsub("²", "2"):gsub("³", "3")
     if name == '' or name:match('^%.+$') or lower == 'con' or lower == 'prn' or lower == 'aux'
         or lower == 'nul' or lower:match('^com[1-9]$') or lower:match('^lpt[1-9]$') then
         return fallback or 'kiri-shot'
@@ -1702,7 +1703,7 @@ local function buildExportCommand(video, audio, audioInput, filterPath, outputPa
     if audioInput ~= nil then add("-map", "[aout]") end
     if softSubtitle then add("-map", softInput .. ":s:" .. softSubtitle.stream, "-map", softInput .. ":t?") end
     add("-c:v", "libx264", "-preset", choiceOrDefault(cfg.x264Preset, x264Presets, "fast"),
-        "-crf", clamp(math.floor(assNumber(cfg.crf, 20) + 0.5), 0, maximumCrf), "-pix_fmt", "yuv420p",
+        "-crf", clamp(math.floor(assNumber(cfg.crf, 20) + 0.5), 0, 51), "-pix_fmt", "yuv420p",
         "-map_metadata:g", "-1", "-map_chapters", "-1", "-dn",
         "-fps_mode", choiceOrDefault(cfg.fps, fpsItems, "30") == "Origen" and "vfr" or "cfr", "-disposition:v:0", "default")
     if audioInput ~= nil then
@@ -4122,7 +4123,7 @@ local function loadScript()
 end
 local loaded, failure = loadScript()
 if loaded then
-    for _, action in ipairs(registrations) do registerMacro(unpack(action)) end
+    for _, action in ipairs(registrations) do registerMacro(unpack(action, 1, 5)) end
 else
     registerMacro(script_name, script_description, function(subs, selection, active)
         if not loaded then

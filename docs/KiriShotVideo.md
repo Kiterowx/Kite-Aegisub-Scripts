@@ -46,7 +46,7 @@ New masks use Actor `SocialClip`, Effect `Kite Social Mask`, `\an5`, explicit sc
 
 ## Finding and measuring masks
 
-Export and subtitle centering find lines with Effect `Kite Social Mask`, falling back to legacy `Kite Social Y Preview` lines if none exist. Helpers given an explicit selection prefer its valid drawings.
+Export and subtitle centering look for `Kite Social Mask` in Effect. If no line matches, they use `Kite Social Y Preview`. Tools that take a selection first check it for valid drawings.
 
 A mask contains active `\p` drawing sections and no visible text. Comments and tags nested in `\t` do not activate drawing mode; `\r` ends it. Uppercase `\P` and `\R` do not replace the lowercase ASS tags. Mixed text and drawing lines are rejected when they cannot form a valid mask.
 
@@ -66,7 +66,7 @@ Gaps are removed from video, audio and adapted dialogue. Scenes at 0–400 ms an
 
 Edits only selected masks with a recognized Effect. It preserves X, confines Y to the available area and normalizes the origin to `\an5`. Paths are split when the vertical correction stops being linear, with a tolerance of 0.25 PlayRes units. Fades are rebased to each fragment's clock.
 
-Direct editing requires polygon geometry that can be reconstructed through position and alignment. Export can still measure and correct complex masks, but the editing action reports curves, clips, transforms and rotation instead of replacing their geometry tags. Legacy Y previews are removed and selection indices are updated.
+Direct editing requires polygon geometry that can be reconstructed through position and alignment. Export can still measure and correct complex masks, but the editing action reports curves, clips, transforms and rotation instead of replacing their geometry tags. The correction removes Y previews and updates the selection.
 
 ## Centrar subs X
 

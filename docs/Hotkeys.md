@@ -1,12 +1,12 @@
-# Hotkeys 2.0.4
+# Hotkeys 2.0.5
 
 English | [Español](es/Hotkeys.md) | [Index](../README.md#documentation)
 
-Hotkeys exposes the shared action catalog, favorite management, hotkey migration and settings editor. The default entries are **: Kite Hotkeys :/Sync** and **: Kite Hotkeys :/Config**. A saved menu root or DependencyControl custom menu can prefix/change the visible location. The script requires UI 1.5.1; other scripts use the shared modules directly and do not require this editor macro to be installed.
+Use Hotkeys to browse actions, manage favorites, migrate shortcuts and edit shared settings. The default entries are **: Kite Hotkeys :/Sync** and **: Kite Hotkeys :/Config**. A saved menu root or a custom DependencyControl menu can change where these entries appear. Hotkeys requires `kite.UI` 2.0.5 or later. Other macros can use the shared modules without Hotkeys.
 
 ## Sync existing assignments
 
-Sync reads the configured Aegisub hotkey JSON and DependencyControl configuration, then proposes command-path changes caused by known namespace/menu renames or a changed custom menu. It preserves each keyboard context and its assigned keys. Assign new keys in Aegisub's shortcut preferences.
+Sync reads the configured Aegisub hotkey JSON and DependencyControl configuration, then proposes command-path changes caused by known namespace/menu renames or a changed custom menu. It preserves each keyboard context and its assigned keys. Assign new keys in Aegisub's shortcut preferences. Sync leaves an unrecognized menu path intact when it cannot identify the start of the command.
 
 The review contains every proposed change, including old and new command paths. Apply performs the reviewed migration; Close/Cancel leaves the file unchanged. Several sources targeting the same command merge their key lists without duplicates. Chained migrations use the original source bindings, so moving A to B and B to C does not move A's keys twice. A no-op mapping does not delete a binding.
 

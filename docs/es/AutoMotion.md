@@ -25,6 +25,8 @@ Motion guarda las líneas originales y las muestras de todo el intervalo selecci
 
 Junto al ASS se crean `AutoMotion Library.index.json` y la carpeta `AutoMotion Library`. Consérvalos con el proyecto. El JSON de cada seguimiento contiene los datos de After Effects, la referencia y las líneas originales.
 
+En **Project history** aparecen los seguimientos del ASS actual y los vinculados a sus líneas. Si guardas varios proyectos en una carpeta, revisa el nombre del archivo antes de restaurar. Motion impide borrar registros de otro proyecto y restaurar grupos que se solapan.
+
 Para volver a aplicar un seguimiento, abre **Project history**, elige un registro y pulsa **Reapply**.
 
 | Opción | Cómo se aplica |

@@ -94,7 +94,7 @@ Los nombres incluyen contador, línea o fotograma y tiempo. **Añadir texto del 
 
 ## Preferencias y errores
 
-Las opciones y FFmpeg se guardan en los [ajustes compartidos de Kiri-Shot](KiriShot.md#ajustes-migración-y-atajos). La lista de fotogramas no persiste entre ejecuciones. Se informan los fallos al guardar. Cancelar Ajustes regresa al borrador; cerrar el panel no captura.
+Las opciones y FFmpeg se guardan en los [ajustes compartidos de Kiri-Shot](KiriShot.md#ajustes-y-atajos). La lista de fotogramas no persiste entre ejecuciones. Se informan los fallos al guardar. Cancelar Ajustes regresa al borrador; cerrar el panel no captura.
 
 Las máscaras temporales y PNG alfa intermedios se eliminan después de cada captura, también si hay error. Una captura fallida retira su PNG parcial, pero las ya completadas se conservan. Una secuencia interrumpida puede dejar archivos completos o parciales y no se informa como terminada. Los ASS temporales se retiran en las rutas de error y cancelación previstas.
 

@@ -1,4 +1,4 @@
-# Obake 0.4.8
+# Obake 0.4.9
 
 [English](../Obake.md) | Español | [Índice](../../README.es.md#documentación)
 
@@ -10,16 +10,16 @@ Obake crea cadenas de transformaciones, aplica animaciones y capas, conecta pare
 
 Las ocho acciones también están bajo `: Kite Hotkeys :/Obake/`, con el prefijo personalizado de DependencyControl si existe. Necesitan diálogos sin comentar; ZigZag requiere dos o más y In-Out, pares válidos.
 
-| Acción | Entrada | Salida |
-| --- | --- | --- |
-| Apply chain | Líneas y estados temporales. | Etiquetas iniciales y transformaciones. |
-| Animation FX | Líneas y preajuste. | Líneas editadas o capas del efecto. |
-| Color preset | Líneas. | Capas de relleno, borde, brillo, sombra o limpieza. |
-| Border layers | Líneas y bordes activos. | Un relleno y bordes acumulados. |
-| Retime transforms | Transformaciones con tiempos explícitos. | Tiempos adaptados a la duración. |
-| In-Out tags | Dos líneas por valor de Effect. | Una transición y fuentes comentadas. |
-| Gunfight of Tags | Etiquetas numéricas o hexadecimales. | Estados aleatorios o fragmentos por fotograma. |
-| ZigZag lines | Dos o más estados visuales. | Alternancia en su intervalo combinado. |
+| Acción | Atajo | Entrada | Salida |
+| --- | --- | --- | --- |
+| Apply chain | `build t() chain` | Líneas y estados temporales. | Etiquetas iniciales y transformaciones. |
+| Animation FX | `apply animation presets` | Líneas y preajuste. | Líneas editadas o capas del efecto. |
+| Color preset | `apply color-layer preset` | Líneas. | Capas de relleno, borde, brillo, sombra o limpieza. |
+| Border layers | `create border layers` | Líneas y bordes activos. | Un relleno y bordes acumulados. |
+| Retime transforms | `retime t() tags` | Transformaciones con tiempos explícitos. | Tiempos adaptados a la duración. |
+| In-Out tags | `create in/out t() tags` | Dos líneas por valor de Effect. | Una transición y fuentes comentadas. |
+| Gunfight of Tags | `randomize numeric tags / FBF` | Etiquetas numéricas o hexadecimales. | Estados aleatorios o fragmentos por fotograma. |
+| ZigZag lines | `alternate selected lines by frames` | Dos o más estados visuales. | Alternancia en su intervalo combinado. |
 
 Las ediciones tienen una acción de Deshacer y se restauran al fallar o cancelar. La selección sigue a las sustituciones; In-Out selecciona las líneas nuevas. La API `dispatch` devuelve éxito como booleano y los comandos de Aegisub devuelven selección y línea activa.
 
@@ -91,7 +91,7 @@ Para Split Line/Split Line Fad, usa `{\k20}First{\k80}Second` o coloca `|` entre
 | Double Border Blur | Relleno arriba, borde normal con blur 0.4 en medio y borde doble con blur 2 abajo. |
 | Clean Layers (Flatten) | Retira alfas y marcadores CAL, y lleva cada línea a capa 0. |
 
-Double Border Blur toma el mayor componente explícito no negativo de borde; si falta, usa el estilo y, si tampoco está disponible, 2. Clean Layers trata cada línea por separado y no reconstruye grupos ni une textos.
+Double Border Blur usa el mayor valor de borde no negativo de la línea. Si falta, usa el borde del estilo o 2 cuando el estilo no está disponible. Clean Layers procesa cada línea seleccionada por separado.
 
 Border layers ofrece B1–B4 con activación, tamaño no negativo y color propios. Los tamaños se acumulan en el orden activo: B1=1 y B2=2 producen bordes 1 y 3. El relleno queda arriba. Sin bordes activos no hay sustitución. Los grupos reciben `[CAL-NNN]` conservando el resto de Effect.
 

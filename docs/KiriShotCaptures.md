@@ -4,7 +4,7 @@ English | [Español](es/KiriShotCaptures.md) | [Index](../README.md#documentatio
 
 Kiri-Shot exports PNG captures from the loaded video, using selected subtitle events, explicit frame numbers, clips or drawing geometry. It can also export an entire frame interval with or without the current subtitle file. It never changes subtitle events.
 
-Open **Kiri-Shot → Capturas / Recorte**. See the [task selector](KiriShot.md).
+Choose a **Capturas** or **Recorte** task in [Kiri-Shot](KiriShot.md).
 
 ## Basic workflow
 
@@ -94,7 +94,7 @@ Names include a sequence counter, line or frame information and timestamp. **Añ
 
 ## Preferences and failures
 
-Preferences are managed through [Kiri-Shot shared settings](KiriShot.md#shared-settings-and-migration). Frame-list drafts are regenerated on each macro invocation; settings write failures are reported.
+Preferences are managed through [Kiri-Shot shared settings](KiriShot.md#settings-and-shortcuts). Frame-list drafts are regenerated on each macro invocation; settings write failures are reported.
 
 Temporary mask files and intermediate alpha PNGs are cleaned up after each capture, including processing errors. A failed capture removes its partial PNG. Already completed captures remain available if a later capture fails. Interrupted sequences can retain their completed or partial output set; they are not reported as a successful complete sequence. Temporary subtitle files are removed on the handled failure and cancellation paths.
 

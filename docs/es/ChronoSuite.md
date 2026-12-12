@@ -1,10 +1,5 @@
-# Chrono Suite 1.8.2
+# Chrono Suite 1.8.3
 
-Chrono tiene botones directos para **Cleanup**, **Joinator** y **Final Data**. Los demás editores permanecen en Tools.
-
-**Import Lines**, en Data Import, sustituye cada diálogo seleccionado por una copia completa del grupo ASS pegado. Conserva los tiempos de cada destino y todos los demás campos de las filas pegadas, incluidos comentarios, tags y espacios. Same Layers e Import as comments no alteran esta copia.
-
-**Final Data** usa un solo cuadro con ocho filas: título, guion original, traducción, edición, tiempos, punto de sincronía, actualizado por y detalles. Cada fila vacía conserva la posición de su campo. Se puede copiar o pegar el bloque completo.
 
 [English](../ChronoSuite.md) | Español | [Índice](../../README.es.md#documentación)
 
@@ -25,7 +20,7 @@ La mayoría de las utilidades de texto excluyen comentarios y dibujos. Las opera
 
 Audit Markers aparece a la izquierda; Utility Tools, a la derecha; Data Import y Extra Tools, abajo. **EXECUTE** aplica las secciones activas. Los botones están ordenados **Execute, Cleanup, Joinator, Final Data, Config, Help, Cancel**. Cleanup abre Text and Tag Cleanup.
 
-**Text as {...}**, mostrado como **Texto en {...}** en español, introduce el texto importado en bloques de comentario. **Keyframe seal** muestra los códigos de sus marcas en la ayuda emergente.
+Pasa el puntero por **Keyframe seal** para consultar los códigos de las marcas.
 
 ## Apply to y Filter
 
@@ -137,7 +132,7 @@ Cada sección tiene un desplegable independiente. Dejarlo vacío omite la secci�
 | Extract Actors and Split | Extrae información del actor del texto. |
 | Swap Text and Comments | Intercambia texto visible y comentarios internos; conserva los tags. |
 | Delete Comment Lines | Elimina filas comentadas. |
-| Comments to Top / Bottom | Lleva comentarios al inicio / final de la selección. |
+| Comments to Top / Comments to Bottom | Lleva los comentarios al inicio o al final de la selección. |
 | Effects to Top | Lleva arriba las filas con Effect, conservando su orden relativo. |
 
 ### Smart
@@ -156,9 +151,11 @@ Cada sección tiene un desplegable independiente. Dejarlo vacío omite la secci�
 
 ### Split / Join
 
+Cuando Chrono reparte la duración según la longitud del texto, reserva al menos una centésima de segundo por fragmento y conserva el final original. Si falta tiempo, deja la línea intacta.
+
 | Acción | Resultado |
 | --- | --- |
-| Split by Sentence / Comma | Divide por oración / coma. |
+| Split by Sentence / Split by Comma | Divide por oración o por coma. |
 | Pivot `\N` | Desplaza el salto. |
 | Remove `\N` | Retira los saltos y consolida espacios. |
 | Join Same Text | Une filas seleccionadas adyacentes con texto idéntico y estilo compatible. |
@@ -172,17 +169,17 @@ Cada sección tiene un desplegable independiente. Dejarlo vacío omite la secci�
 | --- | --- |
 | Copy Times | Copia tiempos de una línea a otras. |
 | Select Time Range | Selecciona por intervalo. |
-| Sort by Text Length / CPS | Ordena por longitud visible / velocidad de lectura. |
+| Sort by Text Length / Sort by CPS | Ordena por longitud del texto visible o por velocidad de lectura. |
 | Sort Odd Even | Ordena según el valor numérico par o impar de Effect. |
 | Count CPS | Muestra CPS promedio. |
-| Import Text | Importa texto externo para sustitución controlada. |
+| Import Text | Sustituye las filas seleccionadas por orden e inserta las que sobren. El texto simple conserva los tiempos de destino. Las filas ASS completas aportan sus tiempos. |
 | Kite Timing | Aplica márgenes adaptables, encadenado y protección de bordes con los valores de Config. |
 | Align to First Start | Desplaza desde la segunda fila para alinear su inicio al de la primera, conservando las distancias relativas. |
-| Start Snap Back / Forward | Lleva el inicio al fotograma clave anterior / siguiente. |
-| End Snap Back / Forward | Lleva el fin al fotograma clave anterior / siguiente. |
-| Add Lead-In Left / Right | Mueve el inicio atrás / adelante según el paso configurado. Si la anterior está encadenada a hueco cero, mueve también su fin. Con hueco positivo, el desplazamiento hacia atrás se detiene al tocarla. |
-| Add Lead-Out Left / Right | Mueve el fin atrás / adelante y desplaza el inicio de la siguiente si están encadenadas. |
-| Chain Left / Right | Extiende inicio / fin hasta la vecina dentro de la distancia máxima configurada. |
+| Start Snap Back / Start Snap Forward | Ajusta el inicio al fotograma clave anterior o siguiente. |
+| End Snap Back / End Snap Forward | Ajusta el final al fotograma clave anterior o siguiente. |
+| Add Lead-In Left / Add Lead-In Right | Adelanta o retrasa el inicio según el paso configurado. Si la línea anterior termina justo donde empieza esta, también mueve su final. Si hay un hueco, el inicio solo puede adelantarse hasta el final de la anterior. |
+| Add Lead-Out Left / Add Lead-Out Right | Adelanta o retrasa el final. Si la línea siguiente empieza justo en ese punto, también mueve su inicio. |
+| Chain Left / Chain Right | Extiende el inicio hasta el final de la línea anterior o el final hasta el inicio de la siguiente, dentro de la distancia máxima configurada. |
 
 ### Karaoke
 
@@ -194,12 +191,18 @@ Usa el texto pegado en su cuadro. Vacío omite la sección.
 
 | Opción | Función |
 | --- | --- |
-| Import Effects / Import Text | Copia Effect / texto visible por solape temporal. |
-| Import Actor | Copia el actor de la mejor coincidencia temporal. |
-| Import Tags | Reemplaza tags iniciales desde una sola fuente con máximo solapamiento positivo; empates por orden pegado. |
-| Song Sync | Duplica o sincroniza grupos usando una línea Comment de capa 50 como referencia. Añade el Effect seleccionado a las líneas importadas conservando sus Effects de origen. |
-| Same Layers | Exige la misma capa para las cuatro importaciones anteriores. |
-| Import as comments | Encierra el texto importado en `{…}`. |
+| Import Effects | Añade los valores no vacíos de Effect de las líneas que se solapan, en el orden en que se pegaron. |
+| Import Text | Añade el texto de las líneas que se solapan, en el orden en que se pegaron. |
+| Import Actor | Copia el actor de la línea con mayor solapamiento entre las que tienen actor. |
+| Import Tags | Combina las etiquetas iniciales con las de la línea de mayor solapamiento positivo. En caso de empate, usa la primera que se pegó. |
+| Import Lines | Sustituye cada diálogo seleccionado por una copia del grupo ASS completo. Cada copia toma los tiempos de su destino y conserva los campos de origen, incluidos comentarios, etiquetas y espacios. |
+| Song Sync | Usa una línea Comment de capa 50 como referencia de sincronización. Añade el Effect de la línea seleccionada a cada línea importada y conserva el de origen. |
+| Same Layers | Limita Import Effects, Import Text, Import Actor e Import Tags a las líneas de la misma capa. |
+| Text as {...} | En la interfaz en español se llama **Texto en {...}**. Encierra en un comentario cada texto que añade Import Text. |
+
+Para **Import Lines** (**Importar líneas**), pega filas ASS completas. Las casillas **Same Layers** y **Texto en {...}** no afectan a esta operación.
+
+**Import Tags** conserva el texto, los comentarios, las etiquetas intermedias y las etiquetas iniciales que no sustituye. Por ejemplo, al importar `\bord3` en `{\pos(200,180)\bord1}Cartel` se conserva la posición y el borde pasa a 3. Una etiqueta `\move` sustituye a `\pos` y `\iclip` sustituye a `\clip`. Las transformaciones `\t` importadas se añaden a las existentes. Si la línea de origen elegida no tiene etiquetas iniciales o los intervalos solo se tocan, el destino queda intacto.
 
 ## Tools y botones directos
 
@@ -215,9 +218,20 @@ Guarda idioma (`en`, `es`, `pt`), pasos Lead-In/Lead-Out, distancias Chain, par�
 
 ## Final Data
 
-Edita Title, Original Script, Original Translation, Original Editing, Original Timing, Synch Point, Script Updated By y Update Details. **Add episode from filename** requiere un archivo guardado con número de episodio y título no vacío. Reconoce SxxExx, omite sufijos de resolución/hash entre corchetes y conserva números de episodio largos. Un error mantiene el formulario; Save aplica y Cancel no cambia las propiedades.
+Pega ocho líneas en **Final Data** en el orden indicado. Deja una línea en blanco por cada campo que quieras dejar vacío.
 
-**Clean the whole subtitle file** retira rutas del proyecto, datos extra, eventos comentados y comentarios internos; vacía Actor y Effect y elimina diálogos vacíos. Afecta a todos los eventos. Conserva una copia editable si esos campos contienen notas necesarias. La limpieza se puede cancelar y restaura el archivo si falla.
+1. Título
+2. Guion original
+3. Traducción
+4. Edición
+5. Tiempos
+6. Punto de sincronía
+7. Actualizado por
+8. Detalles de actualización
+
+**Añadir episodio desde el nombre del archivo** requiere un archivo guardado con número de episodio y un título que no esté vacío. Reconoce `SxxExx`, omite los sufijos de resolución y hash entre corchetes y conserva los números de episodio largos. **Guardar** aplica los cambios. **Cancelar** deja las propiedades intactas.
+
+**Limpiar todo el archivo de subtítulos** retira rutas del proyecto, datos extra, eventos comentados y comentarios internos; vacía Actor y Effect y elimina diálogos vacíos. Afecta a todos los eventos. Conserva una copia editable si esos campos contienen notas necesarias. La limpieza se puede cancelar y restaura el archivo si falla.
 
 ## Ejemplos y límites
 
@@ -231,7 +245,7 @@ Se guardan las preferencias de cada herramienta.
 
 ## Unión, división y desplazamiento
 
-**Joinator** sustituye a ChronoJoin. Tiene botones directos y una explicación fija:
+Abre **Joinator** y elige qué texto conservar.
 
 - **Join:** combina texto visible, conserva los tags iniciales de la primera fila y baja la inicial tras coma o puntos suspensivos.
 - **Keep Second:** exige dos filas y copia el segundo texto completo.
@@ -241,10 +255,9 @@ Se guardan las preferencias de cada herramienta.
 
 Todos conservan los demás campos de la primera fila y abarcan el inicio mínimo y el final máximo. El orden del texto es el orden de filas.
 
-**Smart → Smart Split** sustituye a ChronoSplit. Comparte la lectura de waveform con Timing de Hephaestus, elige el nivel más fino y respeta el desplazamiento de exportaciones parciales. **Continuo** conserva los extremos y enlaza frases; **Raw** recorta cada frase a la actividad asignada. Los marcadores `[CS-*]` en Effect señalan estimaciones o dudas. Omite dibujos, karaoke y texto con animación temporal. **Smart Break** también está en Smart y equilibra ancho visual y pausas, respetando los saltos existentes.
+**Smart → Smart Split** usa una forma de onda de Wave2json. Pulsa **Examinar...** para elegir el archivo JSON. Marca **Recargar onda** si cambiaste su contenido. **Continuo** conserva los extremos y corta en el centro de cada pausa. **Raw** ajusta cada frase a la voz. Pulsa **Dividir** y revisa las marcas `[CS-*]` en Effect para localizar cortes dudosos. Smart Split omite dibujos, karaoke y animaciones temporales. **Smart Break** equilibra el ancho visual y las pausas sin alterar los saltos existentes.
 
-**Karaoke → Shift Following Lines** sustituye a ChronoK. Desde la fila activa desplaza todas las filas de diálogo posteriores, incluidos comentarios, para dejar **100 ms** antes de la primera. Conserva duraciones y distancias relativas, sigue el orden de la lista y rechaza toda la operación si genera tiempos negativos.
+**Karaoke → Shift Following Lines** desplaza en bloque los diálogos que están debajo de la línea activa, incluidos los comentarios. El primero empieza **100 ms** después del final de la línea activa. Se conservan el orden, las duraciones y la separación entre líneas. Si algún tiempo quedara en negativo, la operación se cancela.
 
-**Import Tags** elige una única fuente por el mayor solapamiento positivo. En empate gana la primera en el texto pegado; las líneas que solo se tocan no coinciden. Reemplaza todos los tags iniciales del destino con el bloque de esa fuente; una fuente ganadora sin tags los elimina. Conserva comentarios, texto y tags internos del destino. Sin solapamiento no modifica nada. No combina fuentes ni acumula tags al repetir la importación.
 
 **Normalize Stutter** normaliza las iniciales repetidas y aplica tartamudeo a las líneas con `[TT]`; es una acción directa.

@@ -1,4 +1,4 @@
-# Cliptomaniac 0.4.8
+# Cliptomaniac 0.4.9
 
 English | [Español](es/Cliptomaniac.md) | [Index](../README.md#documentation)
 
@@ -199,7 +199,7 @@ Opens options. Grows or shrinks the selected clip by a pixel margin.
 
 ### Export clip track to AE
 
-Runs immediately. Concatenates the selected clip durations as After Effects Position, Scale, and Rotation keyframe data in the console.
+Select the clip lines in the subtitle grid. The command joins their samples in chronological order and prints After Effects Position, Scale and Rotation data in the console. It counts frames using the loaded timecodes. If it cannot identify a constant frame rate, enter the rate of your After Effects composition. Without timecodes, the command estimates frame counts from the event durations at that rate.
 
 ### Extract clip as mask line
 
@@ -293,6 +293,6 @@ Runs immediately. Turns an editable path clip into the smallest rectangle around
 
 ## Requirements
 
-Install ZF, ASSFoundation, arch.Perspective, arch.Util, Functional and Aegisub-Motion. Follow the [installation steps](../README.md#installation) for the included modules.
+Follow the [installation steps](../README.md#installation) and install the [modules listed for Cliptomaniac](Dependencies.md#dependencies-by-script). For Aegisub-Motion, select the **Line** module (`a-mo.Line`).
 
 Font outlines and perspective appearance depend on the installed font, renderer and input sign.

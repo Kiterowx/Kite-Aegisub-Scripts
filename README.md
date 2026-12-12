@@ -8,19 +8,19 @@ I develop these tools for typesetting, text editing, timing and media export in 
 
 | Script | Version | Purpose |
 | --- | --- | --- |
-| [AddTexture](docs/AddTexture.md) | 2.2.1 | Texture, patterns and drawing effects. |
-| [Allure](docs/Allure.md) | 1.2.8 | Sign library, movement and animation. |
-| [Chrono Suite](docs/ChronoSuite.md) | 1.8.2 | Audit, text utilities, Import Lines, Cleanup, Joinator and Final Data. |
-| [Cliptomaniac](docs/Cliptomaniac.md) | 0.4.8 | Edit rectangular and vector clips. |
-| [Gradient Row](docs/GradientRow.md) | 1.9.2 | Gradients across lines and text. |
-| [Hephaestus](docs/Hephaestus.md) | 2.2.0 | Drawing, masking, tracking, perspective, timing, blur and Matroska muxing. |
-| [Hotkeys](docs/Hotkeys.md) | 2.0.4 | Shortcuts, favorites and shared preferences. |
-| [Kiri-Shot](docs/KiriShot.md) | 1.0.0 | PNG captures, sequences, masks and social video. |
-| [Moka Motion](docs/MokaMotion.md) | 3.8.2 | Apply Mocha tracking to subtitle position, scale, rotation and perspective. |
-| [Obake](docs/Obake.md) | 0.4.8 | Transform chains and transitions. |
-| [Rhea Signs](docs/RheaSigns.md) | 2.4.0 | Sign editing, tags, shapes, fonts, fades and After Effects Keyframes. |
-| [Selesub](docs/Selesub.md) | 2.2.0 | Filter, select and assign grouped field values with Fields. |
-| [Zheus Color](docs/Zheus.md) | 1.0.0 | Actor palettes, gradients and color comparison. |
+| [AddTexture](docs/AddTexture.md) | 2.2.2 | Texture, patterns and drawing effects. |
+| [Allure](docs/Allure.md) | 1.2.9 | Sign library, movement and animation. |
+| [Chrono Suite](docs/ChronoSuite.md) | 1.8.3 | Audit, text utilities, Import Lines, Cleanup, Joinator and Final Data. |
+| [Cliptomaniac](docs/Cliptomaniac.md) | 0.4.9 | Edit rectangular and vector clips. |
+| [Gradient Row](docs/GradientRow.md) | 2.0.0 | Apply gradients by color channel and refit strips after editing text. |
+| [Hephaestus](docs/Hephaestus.md) | 2.2.1 | Drawing, masking, tracking, perspective, timing, blur and Matroska muxing. |
+| [Hotkeys](docs/Hotkeys.md) | 2.0.5 | Shortcuts, favorites and shared preferences. |
+| [Kiri-Shot](docs/KiriShot.md) | 1.0.1 | PNG captures, sequences, masks and social video. |
+| [Moka Motion](docs/MokaMotion.md) | 3.8.3 | Apply Mocha tracking to subtitle position, scale, rotation and perspective. |
+| [Obake](docs/Obake.md) | 0.4.9 | Transform chains and transitions. |
+| [Rhea Signs](docs/RheaSigns.md) | 2.5.0 | Edit signs, rotate or mirror a plane, create masks and apply After Effects keyframes. |
+| [Selesub](docs/Selesub.md) | 2.2.1 | Filter, select and assign grouped field values with Fields. |
+| [Zheus Color](docs/Zheus.md) | 1.0.1 | Actor palettes, gradients and color comparison. |
 
 ### Hephaestus
 
@@ -42,17 +42,17 @@ If DependencyControl is missing or fails after installing Aegisub Migration, it 
 
 Use the user-profile folder, not the installation folder under `Program Files`, where updates can fail because of permissions. Portable installations use their configured Automation paths. The usual Linux path is `~/.aegisub/automation`; on macOS it is `~/Library/Application Support/Aegisub/automation`.
 
-Version 0.9.1 fixes one cause of **Bad DependencyControl record**: manually installed modules with an unparseable version. It cannot repair a wrong directory or install external programs. On Aegisub 3.4 or newer, the current Windows/macOS DependencyControl package supplies its required components: DownloadManager, BadMutex and PreciseTimer no longer need separate installation. Other libraries can still need **requireffi**, which is installed as a ZF dependency. See the [official installation instructions](https://github.com/TypesettingTools/DependencyControl/blob/v0.9.1/README.md).
+On Aegisub 3.4 or later, the Windows and macOS packages of DependencyControl 0.9.1 include DownloadManager, BadMutex and PreciseTimer. ZF installs **requireffi**. See the [DependencyControl installation guide](https://github.com/TypesettingTools/DependencyControl/blob/v0.9.1/README.md).
 
 ### 2. Environment libraries
 
-These components are checked separately from the module list above:
+Check these components before installing the third-party modules listed below.
 
 | Component | Source and use |
 | --- | --- |
 | `karaskel.lua`, `utils.lua`, `aegisub.re`, `aegisub.unicode`, `aegisub.clipboard` and the MoonScript loader | Part of Aegisub's Automation environment. Keep the files supplied with Aegisub; these are not entries to install from this module catalog. |
 | [Yutils (tstools)](https://github.com/TypesettingTools/Yutils) | Install **Yutils (tstools)** (`tstools.Yutils`) through DependencyControl for geometry macros and libraries that use Yutils. The scripts retain compatibility with `require("Yutils")`. It requires LuaJIT; libpng is only needed for its PNG reader. |
-| [LuaJSON](https://github.com/harningt/luajson) (`json`) | Required by Aegisub-Motion's **Line**, Chrono's Smart Split and Hephaestus Timing for waveform reading. If missing, copy `json.lua` and the `json` folder from the project's [lua directory](https://github.com/harningt/luajson/tree/master/lua) into `automation/include`. It needs LPeg (`lpeg`), supplied by the Lua environment of the recommended builds. Keep the complete `json` folder: dkjson does not provide the same API. |
+| [LuaJSON](https://github.com/harningt/luajson) (`json`) | Aegisub-Motion's **Line** module, Gradient Row and Chrono's Smart Split use LuaJSON. Hephaestus Timing uses it to read waveforms. If missing, copy `json.lua` and the `json` folder from the project's [lua directory](https://github.com/harningt/luajson/tree/master/lua) into `automation/include`. It needs LPeg (`lpeg`), supplied by the Lua environment of the recommended builds. Keep the complete `json` folder. dkjson uses a different API. |
 | Fonts | Must be available to Aegisub and to the renderer used for exports. |
 | VSFilterMod | Zheus four-corner gradients require a renderer that supports those extensions. Installing a Lua module does not add that support to libass. |
 
@@ -60,7 +60,7 @@ These components are checked separately from the module list above:
 
 Open **DependencyControl → Install Script** and use the **Modules:** dropdown. **Automation Scripts:** is a separate selector for macros. Entries normally show a version after the module name and may also show a channel.
 
-Install **aka.command**, a shared dependency of the Kite modules. Then install the modules for the chosen scripts using the [per-script table](docs/Dependencies.md#dependencies-by-script). **dkjson** is bundled with DependencyControl and is explicitly declared by Allure. One macro does not require every library in this catalog; check which ones it needs.
+Install **aka.command**, a shared dependency of the Kite modules. Then install the modules for the chosen scripts using the [per-script table](docs/Dependencies.md#dependencies-by-script). DependencyControl includes **dkjson**. Allure lists it explicitly. Install only the libraries each macro needs.
 
 | Name in **Modules** | Identifier in code | Source catalog |
 | --- | --- | --- |
@@ -76,9 +76,10 @@ Install **aka.command**, a shared dependency of the Kite modules. Then install t
 | **Perspective** | `arch.Perspective` | [arch1t3cht](https://github.com/TypesettingTools/arch1t3cht-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json) |
 | **Util** | `arch.Util` | [arch1t3cht](https://github.com/TypesettingTools/arch1t3cht-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json) |
 | **SubInspector** | `SubInspector.Inspector` | [SubInspector](https://github.com/TypesettingTools/SubInspector) · [feed](https://raw.githubusercontent.com/TypesettingTools/SubInspector/master/DependencyControl.json) |
+| **ILL Library** | `ILL.ILL` | [ILL](https://github.com/TypesettingTools/ILL-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/ILL-Aegisub-Scripts/main/DependencyControl.json) |
 | **aka.command** | `aka.command` | [Akatsumekusa](https://github.com/Akatmks/Akatsumekusa-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/Akatmks/Akatsumekusa-Aegisub-Scripts/master/DependencyControl.json) |
 | **ASS Parser** | `myaa.ASSParser` | [Myaamori](https://github.com/TypesettingTools/Myaamori-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/Myaamori-Aegisub-Scripts/master/DependencyControl.json) |
-| **dkjson** | `l0.dkjson` | [DependencyControl](https://github.com/TypesettingTools/DependencyControl) · [feed](https://raw.githubusercontent.com/TypesettingTools/DependencyControl/v0.9.1/DependencyControl.json) |
+| **dkjson** | `l0.dkjson` | [DependencyControl](https://github.com/TypesettingTools/DependencyControl) · [feed](https://raw.githubusercontent.com/TypesettingTools/DependencyControl/publish/DependencyControl.json) |
 | **polyclipping** | `zpolyclipping.polyclipping` | [zeref](https://github.com/TypesettingTools/zeref-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json) |
 | **zimg** | `zimg.main` | [zeref](https://github.com/TypesettingTools/zeref-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json) |
 | **Transform** | `a-mo.Transform` | [Aegisub-Motion](https://github.com/TypesettingTools/Aegisub-Motion) · [feed](https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json) |
@@ -89,7 +90,7 @@ For example, `l0.Functional` is listed as **(Almost) Functional Suite**, and `my
 
 If a catalog is missing, add its **feed** link through **Manage Feeds**, review any trust prompt and refresh the list. Already installed modules may be absent from the installation dropdown; check DependencyControl's update options instead. Dependencies of these libraries are resolved from their own feeds. Installing the Aegisub-Motion macro is not necessary just to obtain **LineCollection**, for example.
 
-The table also includes indirect dependencies: **petzkuLib** installs with **aka.command**; **polyclipping**, **zimg** and **requireffi** with **ZF main**; **Transform** with **Line**. **SubInspector** is an **ASSFoundation** dependency, even though not all its functions use it.
+DependencyControl installs **petzkuLib** with **aka.command**, **polyclipping**, **zimg** and **requireffi** with **ZF main**, and **Transform** with **Line**. **ASSFoundation** requires **SubInspector**. Gradient Row uses it to refit gradients. Install **ILL Library** 1.8.2 or later for **Cut to shapes**.
 
 ### 4. Copy the Automation folder
 
@@ -111,7 +112,6 @@ Copy the `automation` folder onto `%APPDATA%\Aegisub\automation`, merging the co
 
 For a partial installation, keep only the scripts needed in the copied `autoload` folder and retain the complete `include/kite` folder. Copy `.moon` files as supplied. Libraries from `include` do not belong in `autoload`.
 
-When updating, replace Kite scripts and modules together. Remove older copies of those same macros to avoid duplicate registrations, then restart Aegisub or rescan Automation. Preserve other libraries already present in `include`.
 
 The Kite feed supports installation and updates of the macros and their modules through DependencyControl:
 
@@ -126,15 +126,15 @@ https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyC
 | FFmpeg and FFprobe | Media processing in Hephaestus and exports from Moka Motion and Kiri-Shot. FFprobe reads tracks and metadata. ASS rendering needs libass; H.264 export needs libx264. |
 | x264 | Optional alternative in **Moka Motion → Create Video Clip**. |
 
-Download [`hephaestus.exe`](https://github.com/Kiterowx/Hephaestus/releases/latest/download/hephaestus.exe) from the [Hephaestus release](https://github.com/Kiterowx/Hephaestus/releases/latest). Close Aegisub, run the installer and select the tools and Aegisub profile. The package includes the Lua macro and modules.
+Download `hephaestus.exe` from the [Hephaestus releases](https://github.com/Kiterowx/Hephaestus/releases). Choose the version that matches the macro. Close Aegisub, run the installer and select the tools and profile. The package includes the Lua macro and its modules.
 
 Moka Motion and Kiri-Shot let you select FFmpeg in their settings. You can also add it to `PATH`; restart Aegisub after changing that variable. Windows uses PowerShell to supervise external processes. Hephaestus Drawing can convert images without FFmpeg.
 
 ### Updating scripts and modules
 
-Update each macro and its modules together. See the [module reference](docs/Dependencies.md#included-modules).
+Update each macro with its [modules](docs/Dependencies.md#included-modules). Kite and Hephaestus share eight modules in `include/kite`. Keep one copy of each macro and module in the active profile. Store backups outside the Automation folders and leave other libraries in place.
 
-Keep replaced versions outside active Automation paths and retain one active copy of each macro. Preserve third-party libraries and modules used by other projects. The [Hephaestus](docs/Hephaestus.md), [Kiri-Shot](docs/KiriShot.md) and [Selesub](docs/Selesub.md#assign-fields-with-fields) guides explain migration of their integrated functions.
+Hephaestus 2.2.1 requires the [Windows executable](docs/HephaestusInstall.md) of the same version. After updating, restart Aegisub or rescan the Automation folder.
 
 ## Finding dependencies in the source
 
@@ -146,8 +146,8 @@ In [DependencyControl.json](DependencyControl.json), each script declares `requi
 
 | Symptom | Checks |
 | --- | --- |
-| DependencyControl is missing | Use the release ZIP, check the user directory and inspect Automation's load errors. Avoid extra nested folders and old Toolbox copies in another autoload path. |
-| **Bad DependencyControl record** | Update to the complete 0.9.1 package and reload. If it persists, retain the full error: the issue fixed in this release is not the only possible cause. |
+| DependencyControl is missing | Use the release ZIP, check the user directory and inspect Automation's load errors. Check for extra folder levels or a second copy of Toolbox in an autoload folder. |
+| **Bad DependencyControl record** | Install the full 0.9.1 package and reload. Check the version string of any manually installed module named in the error. |
 | `module '…' not found`, or a macro is missing | Find the identifier in the table, install its module and check `include/kite`. Check Yutils and Aegisub's bundled libraries separately. |
 | A module is absent from **Modules:** | Check whether it is already installed, whether its feed is added and enabled, and whether a trust prompt or network error is pending. Make sure the selector is **Modules:**, not **Automation Scripts:**. |
 | HTTP, TLS or download error | Check the connection, proxy, antivirus and access to the feed named in the error. DependencyControl's logs are in the Aegisub profile's `log` folder. |

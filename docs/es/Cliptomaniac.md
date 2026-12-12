@@ -1,4 +1,4 @@
-# Cliptomaniac 0.4.8
+# Cliptomaniac 0.4.9
 
 [English](../Cliptomaniac.md) | Español | [Índice](../../README.es.md#documentación)
 
@@ -134,7 +134,7 @@ Divide un clip o el área del texto en franjas. **Strip mode** elige dirección;
 
 ### Export clip track to AE
 
-Acción directa. Concatena las duraciones seleccionadas y muestra Position, Scale y Rotation de After Effects en la consola.
+Selecciona las líneas con clip. El comando concatena las muestras en orden temporal y muestra los datos de Position, Scale y Rotation de After Effects en la consola. Cuenta los fotogramas según los tiempos del vídeo. Si no detecta una tasa constante, indica los FPS de la composición de After Effects. Sin tiempos de vídeo, estima la cantidad de fotogramas a partir de esa tasa y la duración de cada línea.
 
 ### Extract clip as mask line
 
@@ -208,4 +208,6 @@ Acción directa. Convierte el trayecto en su rectángulo envolvente mínimo.
 
 ## Dependencias
 
-Requiere ZF, ASSFoundation, `arch.Perspective`, `arch.Util`, Functional, `a-mo.Line`, Core, UI, LineOps y AssContext según el catálogo. Contornos y perspectiva dependen de la fuente instalada, el renderizador y el cartel.
+Sigue los [pasos de instalación](../../README.es.md#instalación) e instala los [módulos de Cliptomaniac](Dependencies.md#dependencias-por-script). De Aegisub-Motion, selecciona el módulo **Line** (`a-mo.Line`).
+
+Los contornos y la perspectiva dependen de la fuente instalada, el renderizador y el cartel.

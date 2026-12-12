@@ -1,4 +1,4 @@
-# Moka Motion 3.8.2
+# Moka Motion 3.8.3
 
 [English](../MokaMotion.md) | Español | [Índice](../../README.es.md#documentación)
 
@@ -76,9 +76,9 @@ Window utiliza como máximo las muestras disponibles. Degree 1–3 corresponde a
 
 ## Clips y dibujos
 
-Admite bloques AE Mask `Shape` con vértices y tangentes opcionales, `Bezier(Point(...))` antiguo y Shake RotoShape SSF 4.0. Se validan cantidades de tangentes y coordenadas finitas.
+Admite bloques AE Mask `Shape` con vértices y tangentes opcionales, `Bezier(Point(...))` y Shake RotoShape SSF 4.0. Se validan cantidades de tangentes y coordenadas finitas.
 
-Los datos AE y antiguos conservan la forma previa en fotogramas ausentes. Shake interpola disposiciones de puntos compatibles y mantiene la geometría disponible en los demás casos. Las muestras interpoladas o mantenidas se identifican y la sincronización estricta puede rechazarlas porque no se conoce su aceleración original. Algunos estados invisibles o no admitidos necesitan edición en la exportación.
+En las máscaras AE Shape y Bézier, los fotogramas sin datos conservan la forma anterior. Shake interpola disposiciones de puntos compatibles y mantiene la geometría disponible en los demás casos. Las muestras interpoladas o mantenidas se identifican y la sincronización estricta puede rechazarlas porque no se conoce su aceleración original. Algunos estados invisibles o no admitidos necesitan edición en la exportación.
 
 | Control | Función |
 | --- | --- |
@@ -135,7 +135,7 @@ Inspect muestra formato, muestras, primer y último fotograma de origen, FPS y t
 
 ## Exportar material para seguimiento
 
-**Create Video Clip** toma el intervalo seleccionado y el vídeo local. Prefiere FFmpeg con libx264 y recurre al ejecutable x264 si hace falta. La alternativa extrae MKV sin pérdida cuando x264 puede leerlo, o Y4M. No incluye audio. Los tiempos irregulares se convierten a una tasa constante indicada para MP4.
+**Create Video Clip** toma el intervalo seleccionado y el vídeo local. Prefiere FFmpeg con libx264 y recurre al ejecutable x264 si hace falta. La alternativa extrae MKV sin pérdida cuando x264 puede leerlo, o Y4M. El MP4 contiene solo vídeo y omite los capítulos de origen. Los tiempos irregulares se convierten a una tasa constante indicada para MP4.
 
 El intermedio codificado y el MP4 final se decodifican para verificar su cantidad de fotogramas. Solo un MP4 válido se traslada a la carpeta de origen. Su nombre incluye el primer y último fotograma, con sufijo numérico si ya existe. Un error deja un registro y puede conservar un MKV intermedio útil; retira extracciones temporales y MP4 incompletos. No sustituye una exportación anterior.
 

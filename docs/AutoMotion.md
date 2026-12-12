@@ -27,6 +27,8 @@ The result contains continuous samples for the selected interval. Original lines
 
 `AutoMotion Library.index.json` and an `AutoMotion Library` folder are created beside the ASS. Keep them with the project: each tracking JSON contains AE data, its reference and original lines.
 
+**Project history** shows tracks saved for this ASS file and tracks linked to its lines. When projects share a folder, check the filename before restoring a track. Motion refuses to delete records from another project or restore overlapping groups.
+
 In **Project history**, select a record and use **Reapply**:
 
 | Mapping | Behavior |

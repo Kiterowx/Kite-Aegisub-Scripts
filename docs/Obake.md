@@ -1,4 +1,4 @@
-# Obake 0.4.8
+# Obake 0.4.9
 
 English | [Español](es/Obake.md) | [Index](../README.md#documentation)
 
@@ -10,16 +10,16 @@ The main **Obake** entry opens an action picker. **Execute** opens that action's
 
 Eight additional commands are registered under `: Kite Hotkeys :/Obake/`, one per action below. They open the same options or direct operation as the picker. DependencyControl may add the user's saved custom menu prefix. The main and action commands require selected non-comment dialogue lines; ZigZag requires at least two, and In-Out requires valid pairs.
 
-| Action | Input | Output |
-| --- | --- | --- |
-| Apply chain | Selected lines and keyframe/shape settings | Initial tags followed by timed transforms |
-| Animation FX | Selected lines and a preset | Modified lines or preset-specific replacement layers |
-| Color preset | Selected lines | Fill/border, glow, shadow or cleaned layers |
-| Border layers | Selected lines and enabled borders | One fill plus the enabled cumulative borders |
-| Retime transforms | Existing timed transforms | Transform times scaled to the line duration |
-| In-Out tags | Two selected lines per Effect value | One transition line; both sources become comments |
-| Gunfight of Tags | Explicit numeric/hex tags | Randomized selected states or generated frame slices |
-| ZigZag lines | Two or more selected visual states | Alternating states across their combined time range |
+| Action | Shortcut | Input | Output |
+| --- | --- | --- | --- |
+| Apply chain | `build t() chain` | Selected lines and keyframe/shape settings | Initial tags followed by timed transforms |
+| Animation FX | `apply animation presets` | Selected lines and a preset | Modified lines or preset-specific replacement layers |
+| Color preset | `apply color-layer preset` | Selected lines | Fill/border, glow, shadow or cleaned layers |
+| Border layers | `create border layers` | Selected lines and enabled borders | One fill plus the enabled cumulative borders |
+| Retime transforms | `retime t() tags` | Existing timed transforms | Transform times scaled to the line duration |
+| In-Out tags | `create in/out t() tags` | Two selected lines per Effect value | One transition line; both sources become comments |
+| Gunfight of Tags | `randomize numeric tags / FBF` | Explicit numeric/hex tags | Randomized selected states or generated frame slices |
+| ZigZag lines | `alternate selected lines by frames` | Two or more selected visual states | Alternating states across their combined time range |
 
 Subtitle modifications use a transaction and one undo point. A write failure or cancellation during commit restores the document. Output selection follows generated replacements; In-Out selects the newly created lines.
 
@@ -95,7 +95,7 @@ For Split Line and Split Line Fad, use karaoke text such as `{\k20}First{\k80}Se
 | Double Border Blur | Fill on top, normal border with blur 0.4 in the middle, doubled outline with blur 2 below |
 | Clean Layers (Flatten) | Each selected line loses alpha tags and CAL markers and moves to layer 0 |
 
-Double Border Blur uses the largest explicit nonnegative border component, falling back to the actual style outline and then the legacy value 2 when no style is available. Clean Layers works on each selected line; it does not infer the source of a group or merge text from several layers.
+Double Border Blur uses the largest nonnegative border value set on the line. If none is set, it uses the style outline or 2 when the style is unavailable. Clean Layers processes each selected line separately.
 
 Border layers provide four individually enabled controls B1–B4 with nonnegative sizes and colors. Sizes are cumulative in enabled order. For B1=1 and B2=2, the inner outline is 1 and the outer outline is 3. The fill sits above all borders. No enabled border produces no replacement. Generated groups receive `[CAL-NNN]` markers while preserving unrelated Effect content.
 

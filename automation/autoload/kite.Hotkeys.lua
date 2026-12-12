@@ -2,16 +2,15 @@ local function initializeScript()
 script_name = "Hotkeys"
 script_description = "Shared action catalog, hotkey migration, favorites and settings"
 script_author = "Kiterow"
-script_version = "2.0.4"
+script_version = "2.0.5"
 script_namespace = "kite.Hotkeys"
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl{
     name=script_name,version=script_version,description=script_description,author=script_author,namespace=script_namespace,
     url="https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
-    {{"kite.UI",version="2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}},
+    {{"kite.UI",version="2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}},
 }
-depctrl:requireModules()
 local UI = depctrl:requireModules()
 local manager = UI.actions.manager
 local config = manager.loadConfig()
@@ -39,7 +38,7 @@ local function loadScript()
 end
 local loaded, failure = loadScript()
 if loaded then
-    for _, action in ipairs(registrations) do registerMacro(unpack(action)) end
+    for _, action in ipairs(registrations) do registerMacro(unpack(action, 1, 5)) end
 else
     registerMacro(script_name, script_description, function(subs, selection, active)
         if not loaded then

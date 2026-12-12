@@ -1,8 +1,8 @@
 local function initializeScript()
 script_name        = "Chrono Suite"
-script_description = "Suite for subtitle timing, QC, cleanup, and workflow toolkit"
+script_description = "Subtitle timing, quality checks and text editing"
 script_author      = "Kiterow"
-script_version     = "1.8.2"
+script_version     = "1.8.3"
 script_namespace   = "kite.ChronoSuite"
 
 include("karaskel.lua")
@@ -74,68 +74,30 @@ local closingPunctuation  = {
     [rightDoubleQuote] = true, [rightSingleQuote] = true, [rightGuillemet] = true,
 }
 
-local latinUpperToLower = {
-    [string.char(0xC3,0x81)] = string.char(0xC3,0xA1), [string.char(0xC3,0x89)] = string.char(0xC3,0xA9),
-    [string.char(0xC3,0x8D)] = string.char(0xC3,0xAD), [string.char(0xC3,0x93)] = string.char(0xC3,0xB3),
-    [string.char(0xC3,0x9A)] = string.char(0xC3,0xBA), [string.char(0xC3,0x9C)] = string.char(0xC3,0xBC),
-    [string.char(0xC3,0x91)] = string.char(0xC3,0xB1),
-}
-for upper, lower in pairs({["À"]="à",["È"]="è",["Ì"]="ì",["Ò"]="ò",["Ù"]="ù",["Â"]="â",["Ê"]="ê",["Î"]="î",["Ô"]="ô",["Û"]="û",["Ä"]="ä",["Ë"]="ë",["Ï"]="ï",["Ö"]="ö",["Ç"]="ç"}) do latinUpperToLower[upper] = lower end
-local latinLowerToUpper = {}
-for u, l in pairs(latinUpperToLower) do latinLowerToUpper[l] = u end
-
-local function safeRequire(mod) local ok,m = pcall(require, mod); if ok then return m end end
-
-local DependencyControl = safeRequire("l0.DependencyControl")
-local depRec, KiteUI, Timing
-local Kite = {}
-
-if DependencyControl then
-    local ok, rec = pcall(DependencyControl, {
-        feed        = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
-        {
-            { "kite.UI", version = "2.0.3",
-              url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-              feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-            { "kite.Timing", version = "1.5.3",
-              url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-              feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-            { "kite.PyBridge", version = "2.0.2",
-              url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-              feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-            { "kite.Core", version = "2.0.0",
-              url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-              feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-            { "kite.EventOps", version = "1.4.0",
-              url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-              feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        },
-    })
-    if not ok then error(rec, 0) end
-    if rec then
-        depRec = rec
-        local okMods, mKiteUI, mTiming, mPyBridge, mCore, mEventOps = pcall(function() return depRec:requireModules() end)
-        if not okMods then error(mKiteUI, 0) end
-        KiteUI, Timing = mKiteUI, mTiming
-        Kite.PyBridge, Kite.Media, Kite.Core, Kite.LineOps, Kite.EventOps = mPyBridge, mPyBridge.Media, mCore, mCore.LineOps, mEventOps
-    end
-end
-KiteUI     = KiteUI     or safeRequire("kite.UI")
-Timing     = Timing     or safeRequire("kite.Timing")
-Kite.PyBridge = Kite.PyBridge or safeRequire("kite.PyBridge")
-Kite.Media = Kite.Media or (safeRequire("kite.PyBridge") or {}).Media
-Kite.Core = Kite.Core or safeRequire("kite.Core")
-Kite.LineOps = Kite.LineOps or (safeRequire("kite.Core") or {}).LineOps
-Kite.EventOps = Kite.EventOps or safeRequire("kite.EventOps")
-
-local unicode = safeRequire("aegisub.unicode") or {}
-if type(unicode.to_upper) ~= "function" then unicode.to_upper = string.upper end
-if type(unicode.to_lower) ~= "function" then unicode.to_lower = string.lower end
-if type(unicode.len)      ~= "function" then
-    unicode.len = function(t)
-        local n = 0; for _ in tostring(t or ""):gmatch(utf8CharPattern) do n = n + 1 end; return n
-    end
-end
+local DependencyControl = require("l0.DependencyControl")
+local depRec = DependencyControl({
+    feed        = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
+    {
+        { "kite.UI", version = "2.0.5",
+          url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+          feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
+        { "kite.Timing", version = "1.5.4",
+          url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+          feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
+        { "kite.PyBridge", version = "2.0.5",
+          url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+          feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
+        { "kite.Core", version = "2.1.0",
+          url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+          feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
+        { "kite.EventOps", version = "1.4.1",
+          url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+          feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
+    },
+})
+local KiteUI, Timing, bridge, core, eventOps = depRec:requireModules()
+local Kite = {Media = bridge.Media, Core = core, LineOps = core.LineOps, EventOps = eventOps}
+local unicode = require("aegisub.unicode")
 
 local defaultConfig = {
     language          = "en",
@@ -173,27 +135,25 @@ local defaultConfig = {
 
 local currentConfig = {}
 local currentLang = "en"
-local chronoSettings = KiteUI and KiteUI.settings(script_namespace, script_version, { main = defaultConfig }, {
+local chronoSettings = KiteUI.settings(script_namespace, script_version, { main = defaultConfig }, {
     { path = "?user/chrono_suite_config.lua", format = "lua_table", target = "main" },
-}) or nil
+})
 
 local function loadConfig()
     currentConfig = {}
-    local loaded = chronoSettings and chronoSettings:values("main") or defaultConfig
+    local loaded = chronoSettings:values("main")
     for k, v in pairs(defaultConfig) do currentConfig[k] = loaded[k] == nil and v or loaded[k] end
     currentLang = currentConfig.language or "en"
-    return chronoSettings ~= nil
 end
 
 local function saveConfig()
-    if not chronoSettings then return false end
     chronoSettings:update("main", currentConfig)
     return chronoSettings:write()
 end
 
 loadConfig()
 
-local L, UI = require("kite.Timing").Locale.new(function() return currentLang end)
+local L, UI = Timing.Locale.new(function() return currentLang end)
 UI.labels.en["Import Lines"] = "Import lines"
 UI.labels.es["Import Lines"] = "Importar líneas"
 UI.labels.pt["Import Lines"] = "Importar linhas"
@@ -236,10 +196,9 @@ field.
 1. MAIN PANEL
 _____________
 
-The panel is organized around the current selection. Actions are
-triggered by pressing EXECUTE. Cleanup, Joinator and Final Data
-open directly and respect Apply to / Filter. Auto Timing and Extract KF
-are available in Hephaestus / Automata / Audio.
+Choose the sections to run and press Execute. Cleanup, Joinator and
+Final Data open directly. Apply to and Filter determine the target
+selection. The optional cleanup in Final Data affects the entire file.
 
    1.1. Apply to: defines the subset on which the panel sections act.
    1.2. Filter: text or numeric value paired with Apply to.
@@ -468,8 +427,9 @@ section during execution.
     - Sort Odd Even: sorts by the numeric value of the Effect field
       (odd and even).
     - Count CPS: shows the average CPS across the selection.
-    - Import Text: imports text from an external source for controlled
-      replacement.
+    - Import Text replaces selected rows in order. Plain text keeps
+      the destination times. Complete ASS rows carry their own times.
+      Extra rows are inserted after the selection.
     - Kite Timing: applies the Kite Timing algorithm (adaptive lead-in
       and lead-out, chaining, and edge protection) using the values
       from Config.
@@ -507,98 +467,90 @@ ______________
 The import source is the text pasted into the Data Import box. An
 empty box skips this section.
 
-   8.1. Import Effects: copies the source Effect by time overlap.
-   8.2. Import Text: copies visible text by time overlap.
-   8.3. Import Actor: copies actor by best time overlap.
-   8.4. Import Tags: merges initial tags from the source with greatest positive
-        overlap. Ties keep pasted order. Only matching initial tags are replaced;
-        clip/iclip are alternatives. Other formatting, text, drawings, comments
-        and inline tags are retained. No tags or no overlap leaves the target unchanged.
-   Import Lines: replaces each selected dialogue with the pasted ASS group, keeping
-        the destination start and end. Import options do not alter this exact copy.
-   8.5. Song Sync: duplicates or synchronizes groups using a Comment
-        line on layer 50 as the sync anchor. The selected line's Effect
-        is copied into each imported line's Effect; source Effects are
-        retained.
-   8.6. Same Layers: when checked, Import Effects, Import Text,
-        Import Actor, and Import Tags only match source lines whose
-        layer equals the target line layer.
-   8.7. Import as comments: wraps the imported text inside {…} comment
-        blocks.
+   8.1. Import Effects appends nonempty Effect values from overlapping
+        rows in pasted order.
+   8.2. Import Text appends the text of overlapping rows in pasted order.
+   8.3. Import Actor copies the nonempty actor with the greatest overlap.
+   8.4. Import Tags uses the source with the greatest positive overlap.
+        The first pasted row wins a tie. Matching initial tags and their
+        alternatives are replaced. For example, \move replaces \pos.
+        Other initial tags, comments, text and inline tags stay in place.
+        Imported \t transforms are appended. If the chosen row has no
+        initial tags, the destination stays unchanged.
+   8.5. Import lines replaces each selected dialogue with the complete
+        pasted ASS group. Each copy takes its destination times and
+        preserves the source fields, including comments and spaces.
+   8.6. Song Sync uses a Comment row on layer 50 as the sync point.
+        The imported lines keep their Effect and gain the selected
+        line's Effect.
+   8.7. Same Layers limits the first four actions to matching layers.
+   8.8. Text as {...} wraps each addition from Import Text in a comment.
 
 
-9. EXTRA TOOLS
-______________
+9. TOOLS AND DIRECT BUTTONS
+___________________________
 
-   After Effects Keyframes is available in Rhea Signs / Tools.
-   9.2. Text Replacer: replaces visible text while preserving override
-        tags.
-   9.3. mpv QC: reads notes exported from mpvQC in the format
-        [hh:mm:ss.ms] [Type] Observation {suggested text}. The
-        observation is written as [QC: …] in Effect and the suggestion
-        is inserted as a comment block in the dialogue. Tolerance is
-        defined in milliseconds.
-   9.4. Text and Tag Cleanup: removes selected visible signs, spacing
-        tokens, comments, and known override tags without toggling them
-        back on when absent.
-   9.5. Final Data: paste eight lines in the displayed field order. Empty lines
-        keep empty fields in place. The
-        optional cleanup affects the whole file, removing project paths,
-        extradata, comments, Actor, Effect and empty dialogue lines.
+   9.1. Text Replacer changes visible text and preserves override tags.
+   9.2. mpv QC reads [hh:mm:ss.ms] [Type] Observation {suggested text}.
+        The note goes in Effect as [QC: …]. Suggested text goes in a
+        comment. Set the matching tolerance in milliseconds.
+   9.3. Cleanup removes the selected punctuation, spaces, comments
+        and tags.
+   9.4. Joinator joins text in grid order and uses the earliest start
+        and latest end. Join keeps the first row's initial tags.
+        Keep Second needs exactly two rows. Keep Last uses the last
+        selected text. No Inner ... removes internal ellipses.
+        One Phrase joins sentences with commas and lowercases the next
+        initial. It accepts a single row. Check proper names.
+   9.5. Final Data takes eight lines in the order shown. Leave a blank
+        line for an empty field. Add episode from filename needs a saved
+        file with an episode number and a nonempty title.
+        Clean the whole subtitle file removes project paths, extradata,
+        comments and empty dialogue, and clears Actor and Effect.
 
-10. Hephaestus / Automata / Audio / Timing
-Preview and apply line times in Timing.
 
-11. Lazy / Busy
-Use Lazy with a waveform or Busy with voice and energy signals.
+10. SPLITTING AND SHIFTING
+__________________________
 
-12. Tools / Keyframes
-In Hephaestus → Automata → Audio → Tools, choose Keyframes and click Export.
-You can keep editing while the log is generated. To see the cuts in Aegisub,
-open the log from the Video menu. In Timing, use Import log.
+Smart → Smart Split uses a Wave2json file. Choose Examinar... to open it
+and Recargar onda to reload a changed file. Continuo keeps the outer
+times and splits at the midpoint of pauses. Raw trims each phrase to
+speech. Choose Dividir and check [CS-*] flags in Effect for uncertain
+cuts. Smart Split skips drawings, karaoke and timed animation.
 
-13. Detect loud lines
-Detect loud lines marks Effect without changing times.
+Smart → Smart Break balances width and pauses while keeping line breaks.
 
-14. CONFIG
+Karaoke → Shift Following Lines moves all dialogue rows below the
+active row together, including comments. The first starts 100 ms
+after the active row ends. Negative times cancel the operation.
+
+
+11. AUDIO AND KEYFRAMES
+_______________________
+
+Open Hephaestus → Automata → Audio. In Timing, use Full Timing to detect
+speech and adjust margins and keyframes, Raw Timing for voice boundaries
+or Post-Timing to adjust existing times. Lazy uses a waveform. Busy uses
+voice and energy signals. Choose Preview timing to review the result
+or Manual correction to open the timeline.
+
+To export scene cuts, open Tools → Keyframes and choose Export.
+Load the v1 log from the Video menu in Aegisub or use Import log in
+Timing. Detect loud lines marks Effect with [SCREAM] and keeps the times.
+
+To export motion for After Effects, use Rhea Signs → Tools →
+After Effects Keyframes.
+
+
+12. CONFIG
 __________
 
-Global configuration persisted between sessions.
+Config saves language, Lead-In and Lead-Out steps, Chain distance,
+Kite Timing margins and chaining, snapping ranges and Audit Presets.
+Adjust voice detection in Hephaestus → Automata → Audio → Timing →
+Settings.
 
-   14.1. Language: en, es, pt.
-   14.2. Auto Timing keeps its own source, mode, detection, margin, and
-         silence controls in the Auto Timing window, not here.
-   14.3. Hephaestus / Automata / Audio / Tools / Keyframes
-   14.4. Lead-In / Lead-Out / Chain: step in milliseconds for the
-         lead utilities and max distance for Chain Left/Right.
-   14.5. Kite Timing: base and maximum lead-in, base and maximum
-         lead-out, chain out, and maximum chain gap.
-   14.6. Bidirectional Snapping: frame range for the bidirectional
-         snap, and directional range in milliseconds for the
-         Start/End Snap tools.
-   14.7. Audit Presets: Twin/Miss pairs for Start, End, and Full;
-         Short/Long thresholds; maximum CPS; Short, Large, and Both
-         gap presets; overtime; maximum width.
-
-
-15. SUPPORT
-___________
-
-Discord: https://discord.gg/Egq8us4xZC
-
-Integrated tools (1.6):
-Joinator uses direct buttons: Join, Keep Second (two rows),
-Keep Last, No Inner ... and One Phrase. Keep modes copy the chosen text exactly.
-The first row supplies other fields; times span every selected dialogue row.
-One Phrase also accepts one row: Hola. ¿Cómo estás? becomes Hola, ¿cómo estás?
-Abbreviations, decimals, ellipses and acronyms are protected; review proper names.
-Smart / Smart Split uses Wave2json and the shared Auto Timing waveform reader.
-Continuo preserves outer times; Raw trims to voice activity. [CS-*] in Effect
-marks estimated or uncertain boundaries. Drawings and animated text are skipped.
-Smart Break is in Smart. It balances visual width and natural pauses.
-Karaoke / Shift Following Lines shifts all dialogue rows BELOW the active row
-as one block, including comments, leaving 100 ms after the active row's end.
-It follows row order, preserves durations, and refuses negative times.
+Support at https://discord.gg/Egq8us4xZC
 ]],
     es = [[
 CHRONO SUITE · GUÍA DE USO
@@ -617,10 +569,9 @@ en el campo Effect.
 1. PANEL PRINCIPAL
 __________________
 
-El panel se organiza en torno a la selección actual. Las acciones se
-ejecutan al pulsar EJECUTAR. Cleanup, Joinator y Final Data
-se abren directamente y respetan Aplicar a / Filtro. Auto Timing y
-Extraer KF están en Hephaestus / Automata / Audio.
+Elige las secciones y pulsa Ejecutar. Cleanup, Joinator y Final Data
+se abren directamente. Aplicar a y Filtro determinan la selección.
+La limpieza opcional de Final Data afecta a todo el archivo.
 
    1.1. Aplicar a: define el subconjunto sobre el que actúan las
         secciones del panel.
@@ -861,8 +812,10 @@ la sección durante la ejecución.
     - Sort Odd Even: ordena por valor numérico del Effect (impares y
       pares).
     - Count CPS: muestra el promedio de CPS sobre la selección.
-    - Import Text: importa texto desde una fuente externa para
-      reemplazo controlado.
+    - Import Text reemplaza las filas seleccionadas en orden. El texto
+      simple conserva los tiempos de destino. Las filas ASS completas
+      aportan sus tiempos. Las filas extra se insertan al final de la
+      selección.
     - Kite Timing: aplica el algoritmo Kite Timing (lead-in y lead-out
       adaptativos, encadenado y protección de bordes) según los
       valores definidos en Config.
@@ -904,96 +857,101 @@ _________________
 La importación toma como fuente el texto pegado en la caja. La caja
 vacía omite esta sección.
 
-   8.1. Import Effects: copia el Effect de origen por superposición
-        temporal.
-   8.2. Import Text: copia el texto visible por superposición temporal.
-   8.3. Import Actor: copia el actor por la mejor superposición
-        temporal.
-   8.4. Import Tags: combina los tags iniciales de la fuente con mayor solapamiento
-        positivo. Un empate conserva el orden pegado. Solo sustituye tags iniciales
-        coincidentes; clip/iclip son alternativas. Conserva el resto del formato,
-        texto, dibujos, comentarios y tags internos. Sin tags o solapamiento no cambia nada.
-   Import Lines: sustituye cada diálogo seleccionado por el grupo ASS pegado,
-        conservando los tiempos del destino. Las casillas de importación no alteran la copia.
-   8.5. Song Sync: duplica o sincroniza grupos a partir de una línea
-        Comment con layer 50 como punto de sincronización. El Effect de
-        la línea seleccionada se copia al Effect de cada línea importada;
-        se conservan los Effects de origen.
-   8.6. Same Layers: al marcarlo, Import Effects, Import Text, Import
-        Actor e Import Tags solo emparejan líneas de origen cuyo layer
-        coincide con el layer de la línea destino.
-   8.7. Importar como comentario: encapsula el texto importado dentro
-        de bloques {…} de comentario.
+   8.1. Import Effects añade los valores no vacíos de Effect de las
+        líneas que se solapan, en el orden en que se pegaron.
+   8.2. Import Text añade el texto de las líneas que se solapan en ese
+        mismo orden.
+   8.3. Import Actor copia el actor de la línea con mayor solapamiento
+        entre las que tienen actor.
+   8.4. Import Tags usa la línea de mayor solapamiento positivo.
+        En caso de empate, gana la primera que se pegó. Sustituye las
+        etiquetas iniciales coincidentes y sus alternativas. Por ejemplo,
+        \move sustituye a \pos. Conserva las otras etiquetas iniciales,
+        los comentarios, el texto y las etiquetas intermedias. Añade las
+        transformaciones \t. Si la línea elegida no tiene etiquetas
+        iniciales, el destino queda intacto.
+   8.5. Importar líneas sustituye cada diálogo seleccionado por el grupo
+        ASS completo. Cada copia toma los tiempos de su destino y conserva
+        los campos de origen, incluidos los comentarios y los espacios.
+   8.6. Song Sync usa una línea Comment de capa 50 como referencia.
+        Añade el Effect de la línea seleccionada a cada línea importada
+        y conserva el de origen.
+   8.7. Same Layers limita las cuatro primeras acciones a la misma capa.
+   8.8. Texto en {...} encierra en un comentario cada texto que añade
+        Import Text.
 
 
-9. HERRAMIENTAS EXTRA
-_____________________
+9. HERRAMIENTAS Y BOTONES DIRECTOS
+__________________________________
 
-   After Effects Keyframes está en Rhea Signs / Tools.
-   9.2. Text Replacer: reemplaza texto visible conservando los
-        override tags.
-   9.3. mpv QC: lee notas exportadas desde mpvQC con formato
-        [hh:mm:ss.ms] [Tipo] Observación {sugerencia}. La observación
-        se inscribe como [QC: …] en Effect y la sugerencia se inserta
-        como bloque de comentario en el texto. La tolerancia se define
-        en milisegundos.
-   9.4. Text and Tag Cleanup: elimina signos visibles, espacios,
-        comentarios y override tags conocidos sin alternarlos si no
-        existen.
-10. Hephaestus / Automata / Audio / Timing
-Revisa y aplica los tiempos con Timing.
+   9.1. Text Replacer modifica el texto visible y conserva las etiquetas.
+   9.2. mpv QC lee [hh:mm:ss.ms] [Tipo] Observación {sugerencia}.
+        Escribe la nota en Effect como [QC: …] y añade la sugerencia
+        como comentario en el texto. La tolerancia se expresa en ms.
+   9.3. Cleanup retira los signos, espacios, comentarios y etiquetas
+        que elijas.
+   9.4. Joinator une el texto en el orden de la lista y abarca desde
+        el primer inicio hasta el último final. Unir conserva las
+        etiquetas iniciales de la primera fila. Conservar segunda
+        requiere dos filas. Conservar última usa el último texto.
+        Sin ... internos elimina los puntos suspensivos intermedios.
+        Una frase une oraciones con comas y pasa la inicial siguiente
+        a minúscula. Admite una sola fila. Revisa los nombres propios.
+   9.5. Final Data admite ocho líneas en el orden indicado. Deja una
+        línea en blanco por cada campo vacío. Añadir episodio desde
+        el nombre del archivo requiere un título y un archivo guardado
+        con número de episodio. Limpiar todo el archivo de subtítulos
+        elimina rutas del proyecto, datos extra, comentarios y diálogos
+        vacíos. También vacía los campos Actor y Effect.
 
-11. Lazy / Busy
-Usa Lazy con una forma de onda o Busy con señales de voz y energía.
 
-12. Tools / Keyframes
-En Hephaestus → Automata → Audio → Tools, elige Keyframes y pulsa Export.
-Puedes seguir editando mientras se genera el registro. Para ver los cortes
-en Aegisub, abre el registro desde el menú Vídeo. En Timing, usa Import log.
+10. DIVISIÓN Y DESPLAZAMIENTO
+_____________________________
 
-13. Detect loud lines
-Detect loud lines marca Effect y conserva los tiempos.
+En Smart → Smart Split, pulsa Examinar... para elegir el archivo JSON
+de Wave2json. Marca Recargar onda si cambió su contenido. Continuo
+conserva los extremos y corta en el centro de las pausas. Raw ajusta
+cada frase a la voz. Pulsa Dividir y revisa las marcas [CS-*] en
+Effect para localizar cortes dudosos. Smart Split omite dibujos,
+karaoke y animaciones temporales.
 
-14. CONFIG
+Smart → Smart Break equilibra el ancho y las pausas sin alterar los
+saltos existentes.
+
+Karaoke → Shift Following Lines desplaza en bloque los diálogos que
+están debajo de la línea activa, incluidos los comentarios. El primero
+empieza 100 ms después del final de la línea activa. Si algún tiempo
+quedara en negativo, la operación se cancela.
+
+
+11. AUDIO Y FOTOGRAMAS CLAVE
+____________________________
+
+Abre Hephaestus → Automata → Audio. En Timing, Full Timing detecta la
+voz y ajusta márgenes y fotogramas clave. Raw Timing usa los límites
+de voz. Post-Timing ajusta los tiempos existentes. Lazy usa una forma
+de onda y Busy usa señales de voz y energía. Pulsa Preview timing
+para revisar los cambios o Manual correction para abrir la línea de
+tiempo.
+
+Para exportar los cortes de escena, elige Tools → Keyframes y pulsa
+Export. Abre el registro v1 desde el menú Vídeo de Aegisub o elige
+Import log en Timing. Detect loud lines añade [SCREAM] en Effect sin
+cambiar los tiempos.
+
+Para exportar movimiento a After Effects, abre Rhea Signs → Tools →
+After Effects Keyframes.
+
+
+12. CONFIG
 __________
 
-Configuración global persistente entre sesiones.
+Config guarda el idioma, los pasos de Lead-In y Lead-Out, la distancia
+de Chain, los márgenes y el encadenado de Kite Timing, los intervalos
+de ajuste y los preajustes de revisión. Para configurar la detección
+de voz, abre Hephaestus → Automata → Audio → Timing → Settings.
 
-   14.1. Idioma: en, es, pt.
-   14.2. Auto Timing guarda sus propios controles de fuente, modo,
-         detección, márgenes y silencios en su ventana, no aquí.
-   14.3. Hephaestus / Automata / Audio / Tools / Keyframes
-   14.4. Lead-In / Lead-Out / Cadena: paso en milisegundos de
-         las utilidades de lead y distancia máxima de Chain
-         Left/Right.
-   14.5. Kite Timing: lead-in base y máximo, lead-out base y máximo,
-         salida en cadena y gap máximo de cadena.
-   14.6. Bidirectional Snapping: rango en frames para el snap
-         bidireccional y rango direccional en milisegundos para los
-         Start/End Snap.
-   14.7. Presets de auditoría: pares Twin/Miss para Inicio, Final y
-         Completa; umbrales Corto/Largo; CPS máxima; presets de gaps
-         cortos, largos y ambos; sobretiempo; ancho máximo.
-
-
-15. SOPORTE
-___________
-
-Discord: https://discord.gg/Egq8us4xZC
-
-Herramientas integradas (1.6):
-Joinator tiene botones directos: Unir, Conservar segunda (dos
-filas), Conservar última, Sin ... internos y Una frase. Conservar copia el texto
-elegido exacto. Los demás campos son de la primera fila; el tiempo abarca todas.
-Una frase también acepta una sola fila: Hola. ¿Cómo estás? → Hola, ¿cómo estás?
-Protege abreviaturas, decimales, puntos suspensivos y siglas; revisa nombres propios.
-Smart / Smart Split usa Wave2json y comparte el lector de onda con Auto Timing.
-Continuo conserva los extremos; Raw ajusta a la actividad. Los marcadores [CS-*]
-en Effect señalan cortes estimados o dudosos. Omite dibujos y texto animado.
-Smart Break está en Smart y equilibra ancho visual y pausas naturales.
-Karaoke / Shift Following Lines desplaza en bloque todas las filas de diálogo
-POSTERIORES a la activa, incluidos comentarios, hasta dejar 100 ms tras su final.
-Sigue el orden de filas, conserva duraciones y rechaza tiempos negativos.
+Soporte en https://discord.gg/Egq8us4xZC
 ]],
     pt = [[
 CHRONO SUITE · GUIA DE USO
@@ -1012,10 +970,9 @@ no campo Effect.
 1. PAINEL PRINCIPAL
 ___________________
 
-O painel se organiza em torno da seleção atual. As ações são
-executadas ao pressionar EXECUTAR. Cleanup, Joinator e Final Data
-abrem diretamente e respeitam Aplicar em / Filtro. Auto Timing e Extrair KF
-estão em Hephaestus / Automata / Audio.
+Escolha as seções e clique em Executar. Cleanup, Joinator e Final Data
+abrem diretamente. Aplicar em e Filtro definem a seleção. A limpeza
+opcional do Final Data afeta o arquivo inteiro.
 
    1.1. Aplicar em: define o subconjunto sobre o qual as seções do
         painel atuam.
@@ -1251,8 +1208,9 @@ seção durante a execução.
     - Sort Odd Even: ordena pelo valor numérico do Effect (ímpares e
       pares).
     - Count CPS: mostra o CPS médio da seleção.
-    - Import Text: importa texto a partir de uma fonte externa para
-      substituição controlada.
+    - Import Text substitui as linhas selecionadas na ordem da lista.
+      O texto simples mantém os tempos de destino. Linhas ASS completas
+      trazem seus próprios tempos. As linhas extras entram após a seleção.
     - Kite Timing: aplica o algoritmo Kite Timing (lead-in e
       lead-out adaptativos, encadeamento e proteção de bordas) com
       os valores de Config.
@@ -1292,95 +1250,98 @@ _________________
 A importação toma como fonte o texto colado na caixa de Importar
 Dados. A caixa vazia salta esta seção.
 
-   8.1. Import Effects: copia o Effect de origem por sobreposição
-        temporal.
-   8.2. Import Text: copia o texto visível por sobreposição temporal.
-   8.3. Import Actor: copia o ator pela melhor sobreposição temporal.
-   8.4. Import Tags: combina os tags iniciais da fonte com maior sobreposição
-        positiva. Empates seguem a ordem colada. Só substitui tags iniciais
-        correspondentes; clip/iclip são alternativas. Preserva a restante formatação,
-        texto, desenhos, comentários e tags internos. Sem tags ou sobreposição não altera a linha.
-   Import Lines: substitui cada diálogo selecionado pelo grupo ASS colado,
-        mantendo os tempos do destino. As opções de importação não alteram a cópia.
-   8.5. Song Sync: duplica ou sincroniza grupos a partir de uma linha
-        Comment com layer 50 como ponto de sincronia. O Effect da linha
-        selecionada é copiado ao Effect de cada linha importada; os
-        Effects de origem são preservados.
-   8.6. Same Layers: quando marcado, Import Effects, Import Text,
-        Import Actor e Import Tags só combinam linhas de origem cujo
-        layer coincide com o layer da linha destino.
-   8.7. Importar como comentário: encapsula o texto importado dentro
-        de blocos {…} de comentário.
+   8.1. Import Effects acrescenta os valores não vazios de Effect das
+        linhas sobrepostas na ordem em que foram coladas.
+   8.2. Import Text acrescenta o texto das linhas sobrepostas nessa ordem.
+   8.3. Import Actor copia o ator da linha com a maior sobreposição
+        entre as que têm ator.
+   8.4. Import Tags usa a linha com a maior sobreposição positiva.
+        Em caso de empate, vale a primeira linha colada. Substitui as
+        tags iniciais correspondentes e suas alternativas. Por exemplo,
+        \move substitui \pos. Mantém as demais tags iniciais, comentários,
+        texto e tags intermediárias. Acrescenta as transformações \t.
+        Se a linha escolhida não tiver tags iniciais, o destino fica
+        intacto.
+   8.5. Importar linhas substitui cada diálogo selecionado pelo grupo
+        ASS completo. Cada cópia usa os tempos de destino e preserva
+        os campos de origem, inclusive comentários e espaços.
+   8.6. Song Sync usa uma linha Comment na camada 50 como referência.
+        Acrescenta o Effect da linha selecionada a cada linha importada
+        e mantém o Effect de origem.
+   8.7. Same Layers limita as quatro primeiras ações à mesma camada.
+   8.8. Texto em {...} coloca cada texto acrescentado por Import Text
+        em um bloco de comentário.
 
 
-9. FERRAMENTAS EXTRAS
-_____________________
+9. FERRAMENTAS E BOTÕES DIRETOS
+_______________________________
 
-   After Effects Keyframes está em Rhea Signs / Tools.
-   9.2. Text Replacer: substitui texto visível preservando os
-        override tags.
-   9.3. mpv QC: lê notas exportadas do mpvQC no formato
-        [hh:mm:ss.ms] [Tipo] Observação {sugestão}. A observação é
-        inscrita como [QC: …] em Effect e a sugestão é inserida como
-        bloco de comentário no texto. A tolerância é definida em
-        milissegundos.
-   9.4. Text and Tag Cleanup: remove sinais visíveis, espaços,
-        comentários e override tags conhecidos sem alterná-los quando
-        ausentes.
-10. Hephaestus / Automata / Audio / Timing
-Revise e aplique os tempos em Timing.
+   9.1. Text Replacer altera o texto visível e mantém as tags.
+   9.2. mpv QC lê [hh:mm:ss.ms] [Tipo] Observação {sugestão}. A nota
+        aparece em Effect como [QC: …] e a sugestão entra no texto
+        como comentário. A tolerância é definida em milissegundos.
+   9.3. Cleanup remove a pontuação, os espaços, comentários e tags
+        que você selecionar.
+   9.4. Joinator une o texto na ordem da lista, do primeiro início
+        ao último fim. Unir mantém as tags iniciais da primeira linha.
+        Manter segunda exige duas linhas. Manter última usa o último
+        texto. Sem ... internos remove as reticências internas.
+        Uma frase une orações com vírgulas e põe a inicial seguinte
+        em minúscula. Aceita uma só linha. Confira os nomes próprios.
+   9.5. Final Data aceita oito linhas na ordem indicada. Deixe uma linha
+        em branco para cada campo vazio. Adicionar episódio pelo nome do
+        arquivo exige um título e um arquivo salvo com número de episódio.
+        Limpar todo o arquivo de legendas remove caminhos do projeto,
+        dados extras, comentários e diálogos vazios. Também limpa os
+        campos Actor e Effect.
 
-11. Lazy / Busy
-Use Lazy com a forma de onda ou Busy com sinais de voz e energia.
 
-12. Tools / Keyframes
-Em Hephaestus → Automata → Audio → Tools, selecione Keyframes e clique em Export.
-Você pode continuar editando enquanto o arquivo é gerado. Para ver os cortes
-no Aegisub, abra o arquivo pelo menu Vídeo. Em Timing, use Import log.
+10. DIVISÃO E DESLOCAMENTO
+__________________________
 
-13. Detect loud lines
-Detect loud lines marca Effect e mantém os tempos.
+Em Smart → Smart Split, clique em Examinar... para escolher o arquivo
+JSON do Wave2json. Marque Recargar onda se o conteúdo mudou. Continuo
+mantém os limites externos e divide no meio das pausas. Raw ajusta
+cada frase à fala. Clique em Dividir e confira as marcas [CS-*] em
+Effect para localizar cortes incertos. Smart Split ignora desenhos,
+karaokê e animações temporais.
 
-14. CONFIG
+Smart → Smart Break equilibra a largura e as pausas e preserva as
+quebras de linha existentes.
+
+Karaoke → Shift Following Lines desloca em bloco os diálogos abaixo da
+linha ativa, inclusive comentários. O primeiro começa 100 ms após o fim
+da linha ativa. Se algum tempo ficar negativo, a operação é cancelada.
+
+
+11. ÁUDIO E QUADROS-CHAVE
+_________________________
+
+Abra Hephaestus → Automata → Audio. Em Timing, Full Timing detecta
+a fala e ajusta margens e quadros-chave. Raw Timing usa os limites da
+fala. Post-Timing ajusta os tempos existentes. Lazy usa a forma de
+onda e Busy usa sinais de voz e energia. Clique em Preview timing
+para conferir os ajustes ou em Manual correction para abrir a linha
+do tempo.
+
+Para exportar os cortes de cena, escolha Tools → Keyframes e clique
+em Export. Abra o arquivo v1 pelo menu Vídeo do Aegisub ou escolha
+Import log em Timing. Detect loud lines marca Effect com [SCREAM]
+sem alterar os tempos.
+
+Para exportar movimento para o After Effects, abra Rhea Signs →
+Tools → After Effects Keyframes.
+
+
+12. CONFIG
 __________
 
-Configuração global persistente entre sessões.
+Config salva o idioma, os passos de Lead-In e Lead-Out, a distância
+de Chain, as margens e o encadeamento de Kite Timing, os intervalos
+de ajuste e as predefinições de revisão. Para configurar a detecção
+de voz, abra Hephaestus → Automata → Audio → Timing → Settings.
 
-   14.1. Idioma: en, es, pt.
-   14.2. O Auto Timing guarda seus próprios controles de fonte, modo,
-         detecção, margens e silêncios na sua janela, não aqui.
-   14.3. Hephaestus / Automata / Audio / Tools / Keyframes
-   14.4. Lead-In / Lead-Out / Cadeia: passo em
-         milissegundos das utilidades de lead e distância máxima de
-         Chain Left/Right.
-   14.5. Kite Timing: lead-in base e máximo, lead-out base e máximo,
-         saída em cadeia e gap máximo da cadeia.
-   14.6. Bidirectional Snapping: alcance em frames para o snap
-         bidirecional e alcance direcional em milissegundos para as
-         ferramentas Start/End Snap.
-   14.7. Presets de auditoria: pares Twin/Miss para Início, Fim e
-         Completa; limites Curto/Longo; CPS máximo; presets de gaps
-         curtos, longos e ambos; sobretempo; largura máxima.
-
-
-15. SUPORTE
-___________
-
-Discord: https://discord.gg/Egq8us4xZC
-
-Ferramentas integradas (1.6):
-Joinator tem botões diretos: Unir, Manter segunda (duas linhas),
-Manter última, Sem ... internos e Uma frase. Manter copia o texto escolhido exato.
-Os demais campos vêm da primeira linha; os tempos abrangem toda a seleção.
-Uma frase aceita uma linha: Hola. ¿Cómo estás? → Hola, ¿cómo estás?
-Protege abreviações, decimais, reticências e siglas; revise nomes próprios.
-Smart / Smart Split usa Wave2json e compartilha o leitor de onda do Auto Timing.
-Continuo preserva os extremos; Raw ajusta à atividade. [CS-*] em Effect marca
-cortes estimados ou incertos. Desenhos e texto animado são ignorados.
-Smart Break fica em Smart e equilibra largura visual e pausas naturais.
-Karaoke / Shift Following Lines desloca em bloco todas as linhas de diálogo
-ABAIXO da ativa, incluindo comentários, deixando 100 ms após seu final.
-Segue a ordem das linhas, preserva durações e rejeita tempos negativos.
+Suporte em https://discord.gg/Egq8us4xZC
 ]],
 }
 local function showHelp()
@@ -1470,28 +1431,9 @@ local function splitUtf8Chars(text)
     return out
 end
 local function joinRange(chars, a, b) if a > b then return "" end; return table.concat(chars, "", a, b) end
-local function unicodeLenSafe(t)
-    local ok, n = pcall(unicode.len, normalizeString(t))
-    if ok and type(n) == "number" then return n end
-    return #splitUtf8Chars(t)
-end
-local function mapLatinFallback(text, mapping)
-    local chars = splitUtf8Chars(text)
-    for i, c in ipairs(chars) do chars[i] = mapping[c] or c end
-    return table.concat(chars)
-end
-local function unicodeUpper(t)
-    t = normalizeString(t)
-    local ok, v = pcall(unicode.to_upper, t)
-    if ok and type(v) == "string" then return mapLatinFallback(v, latinLowerToUpper) end
-    return mapLatinFallback(string.upper(t), latinLowerToUpper)
-end
-local function unicodeLower(t)
-    t = normalizeString(t)
-    local ok, v = pcall(unicode.to_lower, t)
-    if ok and type(v) == "string" then return mapLatinFallback(v, latinUpperToLower) end
-    return mapLatinFallback(string.lower(t), latinUpperToLower)
-end
+local function unicodeLenSafe(t) return unicode.len(normalizeString(t)) end
+local function unicodeUpper(t) return unicode.to_upper_case(normalizeString(t)) end
+local function unicodeLower(t) return unicode.to_lower_case(normalizeString(t)) end
 local function unicodeSub(text, fromIdx, toIdx)
     text = normalizeString(text)
     local chars = splitUtf8Chars(text)
@@ -1500,17 +1442,7 @@ local function unicodeSub(text, fromIdx, toIdx)
     if b < 0 then b = #chars + b + 1 end
     return joinRange(chars, math.max(1, a), math.min(#chars, b))
 end
-local function trimText(t)
-    t = normalizeString(t)
-    if Kite.Core then return Kite.Core.trim(t) end
-    return (t:gsub("^%s+", ""):gsub("%s+$", ""))
-end
-local function roundNumber(v, digits)
-    if Kite.Core then return Kite.Core.roundTo(v, digits) end
-    local m = 10 ^ (digits or 0)
-    if v >= 0 then return math.floor(v*m + 0.5)/m end
-    return math.ceil(v*m - 0.5)/m
-end
+local trimText = Kite.Core.trim
 local function isWhitespaceChar(c) return c ~= nil and (c == NBSP or (#c == 1 and c:match("^%s$") ~= nil)) end
 local function isPunctuationChar(c) return utf8PunctuationChars[c] == true or (#c == 1 and c:match("^%p$") ~= nil) end
 local function isLetter(c)
@@ -1522,28 +1454,7 @@ local function endsWith(t, s)   t = normalizeString(t); s = normalizeString(s); 
 local function countChar(text, target)
     local n = 0; for _, c in ipairs(splitUtf8Chars(text)) do if c == target then n = n + 1 end end; return n
 end
-local function countLiteral(text, lit)
-    local _, n = normalizeString(text):gsub(escapeLuaPattern(lit), ""); return n
-end
-
-local function cloneLine(l)
-    if type(l.copy) == "function" then return l:copy() end
-    if Kite.Core and Kite.Core.deepCopy then
-        local d = Kite.Core.deepCopy(l)
-        d.class = d.class or "dialogue"
-        return d
-    end
-    local d = { class = l.class or "dialogue" }
-    for k, v in pairs(l) do
-        if type(v) == "table" then
-            d[k] = {}; for ki, vi in pairs(v) do d[k][ki] = vi end
-        else
-            d[k] = v
-        end
-    end
-    setmetatable(d, getmetatable(l))
-    return d
-end
+local cloneLine = Kite.LineOps.cloneLine
 
 local function clockToMs(h, m, s, frac)
     h, m, s = tonumber(h), tonumber(m), tonumber(s)
@@ -1596,10 +1507,7 @@ local function stripComments(text)
     end)
 end
 
-local function visibleText(text)
-    if Kite.LineOps then return Kite.LineOps.visibleText(text) end
-    return stripComments(stripTags(text)):gsub("\\[Nnh]", " ")
-end
+local visibleText = Kite.LineOps.visibleText
 
 local function countCharacters(text)
     local n = 0
@@ -1728,23 +1636,11 @@ end
 
 local function mutateTextOutsideBlocks(text, sectionMutator)
     text = normalizeString(text)
-    if Kite.LineOps and Kite.LineOps.scanSections then
-        local out = {}
-        for _, section in ipairs(Kite.LineOps.scanSections(text)) do
-            out[#out+1] = section.type == "text" and sectionMutator(section.text)
-                or text:sub(section.start, section.finish)
-        end
-        return table.concat(out)
+    local out = {}
+    for _, section in ipairs(Kite.LineOps.scanSections(text)) do
+        out[#out+1] = section.type == "text" and sectionMutator(section.text)
+            or text:sub(section.start, section.finish)
     end
-    local out, cursor = {}, 1
-    while cursor <= #text do
-        local s, e = text:find("%b{}", cursor)
-        if not s then out[#out+1] = sectionMutator(text:sub(cursor)); break end
-        if s > cursor then out[#out+1] = sectionMutator(text:sub(cursor, s - 1)) end
-        out[#out+1] = text:sub(s, e)
-        cursor = e + 1
-    end
-    if #out == 0 then return sectionMutator("") end
     return table.concat(out)
 end
 
@@ -1760,20 +1656,7 @@ local function isVectorDrawing(line)
     return false
 end
 
-local function collectSelection(subs, sel, predicate)
-    if Kite.LineOps and Kite.LineOps.normalizeIndices then
-        return Kite.LineOps.normalizeIndices(subs, sel, predicate)
-    end
-    local out, seen = {}, {}
-    for _, i in ipairs(sel or {}) do
-        i = tonumber(i)
-        if i and i == math.floor(i) and i >= 1 and i <= #subs and not seen[i] and predicate(subs[i]) then
-            seen[i] = true; out[#out+1] = i
-        end
-    end
-    table.sort(out)
-    return out
-end
+local collectSelection = Kite.LineOps.normalizeIndices
 local function collectEditableSelection(subs, sel)
     return collectSelection(subs, sel, isEditableDialogue)
 end
@@ -1782,10 +1665,7 @@ local function collectEditableTextSelection(subs, sel)
         return isEditableDialogue(line) and not isVectorDrawing(line)
     end)
 end
-local function collectDialogueSelection(subs, sel)
-    if Kite.EventOps and Kite.EventOps.dialogueIndices then return Kite.EventOps.dialogueIndices(subs, sel) end
-    return collectSelection(subs, sel, isDialogue)
-end
+local collectDialogueSelection = Kite.EventOps.dialogueIndices
 
 local function getTargetedSelection(subs, sel, c)
     local selected = collectDialogueSelection(subs, sel)
@@ -1920,19 +1800,7 @@ local function getKeyframes()
     return nil
 end
 
-local function msToFrame(ms)
-    if aegisub and type(aegisub.frame_from_ms) == "function" then
-        local ok, f = pcall(aegisub.frame_from_ms, ms); if ok and f then return f end
-    end
-    return nil
-end
-
-local function frameToMs(frame)
-    if aegisub and type(aegisub.ms_from_frame) == "function" then
-        local ok, ms = pcall(aegisub.ms_from_frame, frame); if ok and ms then return ms end
-    end
-    return nil
-end
+local msToFrame, frameToMs = Kite.Media.frameFromMs, Kite.Media.msFromFrame
 
 local function isOnKeyframe(ms, kfs)
     if not kfs then return false end
@@ -3850,45 +3718,24 @@ function TimingOperations.addLeadOutLeft(subs, sel) nudgeLeadInward(subs, sel, "
 function TimingOperations.addLeadOut(subs, sel) nudgeLead(subs, sel, "out") end
 function TimingOperations.chainLeft(subs, sel)  chainToNeighbor(subs, sel, "left") end
 function TimingOperations.chainRight(subs, sel) chainToNeighbor(subs, sel, "right") end
-
 local function allocateDurationsByWeights(weights, totalDuration)
     local duration = math.floor(normalizeNumber(totalDuration, 0))
-    local count = #weights
-    if count == 0 or duration <= 0 or duration < count then return nil end
-    local nw, sum = {}, 0
+    local slots, count = math.floor(duration / 10), #weights
+    if count == 0 or slots < count then return nil end
+    local normalized, sum = {}, 0
     for i = 1, count do
-        local w = math.max(0, normalizeNumber(weights[i], 0)); nw[i] = w; sum = sum + w
+        normalized[i] = math.max(0, normalizeNumber(weights[i], 0))
+        sum = sum + normalized[i]
     end
-    local alloc = {}
-    if sum == 0 then
-        local base = math.floor(duration / count)
-        local rem  = duration - (base * count)
-        for i = 1, count do alloc[i] = base + (i <= rem and 1 or 0) end
-        return alloc
-    end
-    local used = 0
+    local alloc, used, cumulative = {}, 0, 0
     for i = 1, count - 1 do
-        local raw = roundNumber(duration * nw[i] / sum, 0)
-        local minRem = count - i
-        local maxCur = duration - used - minRem
-        if maxCur < 1 then return nil end
-        if raw < 1 then raw = 1 elseif raw > maxCur then raw = maxCur end
-        alloc[i] = raw; used = used + raw
+        cumulative = cumulative + normalized[i]
+        local fraction = sum > 0 and cumulative / sum or i / count
+        local boundary = Kite.Core.clamp(Kite.Core.round(slots * fraction), used + 1, slots - (count - i))
+        alloc[i] = (boundary - used) * 10
+        used = boundary
     end
-    alloc[count] = duration - used
-    if alloc[count] < 1 then
-        local needed = 1 - alloc[count]
-        for i = count - 1, 1, -1 do
-            if alloc[i] > 1 then
-                local borrow = math.min(alloc[i] - 1, needed)
-                alloc[i] = alloc[i] - borrow
-                alloc[count] = alloc[count] + borrow
-                needed = needed - borrow
-                if needed <= 0 then break end
-            end
-        end
-        if alloc[count] < 1 then return nil end
-    end
+    alloc[count] = duration - used * 10
     return alloc
 end
 
@@ -4011,8 +3858,7 @@ local function joinOverlapGroups(subs, sel, sentences)
         table.sort(deleted, function(a, b) return a > b end)
         for _, index in ipairs(deleted) do subs.delete(index) end
     end
-    if Kite.LineOps and Kite.LineOps.transaction then Kite.LineOps.transaction(subs, applyJoinPlan)
-    else applyJoinPlan() end
+    Kite.LineOps.transaction(subs, applyJoinPlan)
     return remapSelectionAfterDeletion(subs, sel, deleteSet)
 end
 
@@ -4324,7 +4170,7 @@ end
 
 
 function Split.readWave(path)
-    return require("kite.Timing").Waveform.read(path, progress, checkCancelled)
+    return Timing.Waveform.read(path, progress, checkCancelled)
 end
 
 local function runs(mask)
@@ -4991,47 +4837,7 @@ function TimingOperations.smartLineBreak(subs, sel)
         scriptWidth = ok and normalizeNumber(type(w) == "table" and w.width or w, 0) or 0
         if scriptWidth <= 0 then scriptWidth = 1920 end
     end
-    local function tagTokens(block)
-        if Kite.LineOps and Kite.LineOps.overrideTokens then
-            return Kite.LineOps.overrideTokens(block)
-        end
-        local tokens = {}
-
-        block = block:gsub("%b()", "")
-        for raw in block:gmatch("\\([^\\]+)") do
-            for _, name in ipairs({"fscx", "fscy", "fsp", "fn", "fs", "r", "b", "i", "p"}) do
-                if raw:sub(1, #name) == name then
-                    local value = trimText(raw:sub(#name + 1))
-                    if name == "fn" or name == "r" or value == "" or tonumber(value) then
-                        tokens[#tokens+1] = {name=name, value=value}
-                        break
-                    end
-                end
-            end
-        end
-        return tokens
-    end
-    local function sections(text)
-        if Kite.LineOps and Kite.LineOps.scanSections then return Kite.LineOps.scanSections(text) end
-        local out, cursor, drawing = {}, 1, false
-        while cursor <= #text do
-            local a, b = text:find("%b{}", cursor)
-            local finish = a and a - 1 or #text
-            if finish >= cursor then
-                out[#out+1] = {type=drawing and "drawing" or "text", start=cursor,
-                    finish=finish, text=text:sub(cursor, finish)}
-            end
-            if not a then break end
-            local block = text:sub(a+1, b-1)
-            out[#out+1] = {type="override", start=a, finish=b, text=block}
-            for _, token in ipairs(tagTokens(block)) do
-                if token.name == "p" then drawing = (tonumber(token.value) or 0) > 0
-                elseif token.name == "r" then drawing = false end
-            end
-            cursor = b + 1
-        end
-        return out
-    end
+    local tagTokens, sections = Kite.LineOps.overrideTokens, Kite.LineOps.scanSections
     local function tokenize(text)
         local tokens, hasBreak, hasDrawing = {}, false, false
         for _, section in ipairs(sections(text)) do
@@ -5588,35 +5394,11 @@ local function antSongs(subs, sel, raw)
     return linesAdded
 end
 
-local fallbackVideoFps = 24000 / 1001
-local frTo, msFrom = aegisub.frame_from_ms, aegisub.ms_from_frame
-local function getFps()
-    local m1, m0
-    if msFrom then
-        local ok1, v1 = pcall(msFrom, 1)
-        local ok0, v0 = pcall(msFrom, 0)
-        if ok1 then m1 = v1 end
-        if ok0 then m0 = v0 end
-    end
-    local delta = tonumber(m1) and tonumber(m0) and (tonumber(m1) - tonumber(m0)) or nil
-    if delta and delta == delta and delta > 0 and delta < math.huge then return 1000 / delta end
-    return fallbackVideoFps
-end
 local function toFrame(t)
-    local f = msToFrame(t)
-    if f then return f end
-    return math.floor(t * getFps() / 1000 + 0.5)
+    return assert(msToFrame(t), L("err_no_video"))
 end
 local function toMs(f)
-    local m = frameToMs(f)
-    if m then return m end
-    return math.floor(f * 1000 / getFps() + 0.5)
-end
-local function getKfSet()
-    local kfs = getKeyframes()
-    if not kfs or #kfs == 0 then return {}, {} end
-    local set = {}; for _, k in ipairs(kfs) do set[k] = true end
-    return kfs, set
+    return assert(frameToMs(f), L("err_no_video"))
 end
 local function ktSnap(t) return toMs(toFrame(t)) end
 local function ktIsOnKf(tMs, kfs)
@@ -5749,21 +5531,18 @@ end
 
 local function kiteTiming(subs, sel)
     resolveConfig()
-    local okFrame = false
-    if frTo and msFrom then
-        local ok, f0, m0 = pcall(function() return frTo(0), msFrom(0) end)
-        okFrame = ok and f0 ~= nil and m0 ~= nil
-    end
-    if not okFrame then showMsg(L("err_no_video")); return end
+    if not msToFrame(0) or not frameToMs(0) then showMsg(L("err_no_video")); return end
     sel = collectEditableSelection(subs, sel or {})
     if #sel == 0 then showMsg(L("err_no_selection")); return end
     table.sort(sel)
-    local kfs = getKfSet()
+    local kfs = getKeyframes() or {}
     local cfg = currentConfig
     local changed = 0
-    for _, si in ipairs(sel) do
-        changed = changed + kiteTimingOne(subs, si, kfs, cfg)
-    end
+    Kite.LineOps.transaction(subs, function()
+        for _, si in ipairs(sel) do
+            changed = changed + kiteTimingOne(subs, si, kfs, cfg)
+        end
+    end)
     showMsg(string.format(L("msg_kite_done"), changed, #sel))
 end
 
@@ -5868,7 +5647,7 @@ local function romajiKara(subs, sel)
     local updates = {}
     for idx, i in ipairs(sel) do
         aegisub.progress.set(idx / #sel * 100)
-        if Kite.LineOps and Kite.LineOps.checkCancelled then Kite.LineOps.checkCancelled() end
+        Kite.LineOps.checkCancelled()
         local ln = subs[i]
         local tokens = tokenize(normalizeString(ln.text))
         local total = 0
@@ -5896,11 +5675,7 @@ local function romajiKara(subs, sel)
     local function applyUpdates()
         for _, update in ipairs(updates) do subs[update.index] = update.line end
     end
-    if #updates > 0 and Kite.LineOps and Kite.LineOps.transaction then
-        Kite.LineOps.transaction(subs, applyUpdates)
-    else
-        applyUpdates()
-    end
+    if #updates > 0 then Kite.LineOps.transaction(subs, applyUpdates) end
 end
 
 local function foldCopy(subs, sel)
@@ -6832,7 +6607,7 @@ function HotkeyMenu.addMigration(oldMacroName, newMacroName)
 end
 
 function HotkeyMenu.migrate()
-    require("kite.UI").actions.rename(script_namespace, HotkeyMenu.migrations)
+    KiteUI.actions.rename(script_namespace, HotkeyMenu.migrations)
 end
 
 local macros = {
@@ -6848,11 +6623,7 @@ local macros = {
 }
 
 local function registerMacro(name, description, process)
-    if depRec then
-        depRec:registerMacro(name, description, process, nil, nil, false)
-    else
-        aegisub.register_macro(name, description, process)
-    end
+    depRec:registerMacro(name, description, process, nil, nil, false)
 end
 
 for _, m in ipairs(macros) do
@@ -6950,7 +6721,7 @@ HotkeyMenu.addMigration("Chrono Suite/Utility/Smart/Start Frame to Effect", ": K
 
 HotkeyMenu.migrate()
 
-require("kite.UI").publishActions()
+KiteUI.publishActions()
 
 end
 local registrations = {}
@@ -6968,7 +6739,7 @@ local function loadScript()
 end
 local loaded, failure = loadScript()
 if loaded then
-    for _, action in ipairs(registrations) do registerMacro(unpack(action)) end
+    for _, action in ipairs(registrations) do registerMacro(unpack(action, 1, 5)) end
 else
     registerMacro(script_name, script_description, function(subs, selection, active)
         if not loaded then

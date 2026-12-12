@@ -13,8 +13,8 @@ La tabla incluye las dependencias declaradas directamente y las que llegan a tra
 | [AddTexture](AddTexture.md) | **ZF main**, **aka.command**, **ASSFoundation**, **Yutils (tstools)** |
 | [Allure](Allure.md) | **aka.command**, **dkjson** |
 | [Chrono Suite](ChronoSuite.md) | **aka.command** |
-| [Cliptomaniac](Cliptomaniac.md) | **ZF main**, **Line**, **aka.command**, **Perspective**, **Util**, **ASSFoundation**, **(Almost) Functional Suite**, **Yutils (tstools)** |
-| [Gradient Row](GradientRow.md) | **SubInspector**, **Line**, **LineCollection**, **aka.command**, **Perspective**, **ASSFoundation**, **Yutils (tstools)** |
+| [Cliptomaniac](Cliptomaniac.md) | **ZF main**, **Line**, **aka.command**, **Perspective**, **Util**, **ASSFoundation**, **Yutils (tstools)** |
+| [Gradient Row](GradientRow.md) | **SubInspector**, **Line**, **LineCollection**, **aka.command**, **ArchMath**, **Perspective**, **ASSFoundation**, **Yutils (tstools)**, **ILL Library** (solo para **Cut to shapes**) |
 | [Hotkeys](Hotkeys.md) | **aka.command** |
 | [Moka Motion](MokaMotion.md) | **ZF main**, **LineCollection**, **Tags**, **aka.command**, **ArchMath**, **Perspective**, **Util**, **ASSFoundation**, **Yutils (tstools)** |
 | [Obake](Obake.md) | **Line**, **aka.command**, **ASSFoundation**, **Yutils (tstools)** |
@@ -24,7 +24,7 @@ La tabla incluye las dependencias declaradas directamente y las que llegan a tra
 | [Zheus Color](Zheus.md) | **aka.command** |
 | [Hephaestus](Hephaestus.md) | **ZF main**, **LineCollection**, **Tags**, **aka.command**, **ArchMath**, **Perspective**, **Util**, **ASSFoundation**, **dkjson**, **Yutils (tstools)** |
 
-`tstools.Yutils` proporciona Yutils; la distribución mantiene compatibilidad con `require("Yutils")`. DependencyControl incluye `l0.dkjson`. Timing y algunas dependencias usan además LuaJSON (`json`); conserva su paquete completo y LPeg, como se explica en la instalación. Conserva las bibliotecas incluidas con Aegisub (`karaskel`, `utils`, `aegisub.*`, LPeg y MoonScript).
+Aegisub incluye `karaskel`, `utils`, `aegisub.*`, LPeg y MoonScript. Conserva el paquete completo de LuaJSON (`json`) para Timing y Gradient Row. DependencyControl incluye `l0.dkjson`. El alias `Yutils` apunta a `tstools.Yutils` cuando ningún otro cargador lo ha registrado. **ASSFoundation** usa **SubInspector**. Gradient Row lo necesita para **Refit Gradient**.
 
 ## Catálogos de terceros
 
@@ -44,6 +44,7 @@ En **DependencyControl → Install Script**, usa **Modules:** para las bibliotec
 | **Perspective** | `arch.Perspective` | [arch1t3cht](https://github.com/TypesettingTools/arch1t3cht-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json) |
 | **Util** | `arch.Util` | [arch1t3cht](https://github.com/TypesettingTools/arch1t3cht-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json) |
 | **SubInspector** | `SubInspector.Inspector` | [SubInspector](https://github.com/TypesettingTools/SubInspector) · [feed](https://raw.githubusercontent.com/TypesettingTools/SubInspector/master/DependencyControl.json) |
+| **ILL Library** | `ILL.ILL` | [ILL](https://github.com/TypesettingTools/ILL-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/ILL-Aegisub-Scripts/main/DependencyControl.json) |
 | **aka.command** | `aka.command` | [Akatsumekusa](https://github.com/Akatmks/Akatsumekusa-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/Akatmks/Akatsumekusa-Aegisub-Scripts/master/DependencyControl.json) |
 | **ASS Parser** | `myaa.ASSParser` | [Myaamori](https://github.com/TypesettingTools/Myaamori-Aegisub-Scripts) · [feed](https://raw.githubusercontent.com/TypesettingTools/Myaamori-Aegisub-Scripts/master/DependencyControl.json) |
 | **dkjson** | `l0.dkjson` | [DependencyControl](https://github.com/TypesettingTools/DependencyControl) · [feed](https://raw.githubusercontent.com/TypesettingTools/DependencyControl/publish/DependencyControl.json) |
@@ -59,29 +60,30 @@ En **DependencyControl → Install Script**, usa **Modules:** para las bibliotec
 
 | Módulo | Versión | Función |
 | --- | --- | --- |
-| `kite.Core` | 2.0.3 | Primitivas, texto ASS y `Core.LineOps`. |
-| `kite.UI` | 2.0.4 | Diálogos, acciones, atajos y `UI.Settings`. |
-| `kite.PyBridge` | 2.0.4 | Procesos, archivos y `PyBridge.Media`. |
-| `kite.AssContext` | 2.0.1 | Estado ASS, evaluación temporal y `AssContext.Color`. |
-| `kite.ShapeOptimizer` | 2.0.1 | Optimización geométrica y `ShapeOptimizer.AssDrawing`. |
-| `kite.EventOps` | 1.4.0 | Operaciones sobre eventos, limpieza y Final Data. |
-| `kite.Timing` | 1.5.3 | Timing, karaoke, lectura de waveform y localización compartida. |
-| `kite.Automatons` | 2.2.0 | Gestiona la instalación, los ajustes y el diagnóstico de Hephaestus. Proporciona fotogramas de Aegisub a los editores y registra los comandos de Warp. |
-| `kite.MotionEngine` | 3.9.2 | Motor común de Moka Motion y Motion de Hephaestus. |
+| `kite.Core` | 2.1.0 | Primitivas, texto ASS y `Core.LineOps`. |
+| `kite.UI` | 2.0.5 | Diálogos, acciones, atajos y `UI.Settings`. |
+| `kite.PyBridge` | 2.0.5 | Procesos, archivos y `PyBridge.Media`. |
+| `kite.AssContext` | 2.1.0 | Estado ASS, evaluación temporal y `AssContext.Color`. |
+| `kite.ShapeOptimizer` | 2.0.2 | Optimización geométrica y `ShapeOptimizer.AssDrawing`. |
+| `kite.EventOps` | 1.4.1 | Operaciones sobre eventos, limpieza y Final Data. |
+| `kite.Timing` | 1.5.4 | Detección de voz, análisis de ondas, reconstrucción de subtítulos y traducción de la interfaz. |
+| `kite.Automatons` | 2.2.1 | Gestiona la instalación, los ajustes y el diagnóstico de Hephaestus. Proporciona fotogramas de Aegisub a los editores y registra los comandos de Warp. |
+| `kite.MotionEngine` | 3.9.3 | Motor común de Moka Motion y Motion de Hephaestus. |
 
-## Migración
+## API compartida
 
-Actualiza las macros y sus módulos juntos. Para scripts propios, sustituye las importaciones anteriores por estas APIs:
+Para usar estas funciones en un script Lua, importa el módulo correspondiente.
 
-| Anterior | Actual |
+| Importación | Uso |
 | --- | --- |
-| `require("kite.LineOps")` | `require("kite.Core").LineOps` |
-| `require("kite.Settings")` | `require("kite.UI").Settings` |
-| `require("kite.Media")` | `require("kite.PyBridge").Media` |
-| `require("kite.Color")` | `require("kite.AssContext").Color` |
-| `require("kite.AssDrawing")` | `require("kite.ShapeOptimizer").AssDrawing` |
+| `require("kite.Core").LineOps` | Copiar líneas con `cloneLine`, consultar estilos con `styleMap` o separar el texto visible en grafemas. |
+| `require("kite.AssContext")` | Interpretar etiquetas ASS e intervalos de fotogramas. Rhea y Obake usan `tagNames` y `removeTags` para reconocer alias y tipos de clip. |
+| `require("kite.AssContext").Color` | Interpretar colores ASS. Usa `normalizeStrict` para rechazar valores inválidos. |
+| `require("kite.UI").Settings` | Leer y guardar las preferencias de cada macro por sección. |
+| `require("kite.PyBridge").Media` | Convertir tiempos en fotogramas y viceversa con `frameFromMs` y `msFromFrame`. |
+| `require("kite.ShapeOptimizer").AssDrawing` | Validar trazados ASS con `validatePath`. |
 
-Antes de mover un módulo antiguo, comprueba qué scripts lo siguen usando. Guarda las copias de respaldo fuera de las carpetas de Automation de Aegisub y conserva una sola copia activa de cada macro. Hephaestus reúne los comandos de ajuste de tiempos, audio y forma de onda. Los scripts comparten las funciones de sincronización de `kite.Timing`. El módulo `kite.Automatons` administra la instalación de Hephaestus.
+Moka Motion y Motion de Hephaestus usan `kite.MotionEngine`. Chrono Suite y Audio de Hephaestus usan `kite.Timing`. Conserva una copia de cada módulo compartido en el perfil activo.
 
 ## Hephaestus
 

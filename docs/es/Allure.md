@@ -1,10 +1,12 @@
-# Allure 1.2.8
+# Allure 1.2.9
 
 [English](../Allure.md) | Español | [Índice](../../README.es.md#documentación)
 
 Allure guarda estilos reutilizables de carteles ASS y transforma sus capas alrededor de un pivote común. La interfaz está disponible en inglés y español.
 
-Menú: `Allure`.
+Abre **Allure** para usar Makeup y Posing. En `: Kite Hotkeys :/Allure/`, los accesos **Makeup/Open** y **Posing/Open** abren el mismo panel.
+
+Los atajos de **Posing** usan los pasos definidos en **Config**. **Move X +** desplaza el cartel a la derecha y **Move X -** a la izquierda. **Move Y +** lo baja y **Move Y -** lo sube. **Rotate Z +** y **Rotate Z -** usan el modo de giro y el pivote configurados.
 
 ## Makeup
 

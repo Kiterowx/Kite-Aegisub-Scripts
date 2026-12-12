@@ -2,7 +2,7 @@ local function initializeScript()
 script_name        = "Zheus Color"
 script_description = "Gestor de color por actor, VSF y paletas accesibles"
 script_author      = "Kiterow"
-script_version     = "1.0.0"
+script_version     = "1.0.1"
 script_namespace   = "kite.Zheus"
 
 local DependencyControl = require("l0.DependencyControl")
@@ -14,28 +14,18 @@ local depRec = DependencyControl{
     namespace = script_namespace,
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        { "kite.PyBridge", version = "2.0.1",
+        { "kite.PyBridge", version = "2.0.5",
           url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.Core", version = "2.0.0",
+        { "kite.Core", version = "2.1.0",
           url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.Core", version = "2.0.0",
-          url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-          feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        {"kite.AssContext", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.AssContext", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.AssContext", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.UI", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
     },
 }
-depRec:requireModules()
-local PyBridge, Core, LineOps = depRec:requireModules()
-LineOps = LineOps.LineOps
-local AssContext = require("kite.AssContext")
-local Color = require("kite.AssContext").Color
-local KiteUI = require("kite.UI")
-local Settings = require("kite.UI").Settings
+local PyBridge, Core, AssContext, KiteUI = depRec:requireModules()
+local LineOps, Color, Settings = Core.LineOps, AssContext.Color, KiteUI.Settings
 
 local menuPath = script_name
 local hotkeyMenuRoot = ": Kite Hotkeys :"
@@ -99,14 +89,7 @@ local function isDialogueLine(line)
     return type(line) == "table" and (line.class == nil or line.class == "dialogue")
 end
 
-local function collectStyles(subs)
-    local styles = {}
-    for i = 1, #subs do
-        local l = subs[i]
-        if l.class == "style" then styles[l.name] = l end
-    end
-    return styles
-end
+local collectStyles = LineOps.styleMap
 
 local ColorUtil = Color
 
@@ -397,9 +380,6 @@ function ColorRelay.slotFilterLabel(slots)
     return slotFilterLabel(ColorRelay.toZheusSlotFilter(slots))
 end
 
-function ColorRelay.cleanEmptyBlocks(text)
-    return (tostring(text or ""):gsub("{%s*}", ""))
-end
 
 function ColorRelay.stripColorSlots(text, slots)
     return TagStripper.clearSlots(text, ColorRelay.toZheusSlotFilter(slots))
@@ -445,24 +425,16 @@ function ColorRelay.applyReplacementsToState(state, replacements, slots)
 end
 
 function ColorRelay.frameFromMs(ms)
-    if not aegisub or type(aegisub.frame_from_ms) ~= "function" then return nil end
-    ms = finiteNumber(ms)
-    if not ms then return nil end
-    local ok, frame = pcall(aegisub.frame_from_ms, ms)
-    frame = ok and finiteNumber(frame) or nil
+    local frame = PyBridge.Media.frameFromMs(ms)
     if frame and frame >= 0 and frame <= maxTimelineFrame then return math.floor(frame) end
     return nil
 end
 
 function ColorRelay.msFromFrame(frame)
-    if not aegisub or type(aegisub.ms_from_frame) ~= "function" then return nil end
     frame = finiteNumber(frame)
     if not frame or frame < 0 or frame > maxTimelineFrame then return nil end
     frame = math.floor(frame)
-    local ok, ms = pcall(aegisub.ms_from_frame, frame)
-    ms = ok and finiteNumber(ms) or nil
-    if ms then return ms end
-    return nil
+    return PyBridge.Media.msFromFrame(frame)
 end
 
 function ColorRelay.currentVideoFrame()
@@ -2327,11 +2299,63 @@ local function hasAlphaTag(text,style)
     return false
 end
 
+function AccessibilityAudit.checkPairs(report, actors, colorFor)
+    local profile = report.profile
+    local minMono = (profile.thresholds and profile.thresholds.min_mono_luma_delta) or 0.12
+    report.colorMisses, report.monoMisses = 0, 0
+    local minD = (profile.thresholds and profile.thresholds.min_actor_delta) or 0.055
+
+    local simulate = profile.simulate or {}
+    local cvdActive = {}
+    for _, cvd in ipairs(cvdKinds) do
+        local sev = simulate[cvd] or 0
+        if sev > 0 then cvdActive[#cvdActive + 1] = { kind = cvd, sev = sev } end
+    end
+    local oklabPerActor = {}
+    for _, a in ipairs(actors) do
+        local ca = colorFor(a)
+        local row = {luma = ColorUtil.luminance(ca)}
+        local Lb, Ab, Bb = ColorSpace.colorToOklab(ca)
+        row.base = { Lb, Ab, Bb }
+        for _, c in ipairs(cvdActive) do
+            local sim = CVDSim.simulate(ca, c.kind, c.sev)
+            local Ls, As, Bs = ColorSpace.colorToOklab(sim)
+            row[c.kind] = { Ls, As, Bs }
+        end
+        oklabPerActor[a] = row
+    end
+    local function deltaFrom(ka, kb)
+        local dL = ka[1] - kb[1]
+        local dA = ka[2] - kb[2]
+        local dB = ka[3] - kb[3]
+        return math.sqrt(dL * dL + dA * dA + dB * dB)
+    end
+
+    for i = 1, #actors do
+        LineOps.checkCancelled()
+        local labA = oklabPerActor[actors[i]]
+        for j = i + 1, #actors do
+            local labB = oklabPerActor[actors[j]]
+            local deltas = { normal = deltaFrom(labA.base, labB.base) }
+            for _, c in ipairs(cvdActive) do
+                deltas[c.kind] = deltaFrom(labA[c.kind], labB[c.kind])
+            end
+            local worst, kind = pickWorst(deltas)
+            if worst < minD then
+                report.colorMisses = report.colorMisses + 1
+                if report.pairs then
+                    table.insert(report.pairs, { a = actors[i], b = actors[j], worst = worst, kind = kind, deltas = deltas })
+                end
+            end
+            if math.abs(labA.luma - labB.luma) < minMono then report.monoMisses = report.monoMisses + 1 end
+        end
+    end
+end
+
 function AccessibilityAudit.run(subs, sel, profileId)
     local styleMap = collectStyles(subs)
     local data, actors = StyleScanner.scanActors(subs, sel, styleMap)
     local profile = AccessibilityProfiles.get(profileId or "DALTONICO")
-    local minD = (profile.thresholds and profile.thresholds.min_actor_delta) or 0.055
     local minMono = (profile.thresholds and profile.thresholds.min_mono_luma_delta) or 0.12
 
     local report = {
@@ -2376,48 +2400,7 @@ function AccessibilityAudit.run(subs, sel, profileId)
             end
         end
     end
-
-    local simulate = profile.simulate or {}
-    local cvdActive = {}
-    for _, cvd in ipairs(cvdKinds) do
-        local sev = simulate[cvd] or 0
-        if sev > 0 then cvdActive[#cvdActive + 1] = { kind = cvd, sev = sev } end
-    end
-    local oklabPerActor = {}
-    for _, a in ipairs(actors) do
-        local ca = data[a].colors.c
-        local row = {}
-        local Lb, Ab, Bb = ColorSpace.colorToOklab(ca)
-        row.base = { Lb, Ab, Bb }
-        for _, c in ipairs(cvdActive) do
-            local sim = CVDSim.simulate(ca, c.kind, c.sev)
-            local Ls, As, Bs = ColorSpace.colorToOklab(sim)
-            row[c.kind] = { Ls, As, Bs }
-        end
-        oklabPerActor[a] = row
-    end
-    local function deltaFrom(ka, kb)
-        local dL = ka[1] - kb[1]
-        local dA = ka[2] - kb[2]
-        local dB = ka[3] - kb[3]
-        return math.sqrt(dL * dL + dA * dA + dB * dB)
-    end
-
-    for i = 1, #actors do
-        LineOps.checkCancelled()
-        local labA = oklabPerActor[actors[i]]
-        for j = i + 1, #actors do
-            local labB = oklabPerActor[actors[j]]
-            local deltas = { normal = deltaFrom(labA.base, labB.base) }
-            for _, c in ipairs(cvdActive) do
-                deltas[c.kind] = deltaFrom(labA[c.kind], labB[c.kind])
-            end
-            local worst, kind = pickWorst(deltas)
-            if worst < minD then
-                table.insert(report.pairs, { a = actors[i], b = actors[j], worst = worst, kind = kind, deltas = deltas })
-            end
-        end
-    end
+    AccessibilityAudit.checkPairs(report, actors, function(a) return data[a].colors.c end)
 
     for _, a in ipairs(actors) do
         local info = data[a]
@@ -2873,6 +2856,22 @@ function PaletteEngine.remapActors(data, actors, profile)
         end
     end
     return data
+end
+
+function PaletteEngine.checkTargets(data, actors, profile)
+    local thresholds = profile.thresholds
+    local minContrast = thresholds.min_text_contrast or 4.5
+    local minCvd = thresholds.min_cvd_text_contrast or math.min(minContrast, 4.5)
+    local missed = 0
+    for _, actor in ipairs(actors) do
+        local colors = data[actor].accessibility
+        if colors.contrast < minContrast or colors.contrast_worst < minCvd then missed = missed + 1 end
+    end
+    local report = {profile = profile}
+    AccessibilityAudit.checkPairs(report, actors, function(a) return data[a].accessibility.fill end)
+    if missed == 0 and report.colorMisses == 0 and report.monoMisses == 0 then return true end
+    local message = string.format("La paleta propuesta queda por debajo de los objetivos del perfil.\nActores con contraste bajo: %d\nPares de colores poco distinguibles: %d\nPares con luminancias similares: %d", missed, report.colorMisses, report.monoMisses)
+    return aegisub.dialog.display({{class="label",label=message,x=0,y=0}}, {"Aplicar", "Volver"}) == "Aplicar"
 end
 
 local AccessibilityApply = {}
@@ -4061,6 +4060,7 @@ openAccessibilityApply = function(subs, sel, profileId, silent)
         end
 
         data = PaletteEngine.remapActors(data, actors, profile)
+        if not PaletteEngine.checkTargets(data, actors, profile) then return "retry", chosenProfileId end
         local options = {
             apply_mode       = chosenApplyMode,
             preserve_alpha   = res.preserve_alpha and true or false,
@@ -4192,7 +4192,7 @@ end
 
 depRec:registerMacros(macroEntries, false)
 
-require("kite.UI").publishActions()
+KiteUI.publishActions()
 
 end
 local registrations = {}
@@ -4210,7 +4210,7 @@ local function loadScript()
 end
 local loaded, failure = loadScript()
 if loaded then
-    for _, action in ipairs(registrations) do registerMacro(unpack(action)) end
+    for _, action in ipairs(registrations) do registerMacro(unpack(action, 1, 5)) end
 else
     registerMacro(script_name, script_description, function(subs, selection, active)
         if not loaded then

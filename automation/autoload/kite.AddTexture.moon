@@ -1,10 +1,10 @@
 initializeScript = ->
-  package.preload["Yutils"] = -> require "tstools.Yutils"
+  package.preload["Yutils"] or= -> require "tstools.Yutils"
 
   export script_name        = "AddTexture"
   export script_description = "Apply pasted ASS drawing textures clipped to selected text outlines"
   export script_author      = "Kiterow"
-  export script_version     = "2.2.1"
+  export script_version     = "2.2.2"
   export script_namespace   = "kite.AddTexture"
 
   ConfigFile = "kite-addtexture.json"
@@ -24,13 +24,12 @@ initializeScript = ->
         feed: "https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json"}
       {"l0.ASSFoundation", version: "0.5.0", url: "https://github.com/TypesettingTools/ASSFoundation",
         feed: "https://raw.githubusercontent.com/TypesettingTools/ASSFoundation/master/DependencyControl.json"}
-      {"kite.UI", version: "2.0.1", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      {"kite.UI", version: "2.0.5", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-      {"kite.Core", version: "2.0.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      {"kite.Core", version: "2.1.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
     }
   }
-  depctrl\requireModules!
   _, ZF, ASS, KiteUI, LineOps = depctrl\requireModules!
   LineOps = LineOps.LineOps
 
@@ -471,17 +470,16 @@ initializeScript = ->
         }
       }, global
 
-    buckets, order = {}, {}
+    buckets = {}
     for item in *transformed
-      key = item.color or "__fallback__"
-      unless buckets[key]
-        buckets[key] = { color: item.color, drawings: {} }
-        order[#order + 1] = key
-      buckets[key].drawings[#buckets[key].drawings + 1] = item
+      bucket = buckets[#buckets]
+      unless bucket and bucket.color == item.color
+        bucket = { color: item.color, drawings: {} }
+        buckets[#buckets + 1] = bucket
+      bucket.drawings[#bucket.drawings + 1] = item
 
     groups = {}
-    for key in *order
-      bucket = buckets[key]
+    for bucket in *buckets
       drawing = joinDrawings bucket.drawings
       moved, moveErr = normalizeToGlobal drawing
       return nil, moveErr unless moved
@@ -837,7 +835,7 @@ initializeScript = ->
   else
     aegisub.register_macro script_name, script_description, main, validate
 
-  require("kite.UI").publishActions()
+  KiteUI.publishActions()
 
 registrations = {}
 registerMacro = aegisub.register_macro
@@ -852,7 +850,7 @@ loadScript = ->
   ok, message
 loaded, failure = loadScript!
 if loaded
-  registerMacro unpack action for action in *registrations
+  registerMacro unpack(action, 1, 5) for action in *registrations
 else
   registerMacro script_name, script_description, (subs, selection, active) ->
     unless loaded

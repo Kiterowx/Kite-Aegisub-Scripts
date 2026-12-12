@@ -2,7 +2,7 @@ initializeScript = ->
   export script_name = "Selesub"
   export script_description = "Filters, imports, exports, and manages subtitle events"
   export script_author = "Kiterow"
-  export script_version = "2.2.0"
+  export script_version = "2.2.1"
   export script_namespace = "kite.Selesub"
 
   HotkeyMenuRoot = ": Kite Hotkeys :"
@@ -12,15 +12,15 @@ initializeScript = ->
   depctrl = DependencyControl{
     feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"
     {
-      {"kite.UI", version: "2.0.1", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      {"kite.UI", version: "2.0.5", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
       {"aegisub.re"}
       {"aegisub.unicode"}
       {"myaa.ASSParser", version: "0.0.4", url: "https://github.com/TypesettingTools/Myaamori-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/TypesettingTools/Myaamori-Aegisub-Scripts/master/DependencyControl.json"}
-      {"kite.Core", version: "2.0.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      {"kite.Core", version: "2.1.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-      {"kite.PyBridge", version: "2.0.1", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      {"kite.PyBridge", version: "2.0.5", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
     }
   }
@@ -1156,6 +1156,10 @@ initializeScript = ->
           endTime = if targetField.key == "end_time" then task.value else tonumber(line.end_time) or 0
           if startTime > endTime
             return "Line #{idx}: start time would be after end time."
+          if startTime == endTime and not line.comment
+            content = LineOps.analyzeText line.text
+            if content.has_drawing or LineOps.trim(content.plain) != ""
+              return "Line #{idx}: text and drawings need a positive duration."
       nil
 
     applyTasks = (subs, tasks, targetField) ->
@@ -1406,7 +1410,7 @@ loadScript = ->
   ok, message
 loaded, failure = loadScript!
 if loaded
-  registerMacro unpack action for action in *registrations
+  registerMacro unpack(action, 1, 5) for action in *registrations
 else
   registerMacro script_name, script_description, (subs, selection, active) ->
     unless loaded

@@ -22,7 +22,7 @@ Changing the source, target, scope or inclusion filters regenerates the lists be
 | Margin L, Margin R, Margin V | Nonnegative integers; zero retains ASS style-margin behavior. Margin V updates the compatible vertical field aliases. |
 | Comment | Comment/Dialogue, yes/no, true/false, 1/0; y/n, si and commented/dialog are also accepted. |
 
-Time lists display centiseconds, so source times that round to the same displayed clock value form one group. A value typed as integer milliseconds is applied with its full precision: 1001 → 1004 is a change even though both display as `0:00:01.00`. Nonfinite numbers and overflowing numeric strings are rejected. Proposed starts must not exceed their ends; validation checks the entire plan before writing any row.
+Time lists group events by the displayed centisecond. Integer input retains millisecond precision, so changing 1001 to 1004 updates the event even though both display as `0:00:01.00`. Fields checks the entire plan before writing. It rejects invalid numbers, reversed intervals and zero durations on uncommented lines with text or drawings.
 
 String fields are assigned literally; choosing a Style value does not create a new style definition. In Parallel list, each mapping occupies one physical textbox row; use ASS `\N` to represent line breaks within subtitle Text.
 

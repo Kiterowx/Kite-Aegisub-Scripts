@@ -1,10 +1,8 @@
-# Zheus Color 1.0.0
-
-Las instalaciones 4.x deben sustituir manualmente el archivo kite.Zheus.lua para adoptar la versión 1.0.0: el actualizador no considera una versión inferior como actualización. Las preferencias y los formatos de paleta siguen siendo compatibles.
-
-El panel de selección usa un informe más ancho y alto, alineado con la rejilla de controles. Los recuentos usan texto normal, como `Actores: 1`, con etiquetas simples como `Actores: 1`.
+# Zheus Color 1.0.1
 
 [English](../Zheus.md) | Español | [Índice](../../README.es.md#documentación)
+
+Si usas Zheus 4.x, sustituye `kite.Zheus.lua` a mano. DependencyControl omite las versiones con una numeración inferior. Tus preferencias y paletas siguen siendo compatibles.
 
 Gestiona colores ASS por actor, degradados de cuatro esquinas, sustituciones de color y cambios temporales. Incluye el editor de tramos y herramientas para comparar y adaptar paletas mediante contraste, luminancia y simulaciones de visión del color.
 
@@ -129,6 +127,8 @@ El contraste de los colores no describe por sí solo la legibilidad sobre el ví
 
 El motor puntúa candidatos por contraste, separación en OKLab, luminancia y conservación del color. Las conversiones sRGB/lineal/OKLab pertenecen a `Color` y son las mismas que usa `ShapeOptimizer`. Las cachés de cálculo no limitan el tamaño de la paleta.
 
+Antes de aplicar una paleta, Zheus compara cada relleno con su borde y compara los colores y las luminancias de los actores según el perfil elegido. Si la paleta queda por debajo de los objetivos del perfil, el cuadro indica cuántos actores o pares se ven afectados. **Volver** permite revisar los ajustes. **Aplicar** acepta el resultado.
+
 En los degradados adaptados, relleno, secundario, borde y sombra conservan su papel. La distribución de luminancia se calcula en luz lineal; una base negra también puede producir esquinas con distinta luminancia. Los perfiles no garantizan que cualquier cantidad de actores alcance todos los umbrales: revisa el resultado y su informe.
 
 ### Opciones de aplicación
@@ -144,9 +144,9 @@ El perfil Auditar vuelve a mostrar el informe en lugar de aplicar. Calibrar, Imp
 
 Las paletas de actores usan el formato de texto v3. Los nombres se codifican por porcentaje para conservar Unicode, separadores y el actor vacío. Una fila contiene `actor|relleno,borde,sombra`, seguida opcionalmente por las tuplas `|1vc:...` hasta `|4vc:...`. La importación también lee v2. Una fila inválida se omite completa; las filas válidas posteriores siguen disponibles. Para un actor repetido prevalece la última fila válida.
 
-Las paletas accesibles v3 son tablas de datos con versión, perfil, actores, colores originales, remapeo y degradados. Al exportar un resultado se guardan sus degradados remapeados. La importación acepta v3 y el formato antiguo v2; aplica los actores presentes en la selección e informa los demás.
+Las paletas accesibles v3 son tablas de datos con versión, perfil, actores, colores originales, remapeo y degradados. Al exportar un resultado se guardan sus degradados remapeados. La importación admite v3 y v2. Aplica la paleta a los actores de la selección e indica cuáles faltan.
 
-Las tablas antiguas se leen con `Settings.parseLiteralTable`, sin ejecutar código Lua. Se admiten tablas, claves, cadenas escapadas, booleanos y números finitos. El lector rechaza programas y datos malformados. Las exportaciones se escriben de forma atómica y notifican fallos de escritura.
+Las tablas de paletas se leen con `Settings.parseLiteralTable`, sin ejecutar código Lua. Se admiten tablas, claves, cadenas escapadas, booleanos y números finitos. El lector rechaza programas y datos malformados. Las exportaciones se escriben de forma atómica y notifican fallos de escritura.
 
 La configuración y los perfiles personalizados se guardan entre sesiones. Los ajustes anteriores se importan automáticamente.
 

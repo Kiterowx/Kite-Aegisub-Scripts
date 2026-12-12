@@ -22,7 +22,7 @@ Cambiar origen, destino, alcance o filtros vuelve a generar las listas antes de 
 | Margin L, Margin R, Margin V | Enteros no negativos. Cero mantiene el uso de márgenes del estilo. Margin V actualiza los campos verticales compatibles. |
 | Comment | Comment/Dialogue, yes/no, true/false, 1/0; también y/n, si y commented/dialog. |
 
-Los tiempos de la lista se muestran en centésimas. Los que se redondean al mismo valor forman un grupo. Un valor introducido en milisegundos conserva toda su precisión: cambiar 1001 a 1004 sí modifica la línea aunque ambos se muestren como `0:00:01.00`. Se rechazan números no finitos y desbordamientos. Ningún inicio puede superar su fin; se comprueba el plan completo antes de escribir.
+Las listas agrupan los tiempos por la centésima que se muestra en pantalla. Al introducir milisegundos se conserva su precisión. Cambiar 1001 a 1004 modifica la línea aunque ambos valores se vean como `0:00:01.00`. Fields comprueba el plan completo antes de escribir. Rechaza números inválidos, intervalos invertidos y duraciones de cero en líneas sin comentar que contienen texto o dibujos.
 
 Style asigna el nombre literal y no crea una definición de estilo. En **Parallel list**, cada asignación ocupa una fila física del cuadro; usa `\N` para saltos dentro de Text.
 

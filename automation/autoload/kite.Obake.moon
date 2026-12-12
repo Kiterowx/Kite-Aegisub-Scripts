@@ -1,11 +1,11 @@
 initializeScript = ->
-  package.preload["Yutils"] = -> require "tstools.Yutils"
+  package.preload["Yutils"] or= -> require "tstools.Yutils"
 
   export script_name = "Obake"
   export script_description = "Build and maintain ASS transform/tag effects."
   export script_author = "Kiterow"
   export script_namespace = "kite.Obake"
-  export script_version = "0.4.8"
+  export script_version = "0.4.9"
 
   Obake = {
     Foundation: {}
@@ -68,21 +68,16 @@ initializeScript = ->
         feed: "https://raw.githubusercontent.com/TypesettingTools/ASSFoundation/master/DependencyControl.json"}
       {"a-mo.Line", version: "1.5.3", url: "https://github.com/TypesettingTools/Aegisub-Motion",
         feed: "https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json"}
-      {"kite.Core", version: "2.0.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      {"kite.Core", version: "2.1.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-      {"kite.UI", version: "2.0.1", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      {"kite.UI", version: "2.0.5", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-      {"kite.Core", version: "2.0.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-        feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-      {"kite.AssContext", version: "2.0.1", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-      {"kite.AssContext", version: "2.0.1", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+      {"kite.AssContext", version: "2.1.0", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
     }
   }
-  depctrl\requireModules!
-  _, ASS, AMLine, KiteCore, Obake.UI, LineOps = depctrl\requireModules!
-  LineOps = LineOps.LineOps
-  Color = (require "kite.AssContext").Color
-  AssContext = require "kite.AssContext"
+  _, ASS, AMLine, KiteCore, Obake.UI, AssContext = depctrl\requireModules!
+  LineOps = KiteCore.LineOps
+  Color = AssContext.Color
 
   Obake.ConfigHandler = (interface, fileName, _has_sections, version) ->
     storage = switch fileName
@@ -568,62 +563,8 @@ initializeScript = ->
     formatMilliseconds = (value) ->
       tostring(math.floor((finiteNumber(value) or 0) + 0.5))
 
-    tagNameAliases = {
-      t: "transform"
-      bord: "outline"
-      xbord: "outline_x"
-      ybord: "outline_y"
-      shad: "shadow"
-      xshad: "shadow_x"
-      yshad: "shadow_y"
-      org: "origin"
-      pos: "position"
-      c: "color1"
-      ["1c"]: "color1"
-      ["2c"]: "color2"
-      ["3c"]: "color3"
-      ["4c"]: "color4"
-      ["1a"]: "alpha1"
-      ["2a"]: "alpha2"
-      ["3a"]: "alpha3"
-      ["4a"]: "alpha4"
-    }
-
-    assLineForText = (text) ->
-      {
-        class: "dialogue"
-        comment: false
-        layer: 0
-        start_time: 0
-        end_time: 0
-        style: "Default"
-        actor: ""
-        margin_l: 0
-        margin_r: 0
-        margin_t: 0
-        effect: ""
-        text: tostring(text or "")
-      }
-
-    parseText = (text) ->
-      ok, data = pcall -> ASS\parse assLineForText text
-      if ok then data else nil
-
-    normalizeTagNames = (names) ->
-      names = {names} unless type(names) == "table"
-      out = {}
-      for name in *(names or {})
-        raw = tostring(name or "")
-        raw = raw\gsub "^\\", ""
-        out[#out + 1] = tagNameAliases[raw] or raw
-      out
-
     removeAssTags = (text, names) ->
-      data = parseText text
-      return tostring(text or "") unless data
-      ok = pcall -> data\removeTags normalizeTagNames names
-      return tostring(text or "") unless ok
-      data\getString!
+      AssContext.removeTags text, names, ASS, AMLine
 
     tagText = (name, ...) ->
       tostring(ASS\createTag(name, ...))
@@ -1572,13 +1513,7 @@ initializeScript = ->
         return assColorValue string.format("&H%06X&", n % 16777216)
       "&HFFFFFF&"
 
-    styleMap = (subs) ->
-      styles = {}
-      for i = 1, #subs
-        line = subs[i]
-        if line and line.class == "style" and line.name
-          styles[line.name] = line
-      styles
+    styleMap = LineOps.styleMap
 
     lineDuration = (line) ->
       math.max 0, (tonumber(line and line.end_time) or 0) - (tonumber(line and line.start_time) or 0)
@@ -2443,7 +2378,7 @@ initializeScript = ->
         frame.out[#frame.out + 1] = frame.block\sub frame.pos, tag.start_pos - 1
         frame.pos = tag.end_pos + 1
         frame.index += 1
-        canonical = tagNameAliases[tag.name] or tag.name
+        canonical = AssContext.tagName tag.name
         continue if removeSet[canonical]
 
         raw = tag.raw
@@ -2461,7 +2396,7 @@ initializeScript = ->
 
     Obake.removeLayerTags = (text, names) ->
       removeSet = {}
-      removeSet[name] = true for name in *normalizeTagNames names
+      removeSet[name] = true for name in *AssContext.tagNames names
       text = tostring(text or "")
       out = {}
       pos = 1
@@ -3063,71 +2998,6 @@ initializeScript = ->
     Obake.helpMacro = ->
       Obake.actionHelpPicker!
 
-    Obake.Foundation.clone_line = Obake.Foundation.cloneLine
-    Obake.Foundation.is_dialogue = Obake.Foundation.isDialogue
-    Obake.Foundation.finite = Obake.Foundation.finiteNumber
-    Obake.Foundation.format_num = Obake.Foundation.formatNumber
-    Obake.Foundation.format_ms = Obake.Foundation.formatMilliseconds
-    Obake.Foundation.style_map = Obake.Foundation.styleMap
-    Obake.Foundation.line_duration = Obake.Foundation.lineDuration
-    Obake.Foundation.current_frame_ms = Obake.Foundation.currentFrameMs
-    Obake.Foundation.frame_slices = Obake.Foundation.frameSlices
-
-    Obake.Tags.iter_blocks = Obake.Tags.iterBlocks
-    Obake.Tags.parse_block = Obake.Tags.parseBlock
-    Obake.Tags.clip_is_vector = Obake.Tags.clipIsVector
-
-    Obake.Selection.dialogue_indices = Obake.Selection.dialogueIndices
-    Obake.Selection.dialogue_records = Obake.Selection.dialogueRecords
-
-    Obake.Lines.replace_one_with_many = Obake.Lines.replaceOneWithMany
-    Obake.Lines.commit_updates = Obake.Lines.commitUpdates
-    Obake.Lines.commit_replacements = Obake.Lines.commitReplacements
-    Obake.Lines.replacement_plans = Obake.Lines.replacementPlans
-
-    Obake.preset_spec = Obake.presetSpec
-    Obake.choice_label = Obake.choiceLabel
-    Obake.choice_raw = Obake.choiceRaw
-    Obake.localized_items = Obake.localizedItems
-    Obake.valid_language = Obake.validLanguage
-    Obake.config_interface = Obake.configInterface
-    Obake.language_config = Obake.languageConfig
-    Obake.load_language = Obake.loadLanguage
-    Obake.save_language = Obake.saveLanguage
-    Obake.toggle_language = Obake.toggleLanguage
-    Obake.operation_label = Obake.operationLabel
-    Obake.action_help = Obake.actionHelp
-    Obake.normalize_operation = Obake.normalizeOperation
-    Obake.dropdown_data = Obake.dropdownData
-    Obake.shown_choice = Obake.shownChoice
-    Obake.raw_choice = Obake.rawChoice
-    Obake.raw_operation_choice = Obake.rawOperationChoice
-    Obake.collect_in_out_pairs = Obake.collectInOutPairs
-    Obake.build_in_out_pair = Obake.buildInOutPair
-    Obake.picker_help_text = Obake.pickerHelpText
-    Obake.action_picker_gui = Obake.actionPickerGui
-    Obake.action_picker = Obake.actionPicker
-    Obake.action_help_picker = Obake.actionHelpPicker
-    Obake.show_action_options = Obake.showActionOptions
-    Obake.layer_override_block = Obake.layerOverrideBlock
-    Obake.remove_layer_tags_from_block = Obake.removeLayerTagsFromBlock
-    Obake.remove_layer_tags = Obake.removeLayerTags
-    Obake.append_layer_tags = Obake.appendLayerTags
-    Obake.rewrite_layer_tags = Obake.rewriteLayerTags
-    Obake.fill_only_text = Obake.fillOnlyText
-    Obake.border_only_text = Obake.borderOnlyText
-    Obake.without_shadow_text = Obake.withoutShadowText
-    Obake.exact_blur_text = Obake.exactBlurText
-    Obake.explicit_outline_size = Obake.explicitOutlineSize
-    Obake.run_operation = Obake.runOperation
-    Obake.validate_any = Obake.validateAny
-    Obake.validate_in_out = Obake.validateInOut
-    Obake.validate_zigzag = Obake.validateZigzag
-    Obake.validate_action = Obake.validateAction
-    Obake.action_macro = Obake.actionMacro
-    Obake.hotkey_menu_path = Obake.hotkeyMenuPath
-    Obake.help_macro = Obake.helpMacro
-
     Obake.StylePresets.handlers.blur_glow = Obake.StylePresets.handlers.blurGlow
     Obake.StylePresets.handlers.double_border_blur = Obake.StylePresets.handlers.doubleBorderBlur
     Obake.StylePresets.handlers.clean_layers = Obake.StylePresets.handlers.cleanLayers
@@ -3163,7 +3033,7 @@ initializeScript = ->
   for operation in *OPERATIONS
     registerMacro Obake.hotkeyMenuPath(operation), Obake.actionHelp(operation), Obake.actionMacro(operation), Obake.validateAction(operation)
 
-  require("kite.UI").publishActions()
+  Obake.UI.publishActions()
 
 registrations = {}
 registerMacro = aegisub.register_macro
@@ -3178,7 +3048,7 @@ loadScript = ->
   ok, message
 loaded, failure = loadScript!
 if loaded
-  registerMacro unpack action for action in *registrations
+  registerMacro unpack(action, 1, 5) for action in *registrations
 else
   registerMacro script_name, script_description, (subs, selection, active) ->
     unless loaded

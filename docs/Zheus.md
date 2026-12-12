@@ -1,10 +1,8 @@
-# Zheus Color 1.0.0
-
-Existing 4.x installations must replace kite.Zheus.lua manually to adopt version 1.0.0: the updater does not offer a lower version number as an upgrade. Settings and palette formats remain compatible.
-
-The selection panel uses a wider, taller report aligned with its control grid. Counts use plain labels such as `Actores: 1`.
+# Zheus Color 1.0.1
 
 English | [Español](es/Zheus.md) | [Index](../README.md#documentation)
+
+If you use Zheus 4.x, replace `kite.Zheus.lua` manually. DependencyControl skips releases with lower version numbers. Your settings and palettes remain compatible.
 
 Zheus manages ASS colors by actor, four-corner gradients, color replacement and timed palette changes. It includes a segment editor and tools for comparing and adapting palettes through contrast, luminance and color-vision simulations. The interface uses Spanish labels, retained below.
 
@@ -129,6 +127,8 @@ Color contrast alone does not establish readability over video: background, opac
 
 Candidates are scored by contrast, OKLab distance, luminance and color preservation. Color and ShapeOptimizer share the sRGB/linear/OKLab conversions. Calculation caches do not limit palette size.
 
+Before applying a palette, Zheus compares each fill with its outline and checks both color and luminance differences between actors under the selected profile. If the palette misses a profile target, review the counts in the dialog. **Volver** returns to the settings. **Aplicar** accepts the result.
+
 Adapted gradients retain each channel's role. Luminance distribution is calculated in linear light; even a black base can produce corners of different luminance. A profile cannot guarantee that every threshold will be met for any number of actors. Review the output and report.
 
 ### Application options
@@ -144,9 +144,9 @@ Auditar shows the report rather than applying. Calibrar, Importar and Exportar r
 
 Actor palettes use text format v3. Names are percent-encoded to preserve Unicode, separators and empty actors. A row contains `actor|fill,outline,shadow`, optionally followed by `|1vc:...` through `|4vc:...`. Import also reads v2. Invalid rows are skipped entirely without losing later valid rows. The last valid row wins for repeated actors.
 
-Accessible palettes v3 contain version, profile, actors, original colors, remapping and gradients. Export saves remapped gradients. Import accepts v3 and legacy v2, applies actors present in the selection and reports the rest.
+Accessible palettes v3 contain version, profile, actors, original colors, remapping and gradients. Export saves remapped gradients. Import accepts v3 and v2, applies actors present in the selection and reports the rest.
 
-Legacy tables are parsed by `Settings.parseLiteralTable` without executing Lua. Tables, keys, escaped strings, booleans and finite numbers are accepted; programs and malformed data are rejected. Zheus imposes no fixed size, depth or actor-count limit. Exports are atomic and report write failures.
+Palette tables are parsed by `Settings.parseLiteralTable` without executing Lua. Tables, keys, escaped strings, booleans and finite numbers are accepted; programs and malformed data are rejected. Zheus imposes no fixed size, depth or actor-count limit. Exports are atomic and report write failures.
 
 Your settings and custom profiles are saved between sessions. Previous settings are imported automatically.
 

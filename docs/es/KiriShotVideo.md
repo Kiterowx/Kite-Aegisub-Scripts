@@ -46,7 +46,7 @@ Las máscaras nuevas tienen actor `SocialClip`, efecto **`Kite Social Mask`**, a
 
 ## Reconocimiento y medición de máscaras
 
-La búsqueda automática utilizada para exportar y centrar subtítulos toma las líneas con efecto `Kite Social Mask`. Si no encuentra ninguna, admite las antiguas líneas `Kite Social Y Preview`. Los ayudantes que reciben una selección explícita priorizan sus dibujos válidos.
+Al exportar o centrar subtítulos, Kiri-Shot busca `Kite Social Mask` en Effect. Si no encuentra ninguna línea, usa `Kite Social Y Preview`. Las herramientas que admiten una selección buscan primero dibujos válidos en ella.
 
 Una máscara contiene dibujo activo `\p` y no texto visible. Los comentarios y las instrucciones anidadas en `\t` no activan dibujo. `\r` termina ese modo. Las variantes `\P` y `\R` no sustituyen a los tags minúsculos de ASS. Una línea que mezcla dibujo y texto se rechaza cuando impide obtener una máscara válida.
 
@@ -66,7 +66,7 @@ Los huecos se eliminan tanto del vídeo como del audio y del diálogo adaptado. 
 
 Modifica únicamente las máscaras seleccionadas con uno de los efectos reconocidos. Conserva X, ajusta Y al área disponible y normaliza el origen a `\an5`. Divide una trayectoria en tramos cuando el ajuste vertical deja de ser lineal, con tolerancia de 0.25 unidades PlayRes. Los fundidos se desplazan al reloj de cada fragmento para evitar que reinicien.
 
-Esta modificación directa exige geometría poligonal que pueda reconstruirse mediante posición y alineación. Para máscaras con curvas, clips, transformaciones o rotación, la exportación sigue pudiendo medir y ajustar el recorte en Y; la acción de edición avisa en lugar de reemplazar tags que podrían cambiar el dibujo. Las antiguas vistas Y se eliminan y se remapea la selección después de corregir.
+Esta modificación directa exige geometría poligonal que pueda reconstruirse mediante posición y alineación. Para máscaras con curvas, clips, transformaciones o rotación, la exportación sigue pudiendo medir y ajustar el recorte en Y; la acción de edición avisa en lugar de reemplazar tags que podrían cambiar el dibujo. Al corregir, Kiri-Shot elimina las vistas Y y actualiza la selección.
 
 ## Centrar subs X
 

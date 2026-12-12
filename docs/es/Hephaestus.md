@@ -1,4 +1,4 @@
-# Hephaestus
+# Hephaestus 2.2.1
 
 [English](../Hephaestus.md) | Español | [Índice](../../README.es.md#documentación)
 
@@ -18,25 +18,25 @@ Hephaestus reúne siete herramientas en **Automation → Hephaestus → Automata
 
 ## Instalación
 
-En Windows de 64 bits, cierra Aegisub y ejecuta [`hephaestus.exe`](https://github.com/Kiterowx/Hephaestus/releases/latest/download/hephaestus.exe). Elige **Install all** para instalar las siete herramientas, sus modelos y la macro. Usa el instalador para mantener el ejecutable y los módulos Lua en la misma versión. Consulta la [guía de instalación](HephaestusInstall.md) para elegir herramientas o actualizar una instalación anterior.
+Usa el [instalador para Windows x64](HephaestusInstall.md) que corresponda a la versión de la macro. Elige **Install all** para instalar las siete herramientas, sus modelos y la macro.
 
 ## Warp
 
-Selecciona las líneas de texto y las capas del cartel. Abre **Warp → Corner Pin** para colocar sus cuatro esquinas o **Warp → 3D surfaces** para editar la malla. Si el cartel se mueve, **Apply motion track** aplica el seguimiento que guardaste con Motion en un archivo JSON. **Restore originals** recupera las líneas originales del cartel.
+Selecciona las capas del cartel. **Warp → Open editor** y **Warp → Corner Pin** abren el editor de cuatro esquinas. Elige **3D surfaces** para editar caras y mallas. **Apply motion track** carga el seguimiento que guardaste en Motion como archivo JSON. **Restore originals** recupera los eventos originales.
 
 En **Faces**, elige el cartel completo, una capa o un glifo antes de asignarle una cara. Si eliges el cartel o la capa, la asignación también afecta a los glifos de esa selección que ya tenían una cara propia. En **Texture**, mantén Alt y haz clic en un glifo visible para seleccionarlo. Arrastra el control de profundidad o haz clic en el número para escribir el valor exacto.
 
-Ajusta la malla al cartel y escala el contenido alrededor del pivote móvil. Activa **Deform clips** para transformar también los clips.
+Escala el contenido alrededor del pivote móvil. Desbloquea **Aspect** para ajustar cada eje por separado. Los clips permanecen fijos de forma predeterminada. Activa **Deform clips** para que se muevan con el cartel.
 
 ## Muxing
 
-Ambos modos usan las herramientas de MKVToolNix incluidas.
+Ambos modos usan las herramientas de MKVToolNix incluidas. Al elegir las fuentes del ASS, Muxing tiene en cuenta el grosor y la cursiva. Si falta la variante exacta, busca la más cercana que incluya los caracteres del texto.
 
 Si MKVToolNix termina con una advertencia, el cuadro de resultados muestra la ruta de salida y el aviso. El archivo se guarda después de comprobar las pistas, los capítulos y los adjuntos.
 
 **Muxing → Open** incluye los cambios que aún no has guardado en las líneas de subtítulos. Si modificaste fuentes o gráficos incrustados, guarda primero el ASS, porque Muxing los lee del archivo. Elige las pistas, el origen de los capítulos, las fuentes y el archivo de salida. Para usar solo los capítulos de otro MKV, añádelo con **Add tracks**, desmarca sus pistas y selecciónalo en **Chapters**.
 
-En **Muxing → Tagged release**, indica el título, los idiomas de las pistas y los capítulos. Escribe el nombre del grupo o elige uno guardado. El último grupo queda guardado cuando termina el mux. Para una película, deja vacío el episodio. El nombre del archivo incluye la resolución, los códecs y la suma CRC32.
+Para **Muxing → Tagged release**, selecciona una pista de vídeo, una de audio y una de subtítulos ASS. Indica el título, los idiomas de las pistas y los capítulos. Escribe el nombre del grupo o elige uno guardado. Para una película, deja vacío el episodio. Al terminar la exportación, Muxing guarda el grupo e incluye el CRC32 en el nombre del archivo.
 
 ## Diagnóstico
 

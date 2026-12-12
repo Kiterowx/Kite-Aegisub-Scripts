@@ -1,30 +1,23 @@
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
     name = "kite.EventOps",
-    version = "1.4.0",
+    version = "1.4.1",
     description = "Shared dialogue-event transformations for Kite macros",
     author = "Kiterow",
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     moduleName = "kite.EventOps",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        {"kite.Core", version = "2.0.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.Core", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.UI", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
     },
 })
-depctrl:requireModules()
+local Core, KiteUI = depctrl:requireModules()
 
-local moduleVersion = "1.4.0"
+local moduleVersion = "1.4.1"
 local EventOps = { VERSION = moduleVersion, version = moduleVersion }
 
-local function safeRequire(name)
-    local ok, value = pcall(require, name)
-    if ok then return value end
-    return nil
-end
-
-local Core = assert(safeRequire("kite.Core"), "kite.Core is required")
-local LineOps = assert(safeRequire("kite.Core"), "kite.Core is required").LineOps
+local LineOps = Core.LineOps
 
 
 local trim = Core.trim
@@ -131,21 +124,26 @@ local function markStutter(subtitles, selection, marker)
     return selection, changed
 end
 
-local function zero(value)
-    local number = tonumber(trim(value))
-    return number ~= nil and number == 0
+local function fadeArguments(value)
+    value = trim(value)
+    if value:sub(1, 1) ~= "(" or value:sub(-1) ~= ")" then return end
+    local args = LineOps.splitArguments(value)
+    if #args ~= 2 then return end
+    local first, second = trim(args[1]), trim(args[2])
+    if first:match("^%d+$") and second:match("^%d+$") and Core.finiteNumber(first) and Core.finiteNumber(second) then
+        return first, second
+    end
 end
 
 local function adjustFade(text, removeIn, removeOut)
     local result, changed = LineOps.mapTagCalls(text, "fad", function(call)
-        local args = LineOps.splitArguments(call.value)
-        if #args ~= 2 then return nil end
-        local first, second = trim(args[1]), trim(args[2])
+        local first, second = fadeArguments(call.value)
+        if not first then return end
         local modified = false
-        if removeIn and not zero(first) then first, modified = "0", true end
-        if removeOut and not zero(second) then second, modified = "0", true end
-        if not modified then return nil end
-        if zero(first) and zero(second) then return false end
+        if removeIn and tonumber(first) ~= 0 then first, modified = "0", true end
+        if removeOut and tonumber(second) ~= 0 then second, modified = "0", true end
+        if not modified then return end
+        if tonumber(first) == 0 and tonumber(second) == 0 then return false end
         return "\\fad(" .. first .. "," .. second .. ")"
     end, { top_level_only = true })
     if changed > 0 then result = result:gsub("{%s*}", "") end
@@ -157,28 +155,16 @@ local function setFadeComponent(text, component, duration)
     if component == "intro" then component = "in" end
     if component == "outro" then component = "out" end
     if component ~= "in" and component ~= "out" then return nil, "invalid_component" end
-    duration = tonumber(duration)
-    if not duration or duration ~= duration or math.abs(duration) == math.huge or duration < 0 then
+    duration = Core.finiteNumber(duration)
+    if not duration or duration < 0 or duration ~= math.floor(duration) then
         return nil, "invalid_duration"
     end
-    local durationText
-    if duration == math.floor(duration) then
-        durationText = tostring(math.floor(duration))
-    else
-        durationText = tostring(duration):gsub("0+$", ""):gsub("%.$", "")
-    end
+    local durationText = string.format("%.0f", duration)
     local invalid, found = false, false
     local result, changed = LineOps.mapTagCalls(text, "fad", function(call)
         found = true
-        local value = trim(call.value)
-        local args = LineOps.splitArguments(value)
-        local first, second = trim(args[1]), trim(args[2])
-        local firstNumber, secondNumber = tonumber(first), tonumber(second)
-        if value:sub(1, 1) ~= "(" or value:sub(-1) ~= ")" or #args ~= 2
-            or not firstNumber or not secondNumber
-            or firstNumber ~= firstNumber or secondNumber ~= secondNumber
-            or math.abs(firstNumber) == math.huge or math.abs(secondNumber) == math.huge
-            or firstNumber < 0 or secondNumber < 0 then
+        local first, second = fadeArguments(call.value)
+        if not first then
             invalid = true
             return nil
         end
@@ -446,7 +432,7 @@ local function run(subs,selection,context)
                 values.Title=trim(values.Title:gsub("%s+%-%s+%d+$","")).." - "..episode
             end
         end
-        if message then require("kite.UI").message(message,{button=text.save})
+        if message then KiteUI.message(message,{button=text.save})
         else
             local selected,changes=apply(subs,selection,values,clean)
             if changes>0 and aegisub.set_undo_point then aegisub.set_undo_point(text.title) end

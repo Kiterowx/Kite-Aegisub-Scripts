@@ -1,8 +1,5 @@
-# Rhea Signs 2.4.0
+# Rhea Signs 2.5.0
 
-**After Effects Keyframes** está en Tools. Exporta Position, Scale y Rotation de la selección a un archivo de texto compatible con AE, sin cambiar los subtítulos. Los atajos existentes de Chrono se migran a Rhea.
-
-Los nombres de herramientas son **Font Manager**, **Frame Fades** y **Text Shuffler**; los atajos previos se conservan mediante migración.
 
 [English](../RheaSigns.md) | Español | [Índice](../../README.es.md#documentación)
 
@@ -21,10 +18,15 @@ Menú principal: **Rhea Signs**. Las acciones están bajo `: Kite Hotkeys :/Rhea
 | Shapes/Unify Drawing Pivots | Compartir pivote conservando colocación. |
 | Shapes/Place on Perimeter | Repetir dibujos sobre contornos cerrados. |
 | Shapes/Shape Color Optimizer | Combinar colores compatibles o reducir degradados. |
+| Shapes/Simplify Drawing | Reducir puntos de un dibujo ASS con una tolerancia ajustable. |
 | Tools/Style to Tags | Convertir propiedades del estilo en etiquetas. |
+| Tools/After Effects Keyframes | Exportar posición, escala y giro para After Effects. |
+| Tools/Split at Visual Changes | Dividir una línea al detectar cambios en la región elegida. |
+| Tools/Remove Redundant Zero Tags | Retirar etiquetas con valor cero que no cambian la apariencia. |
 | Font Manager | Revisar o sustituir fuentes y editar o clonar estilos. |
 | Frame Fades | Elegir fundidos por fotograma o limpieza de continuidad. |
-| Frame Fades/In / Out | Fijar entrada / salida desde el fotograma actual. |
+| Frame Fades/In | Ajustar el fundido de entrada hasta el fotograma actual. |
+| Frame Fades/Out | Ajustar el fundido de salida desde el fotograma actual. |
 | Frame Fades/Clean | Retirar fundidos internos entre grupos continuos. |
 | Text Shuffler | Mezclar textos conservando propiedades de cada evento. |
 
@@ -154,9 +156,10 @@ Los planos se resuelven con estilo, resolución y geometría existente. Deben se
 | Modo | Operación |
 | --- | --- |
 | Copy Exact (same plane) | Copia perspectiva, posición y origen. |
-| Copy Static Plane (keep `pos`) | Copia el plano y conserva la posición de destino. |
+| Copy Static Plane (keep `\pos`) | Copia el plano y conserva la posición de destino. |
 | Copy Move Plane (whole plane) | Traslada plano y origen a la posición de destino. |
 | Copy w/ corner swap | Reordena esquinas según la permutación. |
+| Rotar plano actual | Gira o refleja cada línea seleccionada sobre su propio plano. |
 | Mass FSC (lock quad) | Cambia escalas X/Y y reproyecta para conservar el cuadrilátero. |
 | Scale Quad (3D Box) | Escala alrededor del centro. |
 | Bake Extradata | Convierte el plano guardado en marcador de texto transportable. |
@@ -164,6 +167,8 @@ Los planos se resuelven con estilo, resolución y geometría existente. Deben se
 | Identity reproject | Recalcula etiquetas del plano actual. |
 
 Los modos de copia siguen los grupos de fuente/destino descritos en Tag Editor. Hay copias exactas, espejos, giros y permutaciones. Se omiten cuadriláteros inválidos.
+
+En **Rotar plano actual**, elige **BCDA** para girar 90° a la derecha, **DABC** para girar 90° a la izquierda o **CDAB** para girar 180°. **BADC** refleja en horizontal y **DCBA** en vertical. Las líneas con `\move` conservan el movimiento y los tiempos. Rhea omite los planos inválidos y las líneas cuya geometría cambia dentro del texto o durante la animación.
 
 El origen puede conservar el del destino, usar el centro o minimizar fax. La escala compara PlayResY con LayoutResY o, si falta, con la altura de vídeo. Rhea consulta las diferencias relevantes y recuerda el aviso durante la sesión.
 
@@ -190,6 +195,8 @@ Repeticiones y huecos se calculan desde longitud del contorno y ancho de unidade
 Optimiza dibujos estáticos compatibles mediante `kite.ShapeOptimizer`. Modos: Auto, Similar colors y Full gradient. Intensidades: Balanced, Fidelity y Aggressive. El umbral OKLab cero usa la intensidad elegida; su tolerancia está acotada para limitar el error de color.
 
 **Max. bands** pide al menos dos bandas y no puede superar la cantidad de elementos de entrada. Se admiten escalas de dibujo altas, incluida `p7`, mientras el factor sea finito.
+
+El optimizador conserva el orden de los dibujos. Si las formas superpuestas impiden que **Full gradient** respete ese orden, prueba con **Similar colors**.
 
 Se muestra la reducción propuesta y, si está activada, se confirma antes de aplicar. Si las formas son incompatibles o no existe una reducción aceptable, se conservan los originales.
 
@@ -221,7 +228,7 @@ Los formularios inválidos conservan el borrador. Los nombres clonados deben ser
 
 ## Toolbox
 
-**Style to Tags** usa `AssContext.styleBake`. Permite elegir propiedades, proteger familias existentes, omitir ceros y expandir resets. La alineación explícita conserva su prioridad; los resets no introducen otra alineación de línea. Los resets activos usan sus estilos reales; se conservan comentarios y resets anidados. El acceso antiguo Taggerize abre esta herramienta.
+**Style to Tags** usa `AssContext.styleBake`. Permite elegir propiedades, proteger familias existentes, omitir ceros y expandir resets. La alineación explícita conserva su prioridad; los resets no introducen otra alineación de línea. Los resets activos usan sus estilos reales; se conservan comentarios y resets anidados.
 
 **Frame Fades/In** usa `tiempo del fotograma − inicio`; **Out**, `fin − tiempo del fotograma`. El cursor debe estar dentro de todos los diálogos sin comentar seleccionados. Se conserva el otro componente del fundido. Datos inválidos cancelan antes de editar.
 
@@ -233,7 +240,7 @@ La configuración se guarda entre sesiones. Los ajustes anteriores se importan a
 
 ## Split at Visual Changes y Simplify Drawing
 
-**Tools → Split at Visual Changes** integra el antiguo script suelto. Selecciona una línea, carga vídeo y define una región rectangular; un clip rectangular estático puede servir de guía. Ajusta diferencia de color, porcentaje global y porcentaje por bloque. Revisa los tramos antes de generar. **Conservar animación** reajusta los tiempos de los tags; **Congelar por tramo** evalúa el primer frame de cada tramo. Puede conservar la original comentada y retirar el clip guía. Rechaza karaoke y efectos temporales no compatibles antes de escribir.
+Carga el vídeo, selecciona una línea y abre **Tools → Split at Visual Changes**. Delimita una región rectangular o usa un clip rectangular estático como guía. Ajusta diferencia de color, porcentaje global y porcentaje por bloque. Revisa los tramos antes de generar. **Conservar animación** reajusta los tiempos de los tags; **Congelar por tramo** evalúa el primer frame de cada tramo. Puede conservar la original comentada y retirar el clip guía. Rechaza karaoke y efectos temporales no compatibles antes de escribir.
 
 **Shapes → Simplify Drawing** reduce puntos sobre rectas y convierte Bézier cúbicas casi rectas en segmentos rectos. La tolerancia predeterminada es **0.05 unidades de dibujo en p1**, antes de escala o perspectiva; **0** elimina solo geometría colineal. Comprueba los puntos y controles originales para limitar el error de cada pasada, conserva extremos, esquinas, retrocesos, contornos separados y curvas con detalle. Los B-splines quedan intactos. Solo modifica secciones de dibujo de las líneas seleccionadas; conserva tags, texto y metadatos. Una tolerancia positiva permite una pequeña diferencia geométrica, que puede ampliarse con la escala. La rasterización de bordes puede variar ligeramente incluso con tolerancia cero.
 

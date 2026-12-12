@@ -1,4 +1,4 @@
-# AddTexture 2.2.1
+# AddTexture 2.2.2
 
 English | [Español](es/AddTexture.md) | [Index](../README.md#documentation)
 
@@ -24,7 +24,7 @@ ASSFoundation parses structured drawing sections when available; the fallback us
 
 | Option | Behavior |
 | --- | --- |
-| Preserve colors | Keeps source primary colors and groups drawings by color. Otherwise the texture uses the target text's primary color. |
+| Preserve colors | Groups consecutive drawings of the same primary color. Red, green, red produces three events in that order. With this option off, all drawings use the target text’s primary color. |
 | Clip to text | Intersects texture geometry with the text outline. Without this option, generated lines carry the text outline as a clip. |
 | Copy alpha/fad | Copies visibility tags, including visibility transforms, using the shared tag parser. Other transform contents are omitted. |
 | Extra tags | Inserts the supplied overrides into generated drawings. Default: zero border and shadow. |
@@ -35,7 +35,7 @@ The texture is scaled uniformly to cover the target bounding box and centered ov
 
 Large output prompts for review above 20,000 estimated lines and can continue. Processing checks cancellation while preparing groups and while inserting. The insertion transaction restores subtitles if it fails or is cancelled. Increasing tolerances can remove detail; retaining more geometry increases processing and rendering cost.
 
-## Configuration and dependencies
+## Settings
 
 Your options are saved for the next run. Paste the drawing again when starting a new texture.
 

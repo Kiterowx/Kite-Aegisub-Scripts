@@ -1,10 +1,12 @@
-# Allure 1.2.8
+# Allure 1.2.9
 
 English | [Español](es/Allure.md) | [Index](../README.md#documentation)
 
 Allure saves reusable sign styles and transforms selected layers around a shared pivot. The interface is available in English and Spanish.
 
-Menu root: `Allure`
+Open **Allure** for Makeup and Posing. Under `: Kite Hotkeys :/Allure/`, **Makeup/Open** and **Posing/Open** open the same panel.
+
+The **Posing** shortcuts use the steps set in **Config**. **Move X +** moves the sign right and **Move X -** moves it left. **Move Y +** moves it down and **Move Y -** moves it up. **Rotate Z +** and **Rotate Z -** use the configured rotation mode and pivot.
 
 ## Makeup
 
@@ -55,7 +57,7 @@ Rectangular clip bands can be recognized as a common horizontal or vertical fami
 
 ## Posing: position, pivot and motion
 
-For a line without `\pos` or `\move`, Posing resolves position from PlayRes, style alignment, legacy `\a` or modern `\an`, and line/style margins. A line containing only a clip therefore still has a text anchor. Explicit `\move` endpoints move together; its time arguments remain unchanged.
+For a line without `\pos` or `\move`, Posing resolves position from PlayRes, style alignment, `\a` or `\an`, and line/style margins. A line containing only a clip therefore still has a text anchor. Explicit `\move` endpoints move together; its time arguments remain unchanged.
 
 The group center is the center of the bounds of the selected anchors and move endpoints. **First line** uses the first selected row, whereas the active source line is the reference for preset capture. A custom pivot uses script coordinates. Positive relative resize enlarges the stack; `-50` halves it. A resize must leave a positive size.
 

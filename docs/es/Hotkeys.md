@@ -1,12 +1,12 @@
-# Hotkeys 2.0.4
+# Hotkeys 2.0.5
 
 [English](../Hotkeys.md) | Español | [Índice](../../README.es.md#documentación)
 
-Hotkeys permite consultar acciones, gestionar favoritos, migrar atajos y editar preferencias compartidas. Sus entradas predeterminadas son **: Kite Hotkeys :/Sync** y **: Kite Hotkeys :/Config**. La raíz guardada o un menú personalizado de DependencyControl pueden cambiar su ubicación. Requiere UI 1.5.1; las demás macros funcionan sin este editor.
+Hotkeys permite consultar acciones, gestionar favoritos, migrar atajos y editar preferencias compartidas. Sus entradas predeterminadas son **: Kite Hotkeys :/Sync** y **: Kite Hotkeys :/Config**. La raíz guardada o un menú personalizado de DependencyControl pueden cambiar su ubicación. Hotkeys requiere `kite.UI` 2.0.5 o posterior. Las demás macros pueden usar los módulos compartidos sin instalar Hotkeys.
 
 ## Sincronizar atajos existentes
 
-Sync lee el JSON de atajos de Aegisub y la configuración de DependencyControl. Propone actualizar rutas por cambios conocidos de nombre, espacio de nombres o menú personalizado. Conserva cada contexto de teclado y sus teclas; para asignar teclas nuevas, usa las preferencias de Aegisub.
+Sync lee el JSON de atajos de Aegisub y la configuración de DependencyControl. Propone actualizar rutas por cambios conocidos de nombre, espacio de nombres o menú personalizado. Conserva cada contexto de teclado y sus teclas; para asignar teclas nuevas, usa las preferencias de Aegisub. Sync conserva la ruta cuando no puede identificar dónde empieza el comando.
 
 La revisión muestra todas las rutas anteriores y propuestas. **Apply** aplica la migración; **Close/Cancel** deja el archivo intacto. Si varias rutas apuntan al mismo comando, sus teclas se combinan sin duplicados. En una cadena A → B y B → C, cada asignación se toma del estado original: las teclas de A no se desplazan dos veces. Una correspondencia que no cambia de ruta conserva el atajo.
 

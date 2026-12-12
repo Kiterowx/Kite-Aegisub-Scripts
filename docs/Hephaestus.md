@@ -1,8 +1,8 @@
-# Hephaestus
+# Hephaestus 2.2.1
 
 English | [Español](es/Hephaestus.md) | [Index](../README.md#documentation)
 
-Hephaestus adds seven tools to Aegisub's Automation menu. On 64-bit Windows, close Aegisub and run [`hephaestus.exe`](https://github.com/Kiterowx/Hephaestus/releases/latest/download/hephaestus.exe). Choose **Install all** to install the tools, their models and the Aegisub macro. Use the installer to keep the executable and the Lua modules on the same version.
+Hephaestus adds seven tools to Aegisub’s Automation menu. Use the [Windows x64 installer](HephaestusInstall.md) that matches the macro version. Choose **Install all** to install the tools, their models and the macro.
 
 Open **Hephaestus → Automata** and choose a tool.
 
@@ -18,21 +18,21 @@ Open **Hephaestus → Automata** and choose a tool.
 
 ## Warp
 
-Select the sign's text and layers, then open **Warp → Corner Pin** or **Warp → 3D surfaces**. For a moving sign, choose **Apply motion track** and select the track JSON saved by Motion. **Restore originals** recovers the subtitle events that make up the sign.
+Select the layers of the sign. **Warp → Open editor** and **Warp → Corner Pin** both open the four-corner editor. Choose **3D surfaces** to edit faces and meshes. **Apply motion track** reads a JSON track saved by Motion. **Restore originals** recovers the original subtitle events.
 
 In **Faces**, choose the whole sign, a layer or a glyph before assigning a face. Assigning a face to the whole sign or layer also moves glyphs with individual face assignments in that selection. In **Texture**, Alt-click a visible glyph to select it directly. Drag the depth slider for a visual adjustment, or click the number and enter an exact value.
 
-Fit the mesh to the sign, then scale the content around a movable pivot. Enable **Deform clips** to transform clips together with the sign.
+Scale the content around the movable pivot. Unlock **Aspect** to adjust each axis separately. Clips stay fixed by default. Enable **Deform clips** to move them with the sign.
 
 ## Muxing
 
-Both modes use the included MKVToolNix tools.
+Both modes use the bundled MKVToolNix tools. When selecting fonts for ASS text, Muxing checks the requested weight and italics. If the exact variant is unavailable, it looks for the closest match that covers the text.
 
 If MKVToolNix completes with a warning, the result dialog shows the output path and the warning. The file is saved after its track, chapter and attachment inventory passes verification.
 
 **Muxing → Open** includes unsaved edits to subtitle lines. Save any changes to embedded fonts or graphics first, since Muxing reads those from the ASS file. Choose the tracks, chapter source, fonts and output file. To use only the chapters from another MKV, add it with **Add tracks**, clear its track checkboxes and select it under **Chapters**.
 
-In **Muxing → Tagged release**, enter the title, track languages and chapters. Type a release group or choose a saved one. A successful mux saves the group for next time. Leave the episode blank for a film. The filename includes the resolution, codecs and CRC32.
+For **Muxing → Tagged release**, select one video track, one audio track and one ASS track. Enter the title, track languages and chapters. Type a release group or choose a saved one. Leave the episode blank for a film. Muxing saves the group after a successful export and includes the CRC32 in the filename.
 
 ## Settings
 

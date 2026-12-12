@@ -2,7 +2,7 @@ local function initializeScript()
 script_name = "Allure"
 script_description = "Reusable ASS styling and pivot-aware sign posing"
 script_author = "Kiterow"
-script_version = "1.2.8"
+script_version = "1.2.9"
 script_namespace = "kite.Allure"
 
 local DependencyControl = require("l0.DependencyControl")
@@ -15,29 +15,24 @@ local depRec = DependencyControl({
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        { "kite.Core", version = "2.0.0",
+        { "kite.Core", version = "2.1.0",
           url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.Core", version = "2.0.0",
-          url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-          feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.PyBridge", version = "2.0.1",
+        { "kite.PyBridge", version = "2.0.5",
           url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
         { "l0.dkjson", version = "0.8.0",
           url = "https://github.com/TypesettingTools/DependencyControl",
           feed = "https://raw.githubusercontent.com/TypesettingTools/DependencyControl/master/DependencyControl.json" },
         { "aegisub.re" },
-        { "kite.UI", version = "2.0.1",
+        { "kite.UI", version = "2.0.5",
           url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.AssContext", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        { "kite.AssContext", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
     },
 })
-depRec:requireModules()
-local KiteCore, LineOps, PyBridge, json, Re, KiteUI = depRec:requireModules()
-LineOps = LineOps.LineOps
-local AssContext = require("kite.AssContext")
+local KiteCore, PyBridge, json, Re, KiteUI, AssContext = depRec:requireModules()
+local LineOps = KiteCore.LineOps
 local AllureCore, Store = {}, {}
 
 local styleFields = {
@@ -1436,13 +1431,18 @@ local function applyTemplateToLine(template, target, options)
 end
 
 local function templateAnchor(template)
-    if template and template.source_box then
-        return template.source_box.anchor_x, template.source_box.anchor_y
+    if not template then return nil end
+    local box = template.source_box
+    if box then
+        local x, y = KiteCore.finiteNumber(box.anchor_x), KiteCore.finiteNumber(box.anchor_y)
+        if x and y then return x, y end
     end
-    if template and template.source_anchor then
-        return tonumber(template.source_anchor.x), tonumber(template.source_anchor.y)
+    local anchor = template.source_anchor
+    if anchor then
+        local x, y = KiteCore.finiteNumber(anchor.x), KiteCore.finiteNumber(anchor.y)
+        if x and y then return x, y end
     end
-    return template and firstProgramPoint(template.program)
+    return firstProgramPoint(template.program)
 end
 
 local function nonnegativeLayerShift(templates, targetLayer)
@@ -3475,7 +3475,7 @@ depRec:registerMacros({
     { hotkeyPath("Posing", "Rotate Z -"), "Rotate the selected sign by the configured negative step", posingHotkey("posing_rotation_minus") },
 }, false)
 
-require("kite.UI").publishActions()
+KiteUI.publishActions()
 
 return Allure
 
@@ -3495,7 +3495,7 @@ local function loadScript()
 end
 local loaded, failure = loadScript()
 if loaded then
-    for _, action in ipairs(registrations) do registerMacro(unpack(action)) end
+    for _, action in ipairs(registrations) do registerMacro(unpack(action, 1, 5)) end
 else
     registerMacro(script_name, script_description, function(subs, selection, active)
         if not loaded then

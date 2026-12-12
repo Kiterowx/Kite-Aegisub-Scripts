@@ -5,12 +5,12 @@
 **Hephaestus → Automata → Mask** toma una muestra del fotograma actual y crea un clip vectorial, un clip inverso, un dibujo o un parche de reparación. Sitúa el cursor de vídeo en el fotograma que quieres usar y selecciona la línea de diálogo que recibirá el resultado.
 
 1. Marca la figura y el fondo con puntos o delimita la figura con un rectángulo. Pulsa **Segment** y revisa el contorno en la vista previa.
-2. Para una superficie plana, abre **Surface profile**. Puedes definir la superficie con un clip completo o usar un clip para limitar la búsqueda a su interior. Los controles de tinta permiten elegir qué trazos se eliminan al reconstruir el fondo.
+2. Para crear un parche, elige **Painted mask** si quieres usar la zona que marcaste o **Surface detection** para detectar una superficie. **Use whole clip** usa toda la zona del clip. **Find inside clip** limita la búsqueda a su interior. Ajusta la reconstrucción en **Surface profile**.
 3. Elige **Clip**, **Inverse clip**, **Shape** o **Repair patch**. Pulsa **Apply** para aplicar el resultado a las líneas seleccionadas.
 
 ## Salidas
 
-**Clip** y **Inverse clip** conservan el texto y las demás etiquetas de la línea. **Shape** inserta el contorno después de cada línea de origen, en la capa inmediatamente superior. **Repair patch** sustituye cada línea seleccionada por los dibujos que reconstruyen el fondo y conserva sus tiempos y su capa. Puedes deshacer la operación en Aegisub.
+**Clip** e **Inverse clip** conservan el texto y las demás etiquetas. **Shape** inserta el contorno una capa por encima del original. **Repair patch** sustituye el original por dibujos en la misma capa y con los mismos tiempos. Si la línea pertenece a Motion o Warp, Mask la conserva e inserta el parche a continuación. Los dibujos nuevos quedan independientes del vínculo.
 
 ## Lazo magnético
 

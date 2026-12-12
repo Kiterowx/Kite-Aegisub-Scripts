@@ -1,8 +1,8 @@
-# Kiri-Shot 1.0.0
+# Kiri-Shot 1.0.1
 
 [English](../KiriShot.md) | Español | [Índice](../../README.es.md#documentación)
 
-Kiri-Shot reúne capturas PNG, secuencias, recortes con alfa, preparación de máscaras y exportación de vídeo social. Se instala como `automation/autoload/kite.KiriShot.lua`. Usa las bibliotecas compartidas de la suite; no carga Social Clip ni Snapshoter. Guarda las copias anteriores fuera de las rutas activas de autoload.
+Kiri-Shot guarda capturas y secuencias PNG, recorta clips y dibujos y exporta vídeo o subtítulos a partir de máscaras ASS. Instala `automation/autoload/kite.KiriShot.lua` con sus [dependencias](Dependencies.md#dependencias-por-script).
 
 ## Interfaz por tareas
 
@@ -11,13 +11,13 @@ Abre **Kiri-Shot**, elige una tarea y pulsa **Abrir tarea**. La cabecera muestra
 | Tarea | Resultado |
 | --- | --- |
 | Capturas · líneas seleccionadas | PNG en el punto medio, inicio/final, inicio/medio/final o fotograma actual de los diálogos seleccionados. |
-| Capturas · lista de fotogramas | PNG de los índices indicados, desde cero. Acepta `120f, 130f` y las anotaciones compatibles del gestor anterior. |
+| Capturas · lista de fotogramas | Captura los fotogramas indicados. La numeración empieza en cero. Por ejemplo, `120f, 130f` selecciona dos fotogramas. |
 | Capturas · secuencia PNG | Intervalo completo de la selección. Puede generar vídeo limpio, vídeo con subtítulos y subtítulos transparentes. |
 | Recorte · clip o dibujo | Rectángulo del clip o alfa renderizado de clip/dibujo; con recorte o cuadro completo. |
 | Recorte · rectángulo manual | PNG de una región X/Y/ancho/alto, expresada en píxeles del vídeo. |
 | Captura · mayor superposición | Primer fotograma con más diálogos seleccionados simultáneos. |
 | Vídeo social | Exportación MP4/MKV o del diálogo adaptado como ASS, usando las máscaras del guion. |
-| Preparar máscaras | Crear máscaras, corregir su Y, centrar los subtítulos en X o retirar las antiguas vistas Y. |
+| Preparar máscaras | Crear máscaras, ajustar su altura, centrar subtítulos en X o eliminar vistas Y. |
 
 **Cambiar tarea** vuelve al selector y conserva el borrador de la sesión. **Ajustes** abre la configuración común; cancelar ese panel descarta solo sus cambios. **Cerrar** no ejecuta ninguna operación. Las capturas no modifican eventos; las operaciones sobre máscaras y subtítulos conservan sus transacciones y puntos de deshacer.
 
@@ -33,22 +33,14 @@ Consulta los [detalles del motor de capturas](KiriShotCaptures.md) para la preci
 
 ## Máscaras y vídeo social
 
-En **Preparar máscaras**, elige la operación y pulsa **Aplicar**. Crear máscaras utiliza los tiempos seleccionados y conserva los eventos de origen. Corregir Y y centrar X actúan sobre la selección. Limpiar vistas Y retira únicamente los eventos auxiliares con el efecto antiguo reconocido y puede utilizarse sin vídeo cargado.
+En **Preparar máscaras**, elige una tarea y pulsa **Aplicar**. **Crear máscaras** usa los tiempos seleccionados y conserva los eventos originales. **Corregir Y** y **Centrar subs X** modifican la selección. **Limpiar vistas Y** solo retira eventos auxiliares con el efecto `Kite Social Y Preview` y funciona sin vídeo.
 
-El formato de salida se comparte entre la preparación de máscaras y el panel de vídeo. Se conservan los identificadores `Kite Social Mask`, `Kite Social Y Preview` y `_kite_socialclip_centered` para reconocer proyectos anteriores.
+Los paneles de máscaras y vídeo comparten el formato de salida. **Exportar vídeo** genera un MP4 con diálogo adaptado o con la composición ASS original, o un MKV con diálogo ASS que puedes activar o desactivar. **Solo ASS** guarda los subtítulos adaptados sin codificar vídeo. Consulta los [perfiles de vídeo y las máscaras](KiriShotVideo.md).
 
-**Vídeo social** ofrece **Exportar vídeo** y **Solo ASS**. Elige el archivo al exportar. Los perfiles conservan las opciones anteriores: MP4 con diálogo adaptado, MP4 con la composición ASS exacta y MKV con diálogo ASS activable. Se mantienen el recorte animado, reparto de solapes, eliminación de huecos, audio, fuentes disponibles y protección del guion activo.
-
-Consulta los [detalles del motor de vídeo social](KiriShotVideo.md) para las restricciones de geometría, adaptación de subtítulos y perfiles.
-
-## Ajustes, migración y atajos
+## Ajustes y atajos
 
 **Ajustes** contiene una ruta común de FFmpeg, FFprobe, velocidad de libx264 y tasa AAC. FFmpeg se usa tanto en capturas como en vídeo. FFmpeg debe incluir PNG, libass y los filtros de cada operación; el vídeo usa libx264 y AAC.
 
-Las preferencias se guardan bajo `kite.KiriShot`, separadas en captura, vídeo social y ajustes comunes. En la primera sesión se leen las preferencias anteriores de ambas macros, incluidas sus configuraciones JSON antiguas. Las preferencias de origen se conservan. Se guardan al ejecutar una tarea o pulsar **Guardar** en Ajustes.
+Kiri-Shot guarda por separado las preferencias de captura, vídeo y uso común. Para conservar los cambios, ejecuta una tarea o pulsa **Guardar**. Si el selector indica que hay dos rutas de FFmpeg, revisa la ruta común en **Ajustes**.
 
-Si las dos macros tenían rutas personalizadas de FFmpeg diferentes, se toma la de Social Clip y se muestra un aviso en el selector. Si Social Clip usaba el valor predeterminado, se toma la ruta de Snapshoter. Puedes cambiar la ruta común en Ajustes.
-
-Se registran los accesos directos **`: Kite Hotkeys :/Kiri-Shot/Capturas`** y **`: Kite Hotkeys :/Kiri-Shot/Vídeo social`**. Los atajos y favoritos anteriores se reasignan a esos destinos al cargar Kiri-Shot. Las entradas obsoletas de sus catálogos se vacían para evitar acciones duplicadas.
-
-La macro depende de `kite.UI`, `kite.Core`, `kite.PyBridge`, `kite.ShapeOptimizer`, `kite.AssContext`, `a-mo.LineCollection`, `l0.ASSFoundation`, `myaa.ASSParser` y `tstools.Yutils`. DependencyControl gestiona estas bibliotecas; las dependencias transitivas, como SubInspector, conservan sus requisitos habituales.
+Puedes asignar atajos a `: Kite Hotkeys :/Kiri-Shot/Capturas` y `: Kite Hotkeys :/Kiri-Shot/Vídeo social`.

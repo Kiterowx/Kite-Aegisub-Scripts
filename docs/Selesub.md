@@ -1,8 +1,8 @@
-# Selesub 2.2.0
+# Selesub 2.2.1
 
 English | [Español](es/Selesub.md) | [Index](../README.md#documentation)
 
-Selesub finds subtitle events, selects or comments matches, deletes confirmed matches, manages groups of field values, and transfers selected events through ASS files. It also registers twenty navigation actions for hotkeys.
+Selesub finds subtitle events, selects or comments matches, deletes confirmed matches, manages groups of field values, and transfers selected events through ASS files. You can assign shortcuts to 21 selection and navigation actions.
 
 Menu: `Selesub`.
 

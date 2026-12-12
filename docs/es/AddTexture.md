@@ -1,4 +1,4 @@
-# AddTexture 2.2.1
+# AddTexture 2.2.2
 
 [English](../AddTexture.md) | Español | [Índice](../../README.es.md#documentación)
 
@@ -24,7 +24,7 @@ ASSFoundation interpreta las secciones de dibujo; LineOps sirve como alternativa
 
 | Opción | Comportamiento |
 | --- | --- |
-| Preserve colors | Conserva los colores primarios originales y agrupa los dibujos por color. Si se desactiva, usa el color primario del texto de destino. |
+| Preserve colors | Agrupa dibujos consecutivos del mismo color primario. Rojo, verde, rojo genera tres líneas en ese orden. Al desactivar la opción, todos los dibujos usan el color primario del texto de destino. |
 | Clip to text | Calcula la intersección entre la textura y el contorno del texto. Si se desactiva, añade el contorno como clip. |
 | Copy alpha/fad | Copia las etiquetas de visibilidad, incluidas sus transformaciones; omite los demás cambios de esas transformaciones. |
 | Extra tags | Añade las etiquetas indicadas a los dibujos. Por defecto, elimina borde y sombra. |
@@ -35,7 +35,7 @@ La textura se escala uniformemente para cubrir el rectángulo del texto y se cen
 
 Por encima de 20 000 líneas estimadas se solicita confirmación. Puedes cancelar durante la preparación o la inserción; un error o una cancelación restaura los subtítulos. Una tolerancia mayor puede eliminar detalle; conservar más geometría aumenta el coste de procesamiento y renderizado.
 
-## Configuración y dependencias
+## Configuración
 
 Las opciones se guardan para la próxima ejecución. Pega el dibujo de nuevo cuando quieras aplicar otra textura.
 
