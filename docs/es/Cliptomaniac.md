@@ -1,8 +1,8 @@
-# Cliptomaniac 0.4.9
+# Cliptomaniac 0.5.0
 
 [English](../Cliptomaniac.md) | Español | [Índice](../../README.es.md#documentación)
 
-Cliptomaniac edita clips ASS, usa guías para colocar o transformar texto y convierte líneas animadas en eventos por fotograma. **Cliptomaniac** abre el selector; **Cliptomaniac/Help**, la referencia. Las 40 acciones individuales están bajo **: Kite Hotkeys :/Cliptomaniac/**. Las barras dentro de un nombre usan el carácter de ancho completo para no crear otro submenú.
+Abre **Cliptomaniac** para editar clips ASS, colocar texto con guías o trabajar fotograma a fotograma. **Cliptomaniac/Help** explica las 41 acciones. Puedes asignar atajos en **: Kite Hotkeys :/Cliptomaniac/**.
 
 ## Elegir la geometría de origen
 
@@ -13,18 +13,25 @@ Cliptomaniac edita clips ASS, usa guías para colocar o transformar texto y conv
 | Mover varias líneas juntas | Guía recta de dos puntos y Clip to reposition. |
 | Cambiar giro o inclinación | Una guía define FRZ, FAX o FAY. Debe tener longitud y dirección utilizables. |
 | Ajustar perspectiva | Clip to perspective usa cuatro esquinas; Complete quadrilateral parte de tres. |
+| Seguir un `\move` | Move clip with line desplaza el clip con el texto o cubre todo el recorrido. |
 | Convertir animación | Animated clip to FBF muestrea por fotogramas; Export clip track to AE exporta datos. |
 | Revisar geometría | Clip diagnostics informa del clip; Measure clip mide longitudes y ángulos. |
 
-La mayoría de las acciones toma el primer clip o guía utilizable. Rectángulos, vectores y clips inversos son entradas distintas. La posición de una línea puede proceder del estilo, alineación, márgenes y resolución sin `\pos` explícito. Los márgenes de evento tienen prioridad. La escala vectorial debe convertirse antes de interpretar coordenadas como píxeles. AssContext, ASSFoundation y las herramientas de perspectiva resuelven resets y estados temporales.
+La mayoría de las acciones usa el primer clip o guía válido. Comprueba si la acción admite un rectángulo, un trazado vectorial o un clip inverso. Las coordenadas corresponden a la resolución del guion. Si el dibujo tiene otra escala, tenla en cuenta al medir distancias en píxeles.
 
-Selecciona diálogos y abre una acción. Las directas se ejecutan inmediatamente; las demás muestran controles. Cancelar opciones regresa al selector si se abrió desde el panel principal. Language cambia inglés/español. Las preferencias se guardan por acción y migran desde `kite-cliptomaniac.json`; los fallos de escritura se notifican. Hotkeys es opcional.
+Si la línea no lleva `\pos`, Cliptomaniac calcula su posición a partir de la alineación, los márgenes y la resolución del guion. Los márgenes de la línea tienen prioridad sobre los del estilo.
+
+Selecciona las líneas de diálogo y elige una acción. Las acciones directas se ejecutan de inmediato. Si abriste las opciones desde el panel principal, **Cancel** te devuelve a ese panel. Para cambiar de idioma, pulsa **Español** o **English**.
+
+Cliptomaniac guarda las preferencias por acción e importa los ajustes anteriores de `kite-cliptomaniac.json`. Si no puedes guardar un cambio, revisa el registro. La macro Hotkeys es opcional.
 
 ## Fotogramas y franjas
 
-FBF usa los tiempos del vídeo y excluye el límite final. Clip only conserva el texto original cuando solo se anima el clip; si otras etiquetas temporales necesitan evaluarse, usa el estado completo. Los tiempos de karaoke se ajustan a cada fragmento. Merge identical une eventos vecinos solo si coinciden su contenido y campos relevantes. Max frames limita la salida después de unir: empieza en 400, admite enteros no negativos y **0** lo desactiva.
+FBF usa las marcas de tiempo del video desde el inicio de la línea hasta antes del final. Conserva los tiempos exteriores de la línea original. Si no hay fotogramas visibles o los cortes no se pueden guardar en centésimas de segundo, la selección queda intacta. **Unir iguales** combina eventos consecutivos idénticos. **Máx. de fotogramas** limita el total de eventos FBF de la selección después de unirlos. El valor inicial es 400. Usa 0 para quitar el límite. **Comentar original** conserva la línea de origen como comentario.
 
-Create lines inserta una copia por franja y conserva la fuente; Comment source la comenta. Sin Create lines se aplica la primera franja a la fuente. Horizontal avanza en X y Vertical, en Y. Las franjas rectangulares vecinas se solapan medio píxel para reducir juntas. Se puede cancelar durante generación e inserción; un error o cancelación restaura el archivo.
+Activa **Crear líneas** para obtener una copia por franja. Usa **Comentar original** para ocultar la línea de origen. Si desactivas **Crear líneas**, solo se aplica la primera franja a la línea original.
+
+**Horizontal** divide el ancho y **Vertical** divide el alto. Para evitar huecos, cada franja rectangular se extiende medio píxel más allá del borde compartido. El límite de fotogramas no se aplica a las franjas. Un tamaño pequeño puede generar muchas líneas. Al cancelar, se recuperan la selección y las líneas originales.
 
 ## Acciones
 
@@ -36,7 +43,7 @@ Añade puntos conservando la forma. **Add by** elige distancia o cantidad. **Dis
 
 ### Adjust by clip scale
 
-Usa dos trazos como medidas de origen y destino. **Axis** elige ancho, alto o ambos. Puedes modificar `fscx`, `fscy`, `fs`, `fsp`, `bord`, `shad` y `blur` —incluido edge blur—. **Show report** muestra el porcentaje aplicado.
+Usa dos trazos como medidas de origen y destino. En **Eje**, elige el ancho, el alto o ambos. Puedes ajustar `fscx`, `fscy`, `fs`, `fsp`, `bord` y `shad`. La casilla `blur` ajusta tanto `\blur` como `\be`. Activa **Mostrar reporte** para ver el porcentaje aplicado.
 
 ### Align to clip
 
@@ -44,13 +51,15 @@ Acción directa. Lleva la posición al punto más cercano del trayecto.
 
 ### Animated clip to FBF
 
-Convierte la línea animada en eventos por fotograma. **Bake source** elige estado completo o solo clip. **Max frames** limita la salida; cero desactiva el límite. **Merge identical** une estados vecinos equivalentes. **Comment source** conserva el original comentado.
+Carga un video y selecciona una línea con clip y movimiento, transformaciones, fundido o karaoke. Si el clip está animado, se necesita un rectángulo inicial y otros del mismo tipo en las transformaciones. Un clip fijo conserva su posición aunque el texto se mueva. Para que lo acompañe, usa **Mover clip con la línea**.
+
+**Solo clip** calcula el clip en cada fotograma y ajusta los tiempos de las demás transformaciones. **Línea completa** también calcula los valores de esas transformaciones. Ambos modos calculan la posición de `\move` y ajustan los tiempos de karaoke.
 
 ### Autofit clip to text
 
 Ajusta el clip al texto. **Mode** elige la parte; **Section axis**, división horizontal o vertical; **Margin**, expansión o reducción; **Tolerance**, simplificación; **Sections**, cantidad; **Index**, sección personalizada; **Bleed**, solape entre secciones; **No shrink**, impide reducir respecto al clip anterior; **Style pad**, incluye borde, sombra y desenfoque.
 
-**Transform maxima** mide los límites renderizados de todos los fotogramas, respeta `\an` e ignora clips solo durante la medida. Necesita vídeo. Consolida clips en uno estático conservando su tipo.
+**Incluir movimiento y transformaciones** mide los límites renderizados de todos los fotogramas, respeta `\an` e ignora clips solo durante la medida. Necesita video. Consolida clips en uno estático conservando su tipo.
 
 ### Bezier clip to curved text
 
@@ -94,11 +103,13 @@ Convierte una posición fija en movimiento usando el primer trazo. **Remove guid
 
 ### Clip to perspective
 
-Usa cuatro esquinas como plano de perspectiva. **Corner order** define su lectura; **Origin**, el anclaje resultante; **Remove guide clip**, la retirada de la guía.
+Usa un rectángulo o cuatro lados rectos. Cliptomaniac ordena las esquinas por su posición en pantalla, sin depender de la longitud del texto. **Corner order** permite girar o invertir ese orden. **Origin** elige el ancla. **Remove guide clip** quita la guía después de proyectar.
+
+Puedes conservar las transformaciones de color. Aplica la perspectiva antes de animar la posición, la escala o el giro, o usa fotogramas con geometría fija.
 
 ### Clip to reposition
 
-El primer clip recto seleccionado de dos puntos define un desplazamiento común para todas las líneas. Conserva su disposición relativa. **Remove guide clip** retira solo esa referencia; los demás clips se desplazan con sus líneas.
+Traza una recta de dos puntos desde la posición de origen hasta el destino. La primera guía desplaza todas las líneas seleccionadas, sus clips y los planos de perspectiva guardados. **Remove guide clip** quita solo esa guía.
 
 ### Clip to shape
 
@@ -106,11 +117,13 @@ Acción directa. Convierte el primer clip en dibujo editable.
 
 ### Complete quadrilateral
 
-Acción directa. Añade D a A-B-C cerrando direcciones opuestas en el plano de perspectiva.
+Traza dos lados rectos en un mismo clip vectorial. Con tres puntos, Cliptomaniac elige la unión más probable sin depender del orden del trazo. Para indicar cuál es la esquina común, dibuja dos trazos que compartan un extremo, por ejemplo `m 30 120 l 30 40 m 30 40 l 180 40`. Deja abierta la cuarta esquina.
+
+La acción usa primero el plano guardado o `\_persp`. Si la línea ya tiene giro en X o Y, puede usar el plano del texto proyectado. En los demás casos estima la cuarta esquina a partir de los tres puntos, incluso sin video. Varios planos pueden dar los mismos tres puntos. Comprueba el resultado sobre el cartel antes de aplicar **Clip to perspective**. Si alguna línea tiene una guía o un plano guardado inválidos, la selección queda intacta.
 
 ### Copy clip/iclip
 
-Acción directa. Copia el primer clip a los destinos seleccionados correspondientes o de la primera línea al resto.
+Copia el primer clip fijo a las líneas correspondientes o desde la primera al resto. Omite destinos con clips animados o con varios clips.
 
 ### Merge clip/iclip
 
@@ -122,23 +135,23 @@ Los trazos se añaden como contornos separados, conservando guías abiertas, cur
 
 Crea un clip alrededor del texto, incluida inclinación y perspectiva. **Margin** amplía o reduce; **Tolerance** simplifica; **Style pad** incluye borde, sombra y desenfoque. **Replace existing clip** sustituye el primero.
 
-**Transform maxima** combina los límites renderizados de todos los fotogramas, con vídeo cargado. Respeta `\an`, ignora clips durante la medida y ya incluye la apariencia visible del estilo. Al reemplazar, consolida todos los clips en uno estático y conserva clip o iclip.
+**Incluir movimiento y transformaciones** combina los límites renderizados de todos los fotogramas, con video cargado. Respeta `\an`, ignora clips durante la medida y ya incluye la apariencia visible del estilo. Al reemplazar, consolida todos los clips en uno estático y conserva clip o iclip.
 
 ### Create strip clips
 
-Divide un clip o el área del texto en franjas. **Strip mode** elige dirección; giro y perspectiva se detectan. **Strip size** fija el tamaño aproximado. **Create new lines** duplica por franja; **Comment source** comenta el original. Sin guía, **Transform maxima** puede medir toda la animación; requiere vídeo.
+Selecciona un rectángulo, un vector de cuatro lados o texto sin guía. **Franjas** define la dirección y **Tamaño** fija el grosor aproximado en píxeles. Sin guía, **Incluir movimiento y transformaciones** mide el área que ocupa el texto durante toda la animación. Esta opción requiere video.
 
 ### Expand clip margin
 
-**Margin** positivo amplía el clip y negativo lo reduce. **Tolerance** controla la simplificación.
+Un **Margin** positivo amplía el clip y uno negativo lo reduce. Si el margen elimina el ancho o el alto, el clip queda intacto. **Tolerance** controla la simplificación del trazado.
 
 ### Export clip track to AE
 
-Selecciona las líneas con clip. El comando concatena las muestras en orden temporal y muestra los datos de Position, Scale y Rotation de After Effects en la consola. Cuenta los fotogramas según los tiempos del vídeo. Si no detecta una tasa constante, indica los FPS de la composición de After Effects. Sin tiempos de vídeo, estima la cantidad de fotogramas a partir de esa tasa y la duración de cada línea.
+Selecciona las líneas con clip. El comando concatena las muestras en orden temporal y muestra los datos de Position, Scale y Rotation de After Effects en la consola. Cuenta los fotogramas según los tiempos del video. Si no detecta una tasa constante, indica los FPS de la composición de After Effects. Sin tiempos de video, estima la cantidad de fotogramas a partir de esa tasa y la duración de cada línea.
 
 ### Extract clip as mask line
 
-Acción directa. Crea una línea de dibujo a partir del primer clip.
+Crea un dibujo una capa por debajo de la línea original con el contorno del clip fijo, el color del estilo y `\bord0\shad0\blur1`. El texto y sus etiquetas quedan en la línea original. Si estaba en la capa 0, pasa a la 1 para dejar la máscara en la 0.
 
 ### Fit text to clip guide
 
@@ -150,7 +163,19 @@ Usa dos trazos como medidas anterior y posterior para añadir una animación de 
 
 ### Measure clip
 
-Acción directa. Muestra longitud y ángulo de los dos primeros trazos.
+Mide los dos primeros trazos en píxeles del guion y muestra sus ángulos. Si comparten un extremo, también indica el ángulo interior que se ve en la imagen.
+
+### Move clip with line
+
+Dibuja un solo clip fijo alrededor del texto en la posición inicial de `\move`. Selecciona la línea y elige la salida en **Mover clip con la línea**.
+
+- **Automática** añade un `\t` al rectángulo con los tiempos del movimiento. Los vectores siguen a la línea fotograma a fotograma. Los saltos instantáneos en un tiempo mayor que cero también usan fotogramas.
+- **Cubrir todo el recorrido** crea un rectángulo fijo que abarca el clip al inicio y al final. Deja visible el espacio entre ambos extremos, incluso fuera de la forma original. Requiere un `\clip` normal.
+- **Fotograma a fotograma** calcula la posición de la línea y desplaza el clip la misma distancia. También admite `\iclip`. Carga un video para las salidas que usan fotogramas.
+
+Con `\move(100,100,200,150,100,600)\clip(80,90,120,110)`, **Automática** añade `\t(100,600,\clip(180,140,220,160))`. **Cubrir todo el recorrido** cambia el clip por `\clip(80,90,220,160)`. Ambas conservan el `\move` original.
+
+Esta acción traslada el clip. Para incluir cambios de tamaño o giro del texto, usa **Crear clip alrededor del texto** con **Incluir movimiento y transformaciones**. Si el clip ya está animado, usa **Clip animado a FBF**. Convierte los segmentos de spline en rectas o curvas cúbicas antes de mover el clip.
 
 ### New clip shape
 
@@ -166,7 +191,7 @@ Acción directa. Lleva las líneas al punto medio de su clip o del primero selec
 
 ### Rect clip to vector
 
-Acción directa. Convierte un rectángulo en trayecto editable.
+Convierte un rectángulo fijo en un trazado editable. ASS no admite animar un clip vectorial con `\t`. Para convertir rectángulos animados, aplica primero **Clip animado a FBF**.
 
 ### Rectangle from diagonal
 
@@ -178,9 +203,14 @@ Acción directa. Elimina puntos alternos conservando la validez de cada forma.
 
 ### Rescale by rectangle clip
 
-Ajusta etiquetas de tamaño al rectángulo. **Fit** mantiene todo el texto dentro; **Fill** cubre el área; **Stretch** usa factores distintos para ancho y alto. **Center** lleva `\pos` al anclaje del rectángulo según la alineación. **Remove guide clip** retira la guía. Puedes escalar `\fscx`, `\fscy`, espaciado, borde, sombra y desenfoque.
+Dibuja un `\clip` o `\iclip` rectangular y elige qué propiedades ajustar. Si tienes una guía vectorial y te sirve el rectángulo que la contiene, usa primero **Clip vectorial a rectangular**.
 
-Requiere un clip rectangular; se rechazan vectores. Si lo necesitas vectorial, conviértelo después.
+- **Encajar** mantiene el texto dentro del rectángulo. **Rellenar** cubre el área. **Estirar** ajusta ancho y alto por separado.
+- **Centrar** coloca `\pos` según la alineación. Las líneas con `\move` conservan su movimiento.
+- **Quitar clip guía** elimina el rectángulo después del ajuste.
+- **Ancho** y **alto** modifican `\fscx` y `\fscy`. El espaciado sigue la escala horizontal.
+- El borde, la sombra y el desenfoque usan la media geométrica de ambas escalas. Las etiquetas de borde y sombra con valores separados para X e Y siguen la escala de cada eje.
+- **Mostrar reporte** indica los porcentajes aplicados en X e Y.
 
 ### Shape to clip
 
@@ -203,7 +233,7 @@ Acción directa. Convierte el trayecto en su rectángulo envolvente mínimo.
 - Una guía de (100,200) a (140,220) representa (+40,+20) en Clip to reposition.
 - Trazos de longitud 100 y 150 dan una proporción 1.5. Adjust by clip scale la aplica; Measure & transform clip la anima.
 - Un evento de 120 ms a 25 FPS genera tres intervalos por fotograma sin unir. Un límite de 2 lo rechaza sin editar; cero lo permite.
-- Las medidas aproximadas de fuente requieren revisión visual. Transform maxima mide cada fotograma y puede tardar en eventos largos.
+- Las medidas aproximadas de fuente requieren revisión visual. La medición del movimiento y las transformaciones abarca cada fotograma y puede tardar en eventos largos.
 - Se admiten inclinaciones de magnitud superior a 100 si son finitas y no singulares. Guías degeneradas, denominadores casi nulos y dimensiones inutilizables se rechazan.
 
 ## Dependencias

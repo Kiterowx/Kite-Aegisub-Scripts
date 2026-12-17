@@ -60,6 +60,6 @@ Install **ILL Library** (`ILL.ILL`) 1.8.2 or later to enable this option. It int
 
 ## Output size, cancellation and settings
 
-There is no fixed limit on the number of generated strips or lines. Generation checks cancellation while building strips and inserting events. A transaction restores the subtitle file if a failure or cancellation interrupts the operation. Large output still requires proportional memory and Aegisub processing time; increase strip thickness when the visual result permits it.
+There is no fixed limit on the number of generated strips or lines. If you cancel while generating or inserting strips, or if either step fails, Gradient Row restores the original subtitles. To save memory and processing time, use thicker strips when the image allows it.
 
 See [Dependencies](Dependencies.md) for the module names and installation feeds.

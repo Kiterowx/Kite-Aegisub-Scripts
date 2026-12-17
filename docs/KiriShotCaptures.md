@@ -42,7 +42,7 @@ Capturas · lista de fotogramas, Capturas · secuencia PNG and Captura · mayor 
 
 Examples: `120`, `120f`, `F120`, `120f, 130f`, or one entry per line. Spaces, commas and semicolons separate entries. Existing annotation lines such as `120f > P1 fade 6f` are accepted: the suffix after `>` is ignored, as are recognized `fade` annotations. A leading `--` is removed for compatibility with such lists.
 
-Ranges such as `120-130` are not expanded. Negative, malformed, overflowing and out-of-range frame tokens are reported before processing. Frame indices are zero-based and constrained by Aegisub's signed integer frame API, not by a capture-count ceiling.
+Frame numbers start at zero. Kiri-Shot does not expand ranges such as `120-130`. It reports invalid frame numbers and those outside the video before capture.
 
 The initial list first uses frame markers from selected events' Effect fields when those markers fall inside the selected time intervals. Otherwise it uses the current frame if it belongs to an interval, then the beginning of each merged interval. Without timed selected events it uses the current video frame.
 

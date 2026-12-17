@@ -19,7 +19,7 @@ Abre **Kiri-Shot**, elige una tarea y pulsa **Abrir tarea**. La cabecera muestra
 | Vídeo social | Exportación MP4/MKV o del diálogo adaptado como ASS, usando las máscaras del guion. |
 | Preparar máscaras | Crear máscaras, ajustar su altura, centrar subtítulos en X o eliminar vistas Y. |
 
-**Cambiar tarea** vuelve al selector y conserva el borrador de la sesión. **Ajustes** abre la configuración común; cancelar ese panel descarta solo sus cambios. **Cerrar** no ejecuta ninguna operación. Las capturas no modifican eventos; las operaciones sobre máscaras y subtítulos conservan sus transacciones y puntos de deshacer.
+**Cambiar tarea** vuelve al selector y conserva el borrador de la sesión. **Ajustes** abre la configuración común. Si cancelas, solo se descartan los cambios de ese panel. **Cerrar** no ejecuta ninguna operación. Las capturas dejan los eventos intactos. Puedes deshacer los cambios en máscaras y subtítulos. Si la edición falla, Kiri-Shot restaura las líneas originales.
 
 ## Capturas y secuencias
 

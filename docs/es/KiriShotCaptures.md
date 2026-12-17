@@ -42,7 +42,7 @@ Capturas · lista de fotogramas, Capturas · secuencia PNG y Captura · mayor su
 
 Admite `120`, `120f`, `F120`, `120f, 130f` o una entrada por línea. Espacios, comas y punto y coma separan entradas. En anotaciones como `120f > P1 fade 6f` se ignora lo posterior a `>` y las anotaciones fade reconocidas. Se retira un `--` inicial por compatibilidad.
 
-Los intervalos como `120-130` no se expanden. Se notifican números negativos, inválidos, desbordados o fuera del vídeo antes de procesar. La numeración empieza en cero y está limitada por la API entera de Aegisub, no por una cantidad máxima de capturas.
+Los fotogramas se numeran desde cero. Kiri-Shot no expande intervalos como `120-130`. Antes de capturar, avisa si hay números inválidos o fuera del vídeo.
 
 La lista inicial toma primero marcadores del campo Effect que caigan en los intervalos seleccionados. Si no hay, usa el fotograma actual cuando pertenece a ellos y, después, el inicio de cada intervalo combinado. Sin selección temporal usa el fotograma actual.
 

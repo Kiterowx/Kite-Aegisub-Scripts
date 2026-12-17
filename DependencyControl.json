@@ -21,58 +21,6 @@
     "ILL": "https://raw.githubusercontent.com/TypesettingTools/ILL-Aegisub-Scripts/main/DependencyControl.json"
   },
   "macros": {
-    "kite.AddTexture": {
-      "name": "AddTexture",
-      "description": "Apply pasted ASS drawing textures clipped to selected text outlines",
-      "author": "Kiterow",
-      "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-      "channels": {
-        "main": {
-          "version": "2.2.2",
-          "released": "2026-12-12",
-          "default": true,
-          "files": [
-            {
-              "name": ".moon",
-              "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/autoload/kite.AddTexture.moon",
-              "localFilePath": "automation/autoload/kite.AddTexture.moon",
-              "sha1": "E00FE959182CFBF23E00D7A0DAB0907EBED4697C"
-            }
-          ],
-          "requiredModules": [
-            {
-              "moduleName": "tstools.Yutils",
-              "feed": "https://raw.githubusercontent.com/TypesettingTools/Yutils/master/DependencyControl.json",
-              "version": "1.0.0"
-            },
-            {
-              "version": "2.3.0",
-              "url": "https://github.com/TypesettingTools/zeref-Aegisub-Scripts",
-              "feed": "https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json",
-              "moduleName": "ZF.main"
-            },
-            {
-              "version": "0.5.0",
-              "url": "https://github.com/TypesettingTools/ASSFoundation",
-              "feed": "https://raw.githubusercontent.com/TypesettingTools/ASSFoundation/master/DependencyControl.json",
-              "moduleName": "l0.ASSFoundation"
-            },
-            {
-              "version": "2.0.5",
-              "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-              "feed": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
-              "moduleName": "kite.UI"
-            },
-            {
-              "version": "2.1.0",
-              "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
-              "feed": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
-              "moduleName": "kite.Core"
-            }
-          ]
-        }
-      }
-    },
     "kite.Allure": {
       "name": "Allure",
       "description": "Reusable ASS styling and pivot-aware sign posing",
@@ -188,15 +136,15 @@
       "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
       "channels": {
         "main": {
-          "version": "0.4.9",
-          "released": "2026-12-12",
+          "version": "0.5.0",
+          "released": "2026-12-18",
           "default": true,
           "files": [
             {
               "name": ".moon",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/autoload/kite.Cliptomaniac.moon",
               "localFilePath": "automation/autoload/kite.Cliptomaniac.moon",
-              "sha1": "D964C9B8213F62E2920966D45545041C9BDAF52F"
+              "sha1": "91D4C9238DEEBAFEFB8F8F2C3137A432A0C85EA3"
             }
           ],
           "requiredModules": [
@@ -414,20 +362,20 @@
     },
     "kite.Obake": {
       "name": "Obake",
-      "description": "Build and maintain ASS transform/tag effects.",
+      "description": "Edit ASS tags, build transitions and split animated lines.",
       "author": "Kiterow",
       "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
       "channels": {
         "main": {
-          "version": "0.4.9",
-          "released": "2026-12-12",
+          "version": "0.5.0",
+          "released": "2026-12-18",
           "default": true,
           "files": [
             {
               "name": ".moon",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/autoload/kite.Obake.moon",
               "localFilePath": "automation/autoload/kite.Obake.moon",
-              "sha1": "23D36E811582947F07F0BB0CBB5BCE263BB3067F"
+              "sha1": "15E8A478D5BB53E79AC88F9AA8150D94C76AF751"
             }
           ],
           "requiredModules": [
@@ -464,6 +412,18 @@
               "moduleName": "kite.AssContext",
               "feed": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
               "version": "2.1.0"
+            },
+            {
+              "version": "1.2.1",
+              "url": "https://github.com/TypesettingTools/arch1t3cht-Aegisub-Scripts",
+              "feed": "https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json",
+              "moduleName": "arch.Perspective"
+            },
+            {
+              "moduleName": "kite.ShapeOptimizer",
+              "feed": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
+              "version": "2.0.2",
+              "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts"
             }
           ]
         }
@@ -476,15 +436,15 @@
       "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
       "channels": {
         "main": {
-          "version": "2.5.0",
-          "released": "2026-12-12",
+          "version": "3.1.0",
+          "released": "2026-12-18",
           "default": true,
           "files": [
             {
               "name": ".lua",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/autoload/kite.RheaSigns.lua",
               "localFilePath": "automation/autoload/kite.RheaSigns.lua",
-              "sha1": "8F0FF3F71883EAAAC95F08B94465B7F717747A64"
+              "sha1": "A9606753B5091C40BB864AE263C0B9322CBFA852"
             }
           ],
           "requiredModules": [
@@ -562,6 +522,18 @@
               "moduleName": "arch.Util",
               "feed": "https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json",
               "version": "0.1.0"
+            },
+            {
+              "feed": "https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json",
+              "moduleName": "arch.Math",
+              "url": "https://github.com/TypesettingTools/arch1t3cht-Aegisub-Scripts",
+              "version": "0.1.10"
+            },
+            {
+              "feed": "https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json",
+              "moduleName": "ZF.main",
+              "url": "https://github.com/TypesettingTools/zeref-Aegisub-Scripts",
+              "version": "2.3.0"
             }
           ]
         }

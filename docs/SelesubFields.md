@@ -34,7 +34,7 @@ If a group currently has different target values, its right-hand entry is `<mixe
 
 ## Applying and persistence
 
-The operation prepares all changes first, checks cancellation during preparation and insertion, and applies one transaction. Failure or cancellation restores changes already written. Only changed rows become the result selection; if nothing changes, the previous selection stays. The report counts changed groups, changed lines and skipped groups.
+You can cancel during preparation or editing. Fields restores the original lines on cancellation or error. It selects the rows that changed and keeps the previous selection if none changed. The report lists how many groups and lines changed and how many groups were skipped.
 
 The six grouping choices are saved. Enter pasted mappings and Single value text for each run. The list has no fixed group limit.
 

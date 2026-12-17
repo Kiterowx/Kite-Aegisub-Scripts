@@ -1,123 +1,132 @@
-# Obake 0.4.9
+# Obake 0.5.0
 
 English | [Español](es/Obake.md) | [Index](../README.md#documentation)
 
-Obake builds transform chains, applies animation and layer presets, connects pairs of visual states and generates random or alternating frame sequences.
+Select uncommented dialogue and open **Obake**. Choose an action and click **Execute** to run it or open its options. **Help** shows instructions for the selected action. Switching languages keeps your choice. **Obake/Help** works without a selection.
 
-## Commands and workflow
+## Commands
 
-The main **Obake** entry opens an action picker. **Execute** opens that action's options, or runs a direct action. **Help** displays contextual information. **Language** switches English/Spanish while retaining the chosen action. Canceling an options window returns to the picker; canceling the picker exits. **Obake/Help** is available without a dialogue selection.
+The ten shortcuts appear under `: Kite Hotkeys :/Obake/`, inside your custom DependencyControl menu if you have one.
 
-Eight additional commands are registered under `: Kite Hotkeys :/Obake/`, one per action below. They open the same options or direct operation as the picker. DependencyControl may add the user's saved custom menu prefix. The main and action commands require selected non-comment dialogue lines; ZigZag requires at least two, and In-Out requires valid pairs.
+| Action | Shortcut | Result |
+| --- | --- | --- |
+| Apply chain | `build t() chain` | Add a chain of transforms. |
+| Retime transforms | `retime t() tags` | Fit transform times to the current duration. |
+| In-Out tags | `create in/out t() tags` | Sample one line or merge pairs into transitions. |
+| Gunfight of Tags | `randomize numeric tags / FBF` | Vary selected values by line or frame. |
+| ZigZag lines | `alternate selected lines by frames` | Cycle through two or more lines. |
+| Animation FX | `apply animation presets` | Apply an animation preset. |
+| Border layers | `create border layers` | Place the fill above cumulative outlines. |
+| Color preset | `apply color-layer preset` | Separate fill, border, glow or shadow. |
+| Transform Splitter | `Transform Splitter` | Split an animation at the current frame. |
+| Tag Editor | `Tag Editor` | Copy, filter or adjust tags and align positions. |
 
-| Action | Shortcut | Input | Output |
-| --- | --- | --- | --- |
-| Apply chain | `build t() chain` | Selected lines and keyframe/shape settings | Initial tags followed by timed transforms |
-| Animation FX | `apply animation presets` | Selected lines and a preset | Modified lines or preset-specific replacement layers |
-| Color preset | `apply color-layer preset` | Selected lines | Fill/border, glow, shadow or cleaned layers |
-| Border layers | `create border layers` | Selected lines and enabled borders | One fill plus the enabled cumulative borders |
-| Retime transforms | `retime t() tags` | Existing timed transforms | Transform times scaled to the line duration |
-| In-Out tags | `create in/out t() tags` | Two selected lines per Effect value | One transition line; both sources become comments |
-| Gunfight of Tags | `randomize numeric tags / FBF` | Explicit numeric/hex tags | Randomized selected states or generated frame slices |
-| ZigZag lines | `alternate selected lines by frames` | Two or more selected visual states | Alternating states across their combined time range |
-
-Subtitle modifications use a transaction and one undo point. A write failure or cancellation during commit restores the document. Output selection follows generated replacements; In-Out selects the newly created lines.
-
-Your preferences are saved between sessions. Cancel closes the form without applying it.
+Each action takes one undo step. If you cancel or a write fails, the original lines stay intact. Obake selects the generated lines.
 
 ## Transform chains
 
-The common-tag grid provides text to copy into keyframe rows. Each row contains a time and a tag payload, without braces. The editor displays eight rows per page with a visible row range. **Previous/Next** preserve edits. **Add+** duplicates the last row and opens the last page; **Rem-** removes the last row while retaining at least two. **Reset** restores the default chain. There is no total keyframe ceiling.
+Copy tags from the grid or type them without braces. Enter a time and the tags to reach at that time in each row. The editor shows eight rows per page. **Previous** and **Next** keep your edits. **Add+** copies the last row and opens its page. **Rem-** removes the last row, leaving at least two. **Reset** restores the default chain.
 
-**Strip existing transforms** removes actual top-level `\t` calls before adding the chain. Comments containing example tags remain comments. The generated tags go in the leading override block, or in a new block before the text/comment. Optional acceleration accepts any finite positive value; nonpositive input uses the default acceleration. Small values are serialized without being rounded to zero.
+Select **Strip existing `\t`** to replace the current transforms. Obake adds the chain to the leading override block or creates one before the text. Use a positive acceleration. Zero selects the default.
 
 | Shape | Interpretation of Value |
 | --- | --- |
-| Manual keyframes | Uses all rows; Value and Delay do not define the row timeline |
+| Manual keyframes | Uses all rows. Value and Delay do not define the row timeline |
 | Once (one-way) | First row to last row over the available interval |
 | Out and back | First to last, then back to first, in two equal halves |
 | Yoyo (N cycles) | Integer number of forward/back cycles, minimum one |
 | Pulse (ms) | Duration of each alternating half-cycle, minimum one millisecond |
 | Steps (N) | Number of interpolated target states, minimum two |
 
-Manual times use **Percent** of the line duration or **Milliseconds**, and are confined to that line's interval. Rows are sorted by time; the last row wins when several share a time. The earliest payload is the initial state, followed by transforms between consecutive retained rows. A single retained nonempty payload acts as a static initial state.
+Manual times use **Percent** of the line duration or **ms from start**, and are confined to that line's interval. Rows are sorted by time. The last row wins when several share a time. The earliest payload is the initial state, followed by transforms between consecutive retained rows. A single retained nonempty payload acts as a static initial state.
 
 The other shapes use the first and last payloads. Delay can be zero, milliseconds from the start, a percentage, or the current frame. It shifts the animation start and preserves the event times. A delay at the line's end leaves no animation interval.
 
-Steps evaluate each target with ASSFoundation and the shared ASS context. Multiple scalar tags, colors, rectangular clips, style defaults and ordered resets use the same evaluation rules as frame sampling. For example, four steps from `\fscx100\fscy50` to `\fscx200\fscy150` target 125/75, 150/100, 175/125 and 200/150. These are successive transform targets, not instantaneous hold frames. ASS's restrictions on transformable properties still apply.
+The **Steps** option calculates values, colors and rectangular clips from the style and tags, including resets. For example, four steps from `\fscx100\fscy50` to `\fscx200\fscy150` target 125/75, 150/100, 175/125 and 200/150. Each step is a transform. ASS's restrictions on transformable properties still apply.
 
-The entire selection is checked before a chain is committed. A zero-duration member is reported instead of silently applying only to the other members.
+Obake checks the entire selection and stops if any line has zero duration.
 
 ## Animation FX
 
-The form provides Preset, Strip existing transforms, optional Acceleration, Step in milliseconds, Amount and two colors. Each preset uses the controls described below; unused controls do not affect that preset. Generated effects retain the original text unless the preset explicitly splits it.
+The form provides Preset, Strip existing transforms, optional Acceleration, Step in milliseconds, Amount and two colors. Each preset uses the controls described below. Unused controls do not affect that preset. Generated effects retain the original text unless the preset explicitly splits it.
 
 When valid karaoke cues are present, the start of the second karaoke block supplies an internal cue. Its time must lie strictly inside the line. `\kt` establishes an absolute karaoke start, and repeated duration tags in one override block use the last duration. Comments and tags nested inside transforms do not become cues. Presets using that cue remove the karaoke tags while keeping other formatting. Otherwise, frame-dependent actions use the current video frame.
 
 | Preset | Result and relevant controls |
 | --- | --- |
-| Blur In | Blur 8 → 0; optional acceleration |
-| Blur Out | Blur 0 → 8; optional acceleration |
-| Fade In | Global alpha FF → 00; optional acceleration |
-| Fade Out | Global alpha 00 → FF; optional acceleration |
-| Scale Up | X/Y scale 100 → 115; optional acceleration |
-| Scale Down | X/Y scale 115 → 100; optional acceleration |
-| Pop In | X/Y scale 40 → 100 and alpha FF → 00; optional acceleration |
-| Pop Out | X/Y scale 100 → 40 and alpha 00 → FF; optional acceleration |
+| Blur In | Blur 8 → 0. Optional acceleration |
+| Blur Out | Blur 0 → 8. Optional acceleration |
+| Fade In | Global alpha FF → 00. Optional acceleration |
+| Fade Out | Global alpha 00 → FF. Optional acceleration |
+| Scale Up | X/Y scale 100 → 115. Optional acceleration |
+| Scale Down | X/Y scale 115 → 100. Optional acceleration |
+| Pop In | X/Y scale 40 → 100 and alpha FF → 00. Optional acceleration |
+| Pop Out | X/Y scale 100 → 40 and alpha 00 → FF. Optional acceleration |
 | Color Flash | Color 1 → Color 2 over the first 30% of the available interval, then back |
-| Color Pulse | Alternates Color 1 and Color 2; Step is each half-cycle |
+| Color Pulse | Alternates Color 1 and Color 2. Step sets the length of each half-cycle. |
 | To Color (frame) | Transforms primary, outline and shadow colors to Color 1 from the cue/current frame until the end |
 | To Style (frame) | Starts those channels at Color 1 and reaches the line style's colors at the cue/current frame |
-| Border Pulse | One transition of outline 2 → 6; optional acceleration |
-| Glow Pulse | One transition of blur 1 → 8 and outline 2 → 4; optional acceleration |
-| Shake V / H / XY | Alternating Z rotation around a displaced origin; Step controls each half-cycle and Amount the angle |
-| Wobble (frz) | Alternating positive/negative Z rotation; Step and Amount |
-| Glitch | Random shear and integer spacing targets; Step and Amount |
-| Dramatic Pulse | Two layers: expanding fading glow and a smaller scale pulse that settles back; Color 1 and Step |
-| Flashback (fad) | Adds a 200 ms entrance/exit fade |
+| Border Pulse | One transition of outline 2 → 6. Optional acceleration |
+| Glow Pulse | One transition of blur 1 → 8 and outline 2 → 4. Optional acceleration |
+| Shake V / H / XY | Rotates around a displaced origin. Step sets the half-cycle and Amount sets the angle. |
+| Wobble (frz) | Alternates the direction of rotation using Step and Amount |
+| Glitch | Varies shear and spacing using Step and Amount |
+| Dramatic Pulse | Uses Color 1 and Step to create a fading glow and a second layer that returns to its original scale |
+| Flashback (fad) | Replaces existing fades with a 200 ms fade at each end |
 | Split Line | Reveals the second text part at the cue/current frame using two consecutive events |
 | Split Line Fad | Keeps the first part and introduces the second on a higher layer with a 250 ms fade |
-| Split Title | Two simultaneous layers: hidden fill on the lower copy and zero outline on the upper copy |
+| Split Title | Hides the fill on the lower layer and removes the outline from the upper layer |
 
-Color Pulse, Shake, Wobble and Glitch accept steps down to one millisecond. Dramatic Pulse retains its designed minimum 120 ms expansion and 180 ms settling endpoint, with the second endpoint also derived from 1.8 times Step. Border Pulse and Glow Pulse retain their historical names and each makes one transition.
+Color Pulse, Shake, Wobble and Glitch accept steps as short as 1 ms. Dramatic Pulse reserves time to return to 100% scale even on short lines. Flashback replaces existing fades. To Style applies the style colors immediately when the current frame coincides with the start.
 
-Shake resolves position through `AssContext`: it can inherit alignment, margins and resolution from the style/document when no explicit position is present. It creates a distant origin and rotates around it; its apparent movement depends on the selected axes and existing geometry. It is an artistic rotational effect rather than a translation track.
+Shake uses the explicit position or the position set by the style and margins. It rotates the text around a distant origin. Use an unrotated line without `\r` resets.
 
-For Split Line and Split Line Fad, use karaoke text such as `{\k20}First{\k80}Second`, or insert `|` between the two parts and place the video cursor strictly inside the event. The pipe is removed. An invalid/outside cue does not create negative-duration events. Ordinary splitting translates the existing transform, movement, fade and karaoke time coordinates so that shortening an event does not restart its effects. Split Line Fad replaces the new layer's old fade with its own entrance fade. Inline styles and visibility tags can still deliberately override the preset's initial tags.
+For **Split Line** and **Split Line Fad**, use `{\k20}First{\k80}Second` or place `|` between the two parts and move the video cursor inside the line. With `\k20`, the second part appears at 200 ms and stays visible until the end. Split Line Fad gives it a 250 ms fade on a higher layer. Every selected line needs a valid break.
 
 ## Color and border layers
 
 | Color preset | Layer behavior |
 | --- | --- |
-| Decompose (Fill + Border) | Lower copy hides fill while retaining border/shadow; upper copy keeps fill and removes outline/shadow |
-| Blur + Glow | Lower copy uses blur 3 and global alpha 80; upper copy gains blur 0.6 only when no explicit top-level blur exists |
-| Shadtrick (Shadow Layer) | Lower copy exposes shadow using the small X-shadow displacement required by the trick; upper copy removes shadow |
+| Decompose (Fill + Border) | Lower copy hides fill while retaining border/shadow. Upper copy keeps fill and removes outline/shadow |
+| Blur + Glow | Lower copy uses blur 3 and global alpha 80. Upper copy gains blur 0.6 only when no explicit top-level blur exists |
+| Contour Shadow | The lower layer draws a hollow shadow. The upper copy has no shadow. |
+| Shadow Trick | The lower layer ends in `\alpha&HFF&\4a&H00&\xshad0.001\yshad0\1a&HFE&`. The shadow also covers the inside of the letters. |
 | Double Border Blur | Fill on top, normal border with blur 0.4 in the middle, doubled outline with blur 2 below |
 | Clean Layers (Flatten) | Each selected line loses alpha tags and CAL markers and moves to layer 0 |
 
-Double Border Blur uses the largest nonnegative border value set on the line. If none is set, it uses the style outline or 2 when the style is unavailable. Clean Layers processes each selected line separately.
+Double Border Blur uses the largest nonnegative border value set on the line. If none is set, it uses the style outline or 2 when the style is unavailable.
 
 Border layers provide four individually enabled controls B1–B4 with nonnegative sizes and colors. Sizes are cumulative in enabled order. For B1=1 and B2=2, the inner outline is 1 and the outer outline is 3. The fill sits above all borders. No enabled border produces no replacement. Generated groups receive `[CAL-NNN]` markers while preserving unrelated Effect content.
 
-Layer helpers remove conflicting selected properties, including their animated occurrences, and append the requested values after reset tags. This is deliberate when making an exact fill, outline or blur layer. Unrelated tags and comments remain available.
+Obake removes conflicting tags from each layer, including those inside `\t`, and reapplies the new values after `\r`. Other tags and comments stay intact.
+
+Hide the upper copy to compare the two shadows. **Clean Layers** also removes alpha overrides inside `\t` while keeping other transform targets. Each line stays separate.
 
 ## Retime transforms
 
-This direct action infers each line's source duration from the greatest explicit transform endpoint and scales explicit `\t(t1,t2,...)` times to that line's current duration. It does not change the event times. The public dispatch options also accept `retime_source`, `retime_target` and `retime_info`.
+Use **retime t() tags** to fit an animation to the current line duration. Obake uses the largest positive end time in the `\t` tags, even if that tag comes first. It does not store the previous duration or move the line boundaries.
 
-Untimed `\t(tags)` and `\t(accel,tags)` remain tied to the line's duration. Balanced nested arguments such as rectangular clips remain intact; comments containing transform examples are ignored. If no timed transform can be changed, the action reports that condition.
+For example, `\t(100,500,\blur4)` on a 1,000 ms line becomes `\t(200,1000,\blur4)`. If the last 500 ms were a deliberate pause, retiming removes that pause. Moving both boundaries by the same amount keeps the duration. Moving just one changes it. In both cases Obake uses the current tags to infer the source duration.
+
+`\t(tags)` and `\t(accel,tags)` already follow the line duration. An end time of 0 means the end of the line. If you know the previous duration, pass `retime_source` in milliseconds to `dispatch` to preserve a proportional pause. It also accepts `retime_target` and `retime_info`. Invalid transform arguments stop the entire operation.
+
+## Transform Splitter
+
+Move the video cursor inside the selected lines and run **Transform Splitter**. The current frame belongs to the second part. The shortcut uses Aegisub's frame boundary rounded to centiseconds. In `dispatch`, `split_time` is an absolute video time in milliseconds.
+
+Try `{\1c&H0000FF&\t(0,400,\1c&H00FF00&)\t(400,1000,\1c&HFF0000&)}Text` on a 1,000 ms line. At 600 ms the change from red to green is complete. The second part starts one third of the way from green to blue and follows the original curve. The interval `-200,400` tells the renderer that 200 ms of the transition have already elapsed.
+
+The splitter preserves acceleration, overlapping transforms, `\move`, `\fad` and `\fade`. Each line must contain a transform and span the cut. Karaoke, nested transforms and cuts at either boundary stop the operation before any line changes.
 
 ## In-Out tags
 
-Select exactly two non-comment dialogues for each distinct Effect value. Empty Effect is a valid group, so four selected lines with empty Effect do not form two inferred pairs. The pair is ordered by time, with row order breaking ties.
+**One line.** Open a video and select a line. Obake comments the source and creates one sample at each end. The intervening frames stay empty. A one-frame line produces one sample. At 25 fps a line from 0 to 1,000 ms leaves frames 0 and 24 visible. Edit the second sample, select both and run the command again to merge them.
 
-The two endpoints must have compatible style, layer and margins. Their leading override blocks supply visual states. Differing animatable tags become transforms; differing positions become a move. Static properties that cannot animate must match. A differing rectangular clip can interpolate only when both endpoints use the same clip type. A differing vector clip is rejected because ASS cannot animate its path through `\t`.
+**Two or more lines.** Select two lines per **Effect** value. Four blank values form an invalid group. Obake sorts each pair by time, then by row. It comments the sources and selects the transition, which spans the earliest start to the latest end, including gaps.
 
-Position coordinates and clip/fade arguments must be complete finite values; signs and scientific notation are accepted. A string such as `1x` is rejected instead of being partially interpreted as 1. Both endpoints require explicit placement, or both may inherit placement; a pair with only one explicit position is diagnosed.
+Match the style, layer, margins and static tags. Put `\r` before the other tags. If you specify a value at the start, write it at the end too, even if it matches the style. Supported leading tags become `\t` targets. Either specify both positions or inherit both. Only matching types of rectangular clips can change. Vector clips must be identical.
 
-Existing transforms, full fades and karaoke require baking/removal first because merging their time domains would change them. Leading `\fad` is supported: the first endpoint contributes the entrance and the second the exit. Differing inline overrides around identical visible text are diagnosed. When visible bodies differ, a dialog lets you choose either text or cancel.
-
-Each successful pair produces one event spanning the earliest start to latest end, including any gap. The originals become comments. Their unrelated text and Effect data remain on those source rows. All pairs must succeed before the transaction is applied.
+Resolve or remove `\t`, `\fade` and karaoke tags before merging. Leading `\fad` contributes the first entrance and the second exit. When the text differs, choose which one to keep. With identical text the inline overrides must also match. Obake checks all pairs before writing.
 
 ## Gunfight of Tags
 
@@ -125,10 +134,10 @@ The form lists numeric and hexadecimal tags actually found in the selection, wit
 
 | Control | Meaning |
 | --- | --- |
-| Min / Max | Random additive change; reversed bounds are normalized |
-| Step | Quantization of the random change; zero permits continuous values |
+| Min / Max | Random additive change. Reversed bounds are normalized |
+| Step | Quantization of the random change. Zero permits continuous values |
 | Dec | Output decimal precision, 0–8 |
-| Seed | A repeatable seed; zero chooses a fresh local seed |
+| Seed | A repeatable seed. Zero chooses a fresh local seed |
 | Link | Share the change per value, line, tag, line axis or tag axis |
 | X / Y | Enable the corresponding coordinate components |
 | Scalar/discrete | Enable scalar, discrete and color/alpha values |
@@ -142,22 +151,56 @@ The form lists numeric and hexadecimal tags actually found in the selection, wit
 | Count selection as FBF unit | Treat a multiple-line selection as an existing sequence instead of splitting each event |
 | Report | Show changed values, source lines, seed and generated/recognized frame information |
 
-With multiple selected lines and Count selection enabled, the sequence follows normalized subtitle row order. A period groups that many selected rows under the same random sequence/cache context. Existing event times remain unchanged; recognizing one-frame events is reported but does not impose that requirement.
+With multiple lines and **Count selection as FBF unit** enabled, Obake keeps the original times and groups consecutive selected rows by period. The lines can have different durations.
 
-With one source, or when Count selection is disabled, each source is split on loaded video timecodes. Original first/last event boundaries are preserved. The random change is applied to the source tags before evaluating the resulting temporal state at each slice's start. Ordered transforms, moves, fades, resets and karaoke use the shared context and the current document's styles. Thus a transform does not restart at each slice.
+With one line or the option off, Obake splits each changed source using the video timecodes. It applies the variation before sampling motion, colors and fades at the presentation time of the first frame in each slice. A period of 1 samples every frame. Longer periods hold each sample until the next slice.
 
-A period above one frame deliberately holds the sampled visual state for that slice. Use period 1 for full frame sampling. The period and output count have no fixed upper limits. Generation checks cancellation, and insertion is chunked to stay within Lua's argument limits. Memory and actual video frame availability remain practical constraints.
+The outer boundaries stay in place. The end is exclusive. At 25 fps, a line from 0 to 120 ms covers three frames at 0, 40 and 80 ms, even if Aegisub places the cuts between frames. Obake stops if a range contains no frames or ASS timing cannot separate them.
 
-Random generation uses its own seeded generator and does not reseed Lua's global random state. Byte ranges for color/alpha, discrete ASS domains, seed domain and output precision remain meaningful constraints.
+Gunfight preserves vector clip scale, comments and numbers after a tag value. Selecting `\k` leaves `\kt` intact. Start override blocks with `\`. Some renderers can interpret backslashes inside comments.
 
 ## ZigZag lines
 
 Select two or more visual states. The output covers the minimum selected start through the maximum selected end, including gaps, and cycles through the states in normalized row order. The period sets each slice's frame length. Originals are replaced and the resulting sequence is selected.
 
-For each slice, temporal tags are evaluated at the slice's absolute time relative to the chosen template's original start. A template's transform/fade can therefore already be complete when the combined range extends past its own end; it is not restarted each time that template reappears. Static templates remain static. Use coincident source ranges when all states should share a common animation timeline.
+Obake evaluates each state at the presentation time of the first frame in the slice relative to its source line. When a template appears again, its animation continues. Use matching time ranges to synchronize all the states.
+
+## Tag Editor
+
+Open **Obake → Tag Editor**. On first use, Obake imports your Tag Editor settings from Rhea and transfers the shortcuts and favorites it recognizes. If a binding is missing, assign it to `: Kite Hotkeys :/Obake/Tag Editor` in Aegisub preferences.
+
+Select uncommented lines. Use **Copy Tags** or **Keep Only** for the checked categories. For **Resize / transform** and **Pos Align**, select the action and click **Execute**.
+
+### Copy Tags
+
+Lines with the same **Effect** form a group. The first line in each repeated group supplies the tags. Blank values form one group. If every value is unique, the first selected line supplies all the others.
+
+**Read all source blocks** includes overrides after the first block. **Replace matching tags** removes only categories found on the source, including alternatives such as `\pos` and `\move`. **Append inside first block** puts the copied tags at the end of the first block. **Show result** reports the categories copied and the number of changed lines.
+
+### Keep Only
+
+Keep the checked categories and remove the others. Obake preserves text, comments and drawing mode. It filters the tags inside transforms too. Check the selected categories before applying this operation.
+
+### Resize / transform
+
+The checkboxes toggle categories in the detected set. For example, you can exclude an automatically detected font size and add position. Some missing values come from the style.
+
+| Mode | Calculation |
+| --- | --- |
+| Add | `value + amount` |
+| Percent | `value × (1 + amount / 100)` |
+| Transform | Append a `\t` over the line's duration for supported numeric tags. |
+
+A selected transform includes timing parameters and numeric values inside it. Colors and font names stay intact. Vector clip coordinates change in their own drawing scale. Use valid values for discrete tags such as alignment.
+
+In **Add** and **Percent** modes, adjustments to font size, spacing or scale preserve the four corners of a sign in perspective. If Obake cannot recover the plane, it leaves the selection unchanged.
+
+### Pos Align
+
+The first line sets the destination, and the second is the reference. Obake subtracts the second position from the first and shifts every line after the first by that amount. It uses `\pos`, the start of `\move` or the position set by the style and margins.
+
+**Keep org** moves the position or motion path. **Move org** also shifts the origin and clips, including clips inside transforms. If the positions coincide, different explicit origins can supply the offset.
 
 ## Dependencies
 
-Obake requires ASSFoundation, a-mo.Line, Core, UI, LineOps, AssContext and Color.
-
-Slice timing uses `AssContext.retimeSlice`. Transform, move, fade and karaoke clocks are preserved; reversed move intervals are normalized before shifting.
+DependencyControl installs `a-mo.Line`, ASSFoundation, Yutils, Perspective, `kite.Core`, `kite.UI`, `kite.AssContext` and `kite.ShapeOptimizer`. See the [dependency list](Dependencies.md).

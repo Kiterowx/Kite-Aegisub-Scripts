@@ -8,11 +8,11 @@ Open **Chrono Suite** to use the main panel. **Chrono Suite/Config** opens the s
 ## Start with the intended operation
 
 - To review existing timing: select dialogue, choose an Audit preset, inspect markers in Effect and correct flagged lines. Use the audit flags to guide a review of the scene.
-- To time dialogue against the audio, open [Hephaestus Timing](AutoTiming.md), choose **Lazy** or **Busy** and load the corresponding data. Use **Raw Timing** to check the detected speech boundaries before adding margins or snapping to keyframes.
+- To time dialogue, open [Hephaestus → Automata → Audio → Timing](AutoTiming.md#timing). Use **Raw Timing** for speech boundaries or **Full Timing** to adjust margins and snap to keyframes. **Lazy** uses a waveform. **Busy** uses voice and energy signals.
 - To edit text: choose a utility and execute with the intended selection. Multiple nonempty sections execute in the panel's defined order; leave unrelated sections empty.
 - To prepare delivery properties: open Final Data. Editing credits is separate from its optional whole-file cleanup; this option deliberately exceeds the current selection.
 
-Most text utilities exclude commented events and vector drawings. Timing and tag operations can explicitly include drawings; sorting, folds and comment management have their own event scope. Deleting and splitting operations return remapped selections. Count CPS, Select Time Range and Copy Fold provide inspection and selection operations. Final Data manages its own transaction. Use Undo to review a mutating operation, especially when combining utilities.
+Most text tools skip comments and drawings. Timing and tag operations can include drawings. Sorting, folding and comment tools each have their own scope. Deleting or splitting lines updates the selection. Use **Count CPS**, **Select Time Range** and **Copy Fold** to inspect or select lines. Use **Undo** to review changes, especially when combining tools.
 
 The main panel places Audit Markers on the left and Utility Tools on the right, with Data Import and Extra Tools below. Most audit results appear in the Effect field.
 
@@ -151,7 +151,7 @@ Each section offers an independent dropdown. An empty value skips that section d
 - Trim Trailing Spaces: removes trailing spaces.
 - Remove Duplicate Letters: removes consecutive duplicate letters.
 - Add Stutter: inserts stutter formatting in the text.
-- Add Ah Prefix: inserts an "ah" prefix at the start of the dialogue.
+- **Add Ah Prefix** adds `Ah,` and a space at the start of the dialogue. It removes the prefix if the line already starts with `Ah,` or `ah,`.
 - Normalize Stutter: normalizes repeated initials and applies stutter to [TT] rows.
 
 ### Tags / Comments
@@ -241,7 +241,7 @@ The import source is the text pasted into the Data Import box. An empty box skip
 
 ## Tools and direct buttons
 
-- **After Effects Keyframes:** available in [Rhea Signs → Tools](RheaSigns.md#after-effects-keyframes).
+- To export [After Effects Keyframes](RheaSigns.md#after-effects-keyframes), open **Rhea Signs** and choose the action under **Toolbox**.
 - **Text Replacer:** replaces visible text while preserving override tags.
 - **mpv QC:** reads notes exported from mpvQC in the format [hh:mm:ss.ms] [Type] Observation {suggested text}. The observation is written as [QC: …] in Effect and the suggestion is inserted as a comment block in the dialogue. Tolerance is defined in milliseconds.
 - **Text and Tag Cleanup:** removes selected visible signs, spacing tokens, comments, and known override tags without toggling them back on when absent.

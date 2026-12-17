@@ -18,7 +18,7 @@ Color animations are identified, but a static summary does not describe every mo
 
 ## Panel and commands
 
-The main command is **Zheus Color**. The other 17 actions are under `: Kite Hotkeys :/Zheus Color/`. Existing shortcuts and favorites migrate when the macro loads; preferences retain their identifier.
+The main command is **Zheus Color**. The other 17 actions are under `: Kite Hotkeys :/Zheus Color/`. Existing shortcuts and favorites migrate when the macro loads.
 
 | Command | Function |
 | --- | --- |
@@ -146,7 +146,7 @@ Actor palettes use text format v3. Names are percent-encoded to preserve Unicode
 
 Accessible palettes v3 contain version, profile, actors, original colors, remapping and gradients. Export saves remapped gradients. Import accepts v3 and v2, applies actors present in the selection and reports the rest.
 
-Palette tables are parsed by `Settings.parseLiteralTable` without executing Lua. Tables, keys, escaped strings, booleans and finite numbers are accepted; programs and malformed data are rejected. Zheus imposes no fixed size, depth or actor-count limit. Exports are atomic and report write failures.
+Zheus reads palette data without running Lua code. It accepts tables, keys, escaped strings, booleans and finite numbers. It rejects scripts and malformed data. Zheus reports any errors when saving.
 
 Your settings and custom profiles are saved between sessions. Previous settings are imported automatically.
 

@@ -102,8 +102,8 @@ Los subtítulos temporales se empaquetan con los adjuntos del vídeo de origen. 
 
 **Solo ASS** guarda el diálogo adaptado sin codificar vídeo. **Guardar además el ASS adaptado** añade ese archivo durante la exportación de vídeo; puede existir aunque una codificación posterior falle. El guion activo y el vídeo de origen no pueden elegirse como archivos de salida correspondientes. Sobrescribir otro archivo existente requiere la confirmación de la ventana del script.
 
-El vídeo se codifica en un archivo temporal y sustituye la salida solamente después de finalizar correctamente. Las escrituras ASS se realizan de forma atómica. Se limpian filtros, trayectorias, contenedores de subtítulos y vídeos temporales al finalizar o fallar. La cancelación del proceso la gestiona `kite.PyBridge.runProcess`, compartido con Moka Motion y las capturas de Kiri-Shot: ejecuta sin ventana de consola en Windows y recoge el diagnóstico del proceso.
+Kiri-Shot sustituye el vídeo de destino solo si la codificación termina correctamente. Elimina los archivos temporales incluso si falla la exportación.
 
 **Ajustes** guarda las rutas de FFmpeg y FFprobe, el preset de libx264 y la tasa AAC. Cancelar vuelve a la ventana principal sin guardar los cambios.
 
-Las modificaciones de subtítulos se protegen con una transacción que restaura el guion si una operación falla o se cancela. La selección se remapea después de insertar o eliminar líneas.
+Si cancelas una edición o esta falla, Kiri-Shot restaura los subtítulos. La selección se actualiza al insertar o eliminar líneas.

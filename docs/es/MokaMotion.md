@@ -62,7 +62,7 @@ El giro distingue cruces habituales de ±180/360 grados de vueltas acumuladas ex
 
 Las coordenadas se convierten del tamaño exportado a PlayRes. Estilos y etiquetas estáticas definen la geometría inicial; las temporales se evalúan para cada estado. Se conservan los límites parciales del primer y último evento, y se desplazan los tiempos de karaoke para cada fragmento.
 
-Se admiten números finitos con signo, decimales y exponentes. Los comentarios no aportan geometría. Los clips vectoriales se validan y transforman por pares de coordenadas; su escala explícita se convierte primero a escala 1. Se respetan los argumentos anidados de etiquetas y transformaciones.
+Los valores numéricos admiten signos, decimales y exponentes. Moka ignora los comentarios y transforma todo el trazado vectorial, incluidos los splines. En los clips con escala de dibujo explícita, primero convierte las coordenadas a escala 1. También reconoce las etiquetas dentro de las transformaciones.
 
 Revert aplica la inversa matemática de los datos, correspondencia y referencia elegidos, sin depender de una copia oculta. Usa las mismas opciones que en la aplicación. Una escala cero se rechaza porque no tiene inversa. Algunas combinaciones de escala anisótropa y giro necesitan inclinación que Transform no puede expresar exactamente; el informe remite a Power Pin/Perspective. La inversa no recupera detalle perdido por redondeo o aproximación.
 
@@ -103,7 +103,7 @@ Las cuatro esquinas permiten reproducir la perspectiva completa. Con tres, Moka 
 
 **Perspective** controla la perspectiva; **Position**, **Border / shadow** y **Clips**, sus componentes asociados. **Origin mode** ofrece Keep `\org`, Force stable center y Try `\fax0`. El cálculo considera PlayRes/LayoutRes y el tamaño del vídeo. Cada fuente usa una referencia dentro de su propio intervalo. Los estados no admitidos se notifican antes de insertar.
 
-Esta operación utiliza AssContext y la biblioteca de perspectiva. Puede expresar deformaciones que exceden escala X/Y y giro, pero requiere una referencia válida y geometría compatible. Revisa visualmente el resultado.
+Para ajustar la perspectiva con **Apply Power Pin** necesitas un cuadrilátero de referencia válido y una geometría ASS compatible. Compara el resultado con el vídeo.
 
 ## Track Refinery
 
@@ -121,7 +121,7 @@ Window define el vecindario; Degree, el grado del ajuste. Strength admite 0–10
 
 **Shift linked `\org` and clips** desplaza su geometría con la corrección de posición. **Smooth scale / rotation / styling geometry** considera canales estáticos completos de escala, giro, borde, sombra y desenfoque. Se omiten canales ausentes y etiquetas escritas en comentarios.
 
-El informe cuenta líneas distintas cambiadas, también si solo cambia una propiedad escalar. Todos los cambios permiten deshacer y restaurar. Retarget admite uno o dos fotogramas; suavizar y reparar duplicados necesita al menos tres muestras.
+El informe cuenta cada línea modificada una sola vez, aunque cambies varios canales o solo un valor numérico. Puedes deshacer estos cambios. **Retarget Start** y **Retarget End** también funcionan con uno o dos fotogramas. Para suavizar el movimiento o reparar duplicados necesitas al menos tres muestras.
 
 ## Optimizer
 
@@ -143,7 +143,7 @@ El intermedio codificado y el MP4 final se decodifican para verificar su cantida
 
 **Trim Settings** guarda rutas de FFmpeg y x264 en `kite.MokaMotion`. Vacías usan `PATH`. Cancelar el selector conserva lo escrito; un fallo de guardado mantiene el formulario. Las opciones de movimiento y formas son borradores de cada ejecución.
 
-En Windows los procesos externos no abren consola, admiten rutas Unicode, espacios y apóstrofos, y recogen diagnósticos. La cancelación puede esperar a que termine el proceso nativo y se informa con código 130. PyBridge gestiona argumentos, finalización y cancelación; AssDrawing transforma trayectos ASS completos, incluidos splines.
+En Windows, las rutas admiten caracteres Unicode, espacios y apóstrofos. Si cancelas una exportación, Moka puede esperar a que el codificador se detenga antes de mostrar el código de salida 130.
 
 ## Motor compartido
 

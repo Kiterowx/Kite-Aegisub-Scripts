@@ -2,27 +2,28 @@
 
 [English](../Dependencies.md) | Español
 
-Instala la macro desde su entrada normal o el catálogo Kite y actualiza las bibliotecas requeridas con DependencyControl. Las dependencias de terceros se resuelven desde sus propios catálogos. [Instalación](../../README.es.md#instalación).
+Usa **DependencyControl → Install Script** para instalar macros y **Update Script** para actualizarlas. La [guía de instalación](../../README.es.md#instalación) incluye los catálogos de las bibliotecas de terceros.
 
 ## Dependencias por script
 
-La tabla incluye las dependencias declaradas directamente y las que llegan a través de los módulos Kite. Las bibliotecas de Aegisub pertenecen al entorno de Automation.
+La tabla incluye las dependencias declaradas directamente y las que llegan a través de los módulos Kite.
 
 | Script | Módulos de terceros |
 | --- | --- |
-| [AddTexture](AddTexture.md) | **ZF main**, **aka.command**, **ASSFoundation**, **Yutils (tstools)** |
 | [Allure](Allure.md) | **aka.command**, **dkjson** |
 | [Chrono Suite](ChronoSuite.md) | **aka.command** |
 | [Cliptomaniac](Cliptomaniac.md) | **ZF main**, **Line**, **aka.command**, **Perspective**, **Util**, **ASSFoundation**, **Yutils (tstools)** |
 | [Gradient Row](GradientRow.md) | **SubInspector**, **Line**, **LineCollection**, **aka.command**, **ArchMath**, **Perspective**, **ASSFoundation**, **Yutils (tstools)**, **ILL Library** (solo para **Cut to shapes**) |
 | [Hotkeys](Hotkeys.md) | **aka.command** |
 | [Moka Motion](MokaMotion.md) | **ZF main**, **LineCollection**, **Tags**, **aka.command**, **ArchMath**, **Perspective**, **Util**, **ASSFoundation**, **Yutils (tstools)** |
-| [Obake](Obake.md) | **Line**, **aka.command**, **ASSFoundation**, **Yutils (tstools)** |
-| [Rhea Signs](RheaSigns.md) | **Line**, **LineCollection**, **aka.command**, **Perspective**, **Util**, **ASSFoundation**, **(Almost) Functional Suite**, **Yutils (tstools)** |
+| [Obake](Obake.md) | **ArchMath**, **Perspective**, **Line**, **aka.command**, **ASSFoundation**, **Yutils (tstools)** |
+| [Rhea Signs](RheaSigns.md) | **ZF main**, **Line**, **LineCollection**, **aka.command**, **ArchMath**, **Perspective**, **Util**, **ASSFoundation**, **(Almost) Functional Suite**, **Yutils (tstools)** |
 | [Selesub](Selesub.md) | **aka.command**, **ASS Parser** |
 | [Kiri-Shot](KiriShot.md) | **LineCollection**, **aka.command**, **ASSFoundation**, **ASS Parser**, **Yutils (tstools)** |
 | [Zheus Color](Zheus.md) | **aka.command** |
 | [Hephaestus](Hephaestus.md) | **ZF main**, **LineCollection**, **Tags**, **aka.command**, **ArchMath**, **Perspective**, **Util**, **ASSFoundation**, **dkjson**, **Yutils (tstools)** |
+
+Para [AddTexture](AddTexture.md), instala **Rhea Signs**. Rhea 3.1.0 requiere **ArchMath** 0.1.10 y **ZF main** 2.3.0 como mínimo.
 
 Aegisub incluye `karaskel`, `utils`, `aegisub.*`, LPeg y MoonScript. Conserva el paquete completo de LuaJSON (`json`) para Timing y Gradient Row. DependencyControl incluye `l0.dkjson`. El alias `Yutils` apunta a `tstools.Yutils` cuando ningún otro cargador lo ha registrado. **ASSFoundation** usa **SubInspector**. Gradient Row lo necesita para **Refit Gradient**.
 
@@ -66,24 +67,20 @@ En **DependencyControl → Install Script**, usa **Modules:** para las bibliotec
 | `kite.AssContext` | 2.1.0 | Estado ASS, evaluación temporal y `AssContext.Color`. |
 | `kite.ShapeOptimizer` | 2.0.2 | Optimización geométrica y `ShapeOptimizer.AssDrawing`. |
 | `kite.EventOps` | 1.4.1 | Operaciones sobre eventos, limpieza y Final Data. |
-| `kite.Timing` | 1.5.4 | Detección de voz, análisis de ondas, reconstrucción de subtítulos y traducción de la interfaz. |
+| `kite.Timing` | 1.5.4 | Detección de voz, análisis de ondas, reconstrucción de subtítulos y traducción de la interfaz para Chrono Suite y Audio de Hephaestus. |
 | `kite.Automatons` | 2.2.1 | Gestiona la instalación, los ajustes y el diagnóstico de Hephaestus. Proporciona fotogramas de Aegisub a los editores y registra los comandos de Warp. |
 | `kite.MotionEngine` | 3.9.3 | Motor común de Moka Motion y Motion de Hephaestus. |
 
 ## API compartida
 
-Para usar estas funciones en un script Lua, importa el módulo correspondiente.
-
 | Importación | Uso |
 | --- | --- |
 | `require("kite.Core").LineOps` | Copiar líneas con `cloneLine`, consultar estilos con `styleMap` o separar el texto visible en grafemas. |
-| `require("kite.AssContext")` | Interpretar etiquetas ASS e intervalos de fotogramas. Rhea y Obake usan `tagNames` y `removeTags` para reconocer alias y tipos de clip. |
+| `require("kite.AssContext")` | Interpretar etiquetas ASS e intervalos de fotogramas. Rhea y Obake usan `tagNames` para reconocer los alias y tipos de clip. |
 | `require("kite.AssContext").Color` | Interpretar colores ASS. Usa `normalizeStrict` para rechazar valores inválidos. |
 | `require("kite.UI").Settings` | Leer y guardar las preferencias de cada macro por sección. |
 | `require("kite.PyBridge").Media` | Convertir tiempos en fotogramas y viceversa con `frameFromMs` y `msFromFrame`. |
 | `require("kite.ShapeOptimizer").AssDrawing` | Validar trazados ASS con `validatePath`. |
-
-Moka Motion y Motion de Hephaestus usan `kite.MotionEngine`. Chrono Suite y Audio de Hephaestus usan `kite.Timing`. Conserva una copia de cada módulo compartido en el perfil activo.
 
 ## Hephaestus
 

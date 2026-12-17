@@ -1,44 +1,36 @@
-# AddTexture 2.2.2
+# AddTexture in Rhea Signs
 
-English | [Español](es/AddTexture.md) | [Index](../README.md#documentation)
+English | [Español](es/AddTexture.md) | [Rhea Signs](RheaSigns.md#shapes)
 
-AddTexture fits pasted ASS textures over selected text outlines. It preserves the source events and inserts generated texture lines with the chosen layer offset.
+AddTexture fits a vector texture to the visible outline of text or a drawing. It keeps the original line and selects the new texture lines.
 
-## Workflow
+## Apply a texture
 
-1. Copy raw ASS drawing data, a `\p` drawing, a vector clip or Dialogue/Comment rows containing drawings.
-2. Select uncommented dialogue lines and run **AddTexture**.
-3. Inspect the drawing input. **Paste clipboard** explicitly reloads the clipboard and keeps the other window choices. Execute uses the displayed input, including any edits.
-4. Set the simplification, color and clipping options, then Execute.
-5. Review the inserted lines. They are selected, with the first generated line active. The originals remain available and one undo reverses insertion.
+1. Copy an ASS drawing, a rectangular or vector clip, or `Dialogue:` or `Comment:` rows containing drawings.
+2. Select one or more uncommented lines with static geometry. Open **Rhea Signs**, choose **Shapes → AddTexture** and click **Execute**. The direct command is `: Kite Hotkeys :/Rhea Signs/Shapes/AddTexture`.
+3. Check the input and set the options. **Paste clipboard** reads the clipboard again. If you edit a shortened preview, Rhea uses only your edits. Leave the preview untouched to use the entire drawing.
+4. Click **Execute** and check the result. **Edit → Undo** removes the inserted lines.
 
-For a clipboard larger than 12,000 characters, the window displays a preview. Executing the unchanged preview uses the full captured payload. Editing that preview replaces the payload with the edited text; changing the external clipboard has no effect until Paste clipboard is pressed.
+To add two horizontal stripes to a square, select the drawing and paste `m 0 0 l 40 0 40 10 0 10 m 0 20 l 40 20 40 30 0 30`. Use **Extra tags** to adjust the border or blur.
 
-## Input interpretation
+## Options
 
-Drawings are normalized to `\p1` coordinates. Their explicit position, alignment and scale are applied when present; texture groups share a common bounding box so their relative placement is retained. Clip coordinates are absolute and do not inherit the surrounding text's scale or alignment. Animated clip payloads are not treated as additional static textures.
-
-ASSFoundation parses structured drawing sections when available; the fallback uses LineOps for top-level clip calls. The texture interpretation is static: it is not a renderer for arbitrary animated input or a substitute for baking perspective and motion before pasting a texture.
-
-## Options and results
-
-| Option | Behavior |
+| Option | Effect |
 | --- | --- |
-| Preserve colors | Groups consecutive drawings of the same primary color. Red, green, red produces three events in that order. With this option off, all drawings use the target text’s primary color. |
-| Clip to text | Intersects texture geometry with the text outline. Without this option, generated lines carry the text outline as a clip. |
-| Copy alpha/fad | Copies visibility tags, including visibility transforms, using the shared tag parser. Other transform contents are omitted. |
-| Extra tags | Inserts the supplied overrides into generated drawings. Default: zero border and shadow. |
-| Text simplify / Shape simplify | Nonnegative tolerances for outlines and pasted textures. Zero allows the finest available geometry. |
-| Layer offset | Nonnegative integer added to the source layer. |
+| Preserve colors | Keep the primary colors of the pasted drawings. Only consecutive drawings of the same color share a line. Red, green, red gives three lines in that order. Turn this off to use the target's primary color. |
+| Cut to outline | Trim the paths to the visible outline. Leave this off to keep an editable `\clip`. |
+| Copy alpha and fades | Copy the target's initial alpha, fades and alpha transforms to the whole texture. |
+| Extra tags | Enter overrides without braces. The default is `\bord0\shad0`. Omit alignment, position, motion, clips, drawing mode, baseline shifts and resets. |
+| Text tolerance | Simplify the target outline. Smaller values preserve more detail. |
+| Texture tolerance | Simplify the texture and cut edges. Use zero for the finest detail. |
+| Layer offset | Add a nonnegative integer to the target layer. The default is 1. |
 
-The texture is scaled uniformly to cover the target bounding box and centered over it. Empty intersections are valid: they are skipped and counted in the completion message. If none intersect, no line is inserted. Visibility copying applies to the generated texture line as a whole; it does not reproduce separate opacity regions within individual text glyphs.
+Rhea scales the texture uniformly and centers it over the target. A single static `\clip` or `\iclip` on the target limits the visible area. If a group falls entirely outside the cut, Rhea skips it. Rhea asks for confirmation above 20,000 potential output lines.
 
-Large output prompts for review above 20,000 estimated lines and can continue. Processing checks cancellation while preparing groups and while inserting. The insertion transaction restores subtitles if it fails or is cancelled. Increasing tolerances can remove detail; retaining more geometry increases processing and rendering cost.
+Use closed paths with `m`, `l` and `b`. Pasted drawings can include scale, rotation and a static clip. Split moving targets, animated geometry and inline changes of shape into static lines first. Separate text and drawings. Remove karaoke, style resets and `\pbo` from target lines.
 
-## Settings
+## Moving from the standalone macro
 
-Your options are saved for the next run. Paste the drawing again when starting a new texture.
+Install or update **Rhea Signs** through DependencyControl and reload Automation. Rhea 3.1.0 transfers recognized AddTexture shortcuts and favorites. It uses saved AddTexture options for settings you have yet to set in Rhea.
 
-## Example
-
-Paste a two-color stripe drawing, select a sign line, enable Preserve colors and keep Clip to text off. AddTexture creates color groups fitted to the sign and clips them to its outline. Enable Clip to text when you need the intersection baked into drawing geometry instead. Use Copy alpha/fad for a uniform fade matching the sign.
+After checking the new command, use **DependencyControl → Uninstall Script** to remove **AddTexture**. If you installed it manually and it is missing from the list, close Aegisub and move `kite.AddTexture.moon` out of `autoload`. Restart Aegisub and check any custom shortcuts.

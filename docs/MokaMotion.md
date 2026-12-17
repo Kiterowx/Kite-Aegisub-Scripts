@@ -64,7 +64,7 @@ Rotation wrapping distinguishes conventional angle-boundary crossings from expli
 
 The source size is read from the export and coordinates are scaled to the current ASS resolution. Style properties and existing static tags supply the starting geometry; frame-dependent tags are evaluated before each generated state. Original first/last time boundaries are retained, and karaoke offsets are shifted for the generated frame interval.
 
-Position, origin, scaling and clips use shared balanced ASS tag readers. Comments do not become geometry. Numeric tags accept complete finite values, including signs, decimals and exponents. Vector clips are validated and mapped as coordinate pairs, so tabs or multiple spaces do not leave points untransformed. Scaling a clip with an explicit drawing scale first converts its coordinates to the scale-1 system. Animated scalar/clip targets are handled without treating comments as tags.
+Numeric values can include signs, decimals and exponents. Moka ignores comments and transforms the entire vector path, including splines. For clips with an explicit drawing scale, Moka first converts the coordinates to scale 1. It also handles tags nested in transforms.
 
 Revert applies the mathematical inverse using the supplied data, mapping and reference. It has no hidden snapshot dependency. To undo one application, use matching data and options. A zero scale has no inverse and is rejected. Geometry that needs shear under anisotropic scale/rotation cannot always be represented by ordinary Transform tags; the application report identifies that approximation and points to the Power Pin/Perspective route. Revert cannot restore detail lost through earlier rounding or an approximation.
 
@@ -105,7 +105,7 @@ Four tracked corners describe the full perspective. With three, Moka can estimat
 
 **Perspective** controls the perspective composition. **Position**, **Border / shadow** and **Clips** control the linked components. **Origin mode** offers Keep `\org`, Force stable center and Try `\fax0`. The solver uses the document's PlayRes/LayoutRes relationship and loaded video dimensions. Each source uses a reference frame within its own time span. Unsupported reference states are reported before the final insertion.
 
-The geometry comes from the shared ASS context and the installed perspective library. This path can represent deformation that ordinary X/Y scale plus rotation cannot. It needs a usable reference quad and compatible ASS geometry. Review the result against the source effects.
+**Apply Power Pin** requires a valid reference quadrilateral and compatible ASS geometry. Check the result against the video.
 
 ## Track Refinery
 
@@ -123,7 +123,7 @@ Window chooses the local neighborhood; Degree selects linear/quadratic/cubic fit
 
 **Shift linked `\org` and clips** follows a positional correction with the linked geometry. **Smooth scale / rotation / styling geometry** also considers complete static channels such as scale, rotation, border, shadow and blur. Missing channels are skipped instead of sent to a fit with no samples. Comment tags do not become channel values.
 
-The changed count is the number of distinct lines changed, including scalar-only edits. A line changed in several channels counts once. Those edits receive undo and rollback just like position changes. Retargeting works on one- and two-frame tracks; smoothing/duplicate repair still needs at least three samples.
+The report counts each modified line once, even if you change several channels or only a scalar value. You can undo these edits. **Retarget Start** and **Retarget End** also work with one or two frames. Smoothing and duplicate repair each require at least three samples.
 
 ## Optimizer
 
@@ -145,11 +145,7 @@ Create Exact PNG Sequence asks for a base filename and creates a corresponding `
 
 Trim Settings saves FFmpeg and optional x264 executable paths in the shared `kite.MokaMotion` settings. Blank fields use PATH. File-picker cancellation preserves typed values; a save error keeps the form available. Motion/shape/reference forms are per-run drafts rather than persistent encoder settings.
 
-Windows tools run through a hidden native process supervisor with structured executable arguments, Unicode-safe PowerShell text, separate diagnostics and cancellation. Paths with spaces or apostrophes are quoted without invoking a command shell to interpret the encoder arguments. Cancellation can wait for the native process to stop; it is reported with exit code 130.
-
-## Drawing coordinates and external processes
-
-Coordinate remapping uses `AssDrawing.mapCoordinates` for complete ASS paths, including spline commands. External commands use `kite.PyBridge` for argument quoting, Unicode support, completion and cancellation.
+On Windows, paths can contain Unicode characters, spaces and apostrophes. If you cancel an export, Moka may wait for the encoder to stop before reporting exit code 130.
 
 ## Shared engine
 

@@ -18,7 +18,7 @@ Las animaciones de color se identifican. El resumen estático no representa todo
 
 ## Panel y comandos
 
-El menú principal es **Zheus Color**. Los otros 17 accesos están bajo `: Kite Hotkeys :/Zheus Color/`. Los atajos y favoritos del nombre anterior se migran al cargar la macro; las preferencias conservan su identificador.
+El menú principal es **Zheus Color**. Los otros 17 accesos están bajo `: Kite Hotkeys :/Zheus Color/`. Los atajos y favoritos del nombre anterior se migran al cargar la macro.
 
 | Acceso | Función |
 | --- | --- |
@@ -146,7 +146,7 @@ Las paletas de actores usan el formato de texto v3. Los nombres se codifican por
 
 Las paletas accesibles v3 son tablas de datos con versión, perfil, actores, colores originales, remapeo y degradados. Al exportar un resultado se guardan sus degradados remapeados. La importación admite v3 y v2. Aplica la paleta a los actores de la selección e indica cuáles faltan.
 
-Las tablas de paletas se leen con `Settings.parseLiteralTable`, sin ejecutar código Lua. Se admiten tablas, claves, cadenas escapadas, booleanos y números finitos. El lector rechaza programas y datos malformados. Las exportaciones se escriben de forma atómica y notifican fallos de escritura.
+Zheus lee las paletas sin ejecutar código Lua. Admite tablas, claves, cadenas con secuencias de escape, valores booleanos y números finitos. Rechaza scripts y datos mal formados. Zheus avisa si falla el guardado.
 
 La configuración y los perfiles personalizados se guardan entre sesiones. Los ajustes anteriores se importan automáticamente.
 

@@ -2,10 +2,10 @@ initializeScript = ->
   package.preload["Yutils"] or= -> require "tstools.Yutils"
 
   export script_name = "Obake"
-  export script_description = "Build and maintain ASS transform/tag effects."
+  export script_description = "Edit ASS tags, build transitions and split animated lines."
   export script_author = "Kiterow"
   export script_namespace = "kite.Obake"
-  export script_version = "0.4.9"
+  export script_version = "0.5.0"
 
   Obake = {
     Foundation: {}
@@ -16,18 +16,18 @@ initializeScript = ->
     FX: {
       handlers: {}
       specs: {
-        {name: "Blur In", label_es: "Blur de entrada", handler: "blur_in"}
-        {name: "Blur Out", label_es: "Blur de salida", handler: "blur_out"}
-        {name: "Fade In", label_es: "Fade de entrada", handler: "fade_in"}
-        {name: "Fade Out", label_es: "Fade de salida", handler: "fade_out"}
-        {name: "Scale Up", label_es: "Escalar arriba", handler: "scale_up"}
-        {name: "Scale Down", label_es: "Escalar abajo", handler: "scale_down"}
+        {name: "Blur In", label_es: "Desenfoque de entrada", handler: "blur_in"}
+        {name: "Blur Out", label_es: "Desenfoque de salida", handler: "blur_out"}
+        {name: "Fade In", label_es: "Fundido de entrada", handler: "fade_in"}
+        {name: "Fade Out", label_es: "Fundido de salida", handler: "fade_out"}
+        {name: "Scale Up", label_es: "Aumentar escala", handler: "scale_up"}
+        {name: "Scale Down", label_es: "Reducir escala", handler: "scale_down"}
         {name: "Pop In", label_es: "Pop de entrada", handler: "pop_in"}
         {name: "Pop Out", label_es: "Pop de salida", handler: "pop_out"}
         {name: "Color Flash", label_es: "Flash de color", handler: "color_flash"}
         {name: "Color Pulse", label_es: "Pulso de color", handler: "color_pulse"}
-        {name: "To Color (frame)", label_es: "A color (frame)", handler: "to_color_frame"}
-        {name: "To Style (frame)", label_es: "A estilo (frame)", handler: "to_style_frame", needs_styles: true}
+        {name: "To Color (frame)", label_es: "A color (fotograma)", handler: "to_color_frame"}
+        {name: "To Style (frame)", label_es: "A estilo (fotograma)", handler: "to_style_frame", needs_styles: true}
         {name: "Border Pulse", label_es: "Pulso de borde", handler: "border_pulse"}
         {name: "Glow Pulse", label_es: "Pulso de brillo", handler: "glow_pulse"}
         {name: "Shake V", label_es: "Sacudida V", handler: "shake_v"}
@@ -49,9 +49,10 @@ initializeScript = ->
       specs: {
         {name: "Decompose (Fill + Border)", label_es: "Separar relleno + borde", handler: "decompose"}
         {name: "Blur + Glow", label_es: "Blur + glow", handler: "blur_glow"}
-        {name: "Shadtrick (Shadow Layer)", label_es: "Shadtrick", handler: "shadtrick"}
+        {name: "Shadtrick (Shadow Layer)", label_en: "Contour Shadow", label_es: "Sombra de contorno", handler: "shadtrick"}
         {name: "Double Border Blur", label_es: "Doble borde con blur", handler: "double_border_blur"}
         {name: "Clean Layers (Flatten)", label_es: "Limpiar capas", handler: "clean_layers"}
+        {name: "Shadow Trick", label_es: "Shadow Trick", handler: "shadow_trick"}
       }
       by_name: {}
       by_label_es: {}
@@ -63,7 +64,7 @@ initializeScript = ->
   depctrl = DependencyControl{
     feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"
     {
-        {"tstools.Yutils", version: "1.0.0", feed: "https://raw.githubusercontent.com/TypesettingTools/Yutils/master/DependencyControl.json"}
+      {"tstools.Yutils", version: "1.0.0", feed: "https://raw.githubusercontent.com/TypesettingTools/Yutils/master/DependencyControl.json"}
       {"l0.ASSFoundation", version: "0.5.0", url: "https://github.com/TypesettingTools/ASSFoundation",
         feed: "https://raw.githubusercontent.com/TypesettingTools/ASSFoundation/master/DependencyControl.json"}
       {"a-mo.Line", version: "1.5.3", url: "https://github.com/TypesettingTools/Aegisub-Motion",
@@ -73,9 +74,12 @@ initializeScript = ->
       {"kite.UI", version: "2.0.5", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
       {"kite.AssContext", version: "2.1.0", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+      {"arch.Perspective", version: "1.2.1", feed: "https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"}
+      {"kite.ShapeOptimizer", version: "2.0.2", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
     }
   }
-  _, ASS, AMLine, KiteCore, Obake.UI, AssContext = depctrl\requireModules!
+  Yutils, ASS, AMLine, KiteCore, Obake.UI, AssContext, Perspective, ShapeOptimizer = depctrl\requireModules!
+  Drawing = ShapeOptimizer.AssDrawing
   LineOps = KiteCore.LineOps
   Color = AssContext.Color
 
@@ -114,6 +118,8 @@ initializeScript = ->
     "Animation FX"
     "Border layers"
     "Color preset"
+    "Transform Splitter"
+    "Tag Editor"
   }
 
   operationLabels = {
@@ -126,39 +132,47 @@ initializeScript = ->
       ["Animation FX"]: "apply animation presets"
       ["Border layers"]: "create border layers"
       ["Color preset"]: "apply color-layer preset"
+      ["Transform Splitter"]: "Transform Splitter"
+      ["Tag Editor"]: "Tag Editor"
     }
     es: {
-      ["Apply chain"]: "crear cadena de t()"
+      ["Apply chain"]: "crear una cadena de t()"
       ["Retime transforms"]: "recalcular tiempos de t()"
-      ["In-Out tags"]: "crear tags in/out con t()"
-      ["Gunfight of Tags"]: "randomizar tags numericos / FBF"
-      ["ZigZag lines"]: "alternar lineas por frames"
-      ["Animation FX"]: "aplicar presets de animación"
+      ["In-Out tags"]: "preparar o unir extremos con t()"
+      ["Gunfight of Tags"]: "variar etiquetas numéricas / FBF"
+      ["ZigZag lines"]: "alternar líneas por fotogramas"
+      ["Animation FX"]: "aplicar efectos de animación"
       ["Border layers"]: "crear capas de borde"
-      ["Color preset"]: "aplicar preset de color por capas"
+      ["Color preset"]: "crear capas de color"
+      ["Transform Splitter"]: "Divisor de transformaciones"
+      ["Tag Editor"]: "Editor de etiquetas"
     }
   }
 
   actionHelp = {
     en: {
       ["Apply chain"]: "Builds one or more transform segments and injects them in the first override block. Add+ and Rem- control the number of keyframes. In manual mode, the first row is the initial state and each later row becomes one timed \\t()."
-      ["Retime transforms"]: "Directly scales every timed \\t(t1,t2,...) in each selected line. Source duration is inferred from the largest existing transform time; target duration is the current line duration."
-      ["In-Out tags"]: "Groups selected dialogue lines by matching Effect in pairs of two. Each pair creates one line spanning both timings, comments the originals, and turns differing leading tags into \\t() transitions."
-      ["Gunfight of Tags"]: "Randomizes selected numeric/hex ASS override tags. With one source line it splits the line into FBF chunks using the frame period. With multiple selected lines, Count selection as FBF unit treats the selection itself as the tag-change sequence; disabling it splits each line into its own FBF chunks."
-      ["ZigZag lines"]: "Uses the selected lines as visual states and emits FBF chunks that alternate through them every N frames. If their times differ, the generated range covers the combined min start to max end."
-      ["Animation FX"]: "Applies ready-made animation presets. Color and frame-driven presets use the selected lines, the active frame when needed, and the current line duration."
-      ["Border layers"]: "Creates layered border copies from the selected lines. B1-B4 are cumulative outlines, with fill kept above the generated border layers."
-      ["Color preset"]: "Creates color-layer presets: fill/border decomposition, glow, shadtrick, double border blur, or clean flatten."
+      ["Retime transforms"]: "Obake uses the largest positive end time in the \\t tags to scale the animation to the current line duration. It does not store the previous duration. This removes any pause after the last transform."
+      ["Transform Splitter"]: "Place the video cursor inside each selected line. The current frame starts the second part. Transforms, moves and fades continue at their original speed. Each line needs a \\t tag."
+      ["Tag Editor"]: "Copy or filter tags, adjust values, create transforms or align positions to the first line."
+      ["In-Out tags"]: "With a video open, select one line to sample its first and last frames. A one-frame line gives one sample. To create a transition, select two lines with the same Effect. Use a different Effect for each pair. Obake comments the sources."
+      ["Gunfight of Tags"]: "Vary the selected tag values. One line produces a frame sequence. With multiple lines, keep the existing timing or split each line separately."
+      ["ZigZag lines"]: "Cycle through the selected lines every N frames, from the earliest start to the latest end."
+      ["Animation FX"]: "Choose an effect for the selected lines. Some effects use the current frame or the second karaoke cue."
+      ["Border layers"]: "Create up to four outlines. Widths B1 to B4 add up, with the fill on top."
+      ["Color preset"]: "Shadow Trick fills the shadow behind the text. Contour Shadow keeps just the outline. Other presets separate the fill and outline, add glow or a double border, or flatten layers."
     }
     es: {
-      ["Apply chain"]: "Crea uno o varios tramos de transform y los inserta en el primer bloque de tags. Add+ y Rem- controlan la cantidad de keyframes. En modo manual, la primera fila es el estado inicial y las siguientes filas generan \\t() cronometrados."
-      ["Retime transforms"]: "Escala directamente cada \\t(t1,t2,...) de las líneas seleccionadas. La duración origen sale del mayor tiempo existente y la duración destino sale de la línea actual."
-      ["In-Out tags"]: "Agrupa las líneas de diálogo seleccionadas por Effect en pares de dos. Cada par crea una línea que cubre ambos tiempos, comenta los originales y convierte los tags iniciales distintos en transiciones \\t()."
-      ["Gunfight of Tags"]: "Randomiza valores numéricos y hexadecimales en tags ASS. Puede usar la selección como secuencia FBF o dividir cada línea por fotogramas sin alterar el generador aleatorio global."
-      ["ZigZag lines"]: "Usa las líneas seleccionadas como estados y crea segmentos FBF que alternan cada N fotogramas sobre el intervalo combinado."
-      ["Animation FX"]: "Aplica presets de animación. Los presets de color y de frame usan las líneas seleccionadas, el frame activo cuando corresponde y la duración actual de cada línea."
-      ["Border layers"]: "Crea copias en capas con borde a partir de las líneas seleccionadas. B1-B4 son bordes acumulados y el relleno queda encima."
-      ["Color preset"]: "Crea presets por capas: relleno/borde, glow, shadtrick, doble borde con blur o limpieza por reemplazo de la línea."
+      ["Apply chain"]: "Agrega transformaciones al primer bloque de etiquetas. Usa Add+ o Rem- para añadir o quitar filas. En modo manual, la primera fila fija el estado inicial y cada fila siguiente crea una transformación."
+      ["Retime transforms"]: "Obake usa el mayor tiempo final positivo de las etiquetas \\t para ajustar la animación a la duración actual de la línea. No guarda la duración anterior. Si había una pausa al final, se pierde."
+      ["Transform Splitter"]: "Coloca el cursor del video dentro de todas las líneas seleccionadas. El fotograma activo inicia el segundo tramo. Las transformaciones, los movimientos y los fundidos conservan su ritmo. Cada línea debe tener una etiqueta \\t."
+      ["Tag Editor"]: "Copia o filtra etiquetas, ajusta valores, crea transformaciones o alinea posiciones con la primera línea."
+      ["In-Out tags"]: "Abre el video y selecciona una línea para extraer el primer y el último fotograma. Si dura un solo fotograma, obtienes una muestra. Para crear una transición, selecciona dos líneas con el mismo valor en Efecto. Usa un valor distinto para cada par. Obake comenta las líneas de origen."
+      ["Gunfight of Tags"]: "Varía los valores de las etiquetas elegidas. Con una línea, crea una secuencia por fotogramas. Con varias, puedes conservar sus tiempos o dividir cada línea por separado."
+      ["ZigZag lines"]: "Alterna las líneas cada N fotogramas, desde el primer inicio hasta el último fin."
+      ["Animation FX"]: "Elige un efecto para las líneas seleccionadas. Algunos usan el fotograma activo o la segunda marca de karaoke."
+      ["Border layers"]: "Crea hasta cuatro bordes. Los grosores de B1 a B4 se suman y el relleno queda encima."
+      ["Color preset"]: "Shadow Trick rellena la sombra detrás del texto. Sombra de contorno deja el centro hueco. Los demás ajustes separan relleno y borde, añaden brillo o doble borde, o aplanan las capas."
     }
   }
 
@@ -173,7 +187,7 @@ initializeScript = ->
       run: "Execute"
       help: "Help"
       cancel: "Cancel"
-      close: "Cancel"
+      close: "Close"
       apply: "Execute"
       reset: "Reset"
       language: "Español"
@@ -201,26 +215,62 @@ initializeScript = ->
       no_t_ret: "No timed \\t() tags were retimed."
       no_numeric_tags: "No numeric override tags were found."
       select_gun_tag: "Select at least one tag."
+      gun_report: "Values changed: %d\nSource lines: %d\nSeed: %d"
+      gun_frames: "Each selected line covers one frame."
+      gun_produced: "FBF lines created: %d"
+      gun_skipped: "Unchanged lines: %d"
       gun_no_change: "No selected numeric tags were changed."
       fbf_period: "FBF period:"
       selection_as_fbf_unit: "Count selection as FBF unit"
-      frame_api_missing: "Frame timing API is unavailable. Open a video or run this inside Aegisub with frame_from_ms/ms_from_frame."
-      no_fbf_slices: "No FBF slices were produced."
+      missing_style: "The line style is missing."
+      pair_body: "Make the inline tags match before merging the two lines."
+      pair_fields: "Use matching values for %s."
+      pair_timed: "Resolve or remove these tags before merging: %s."
+      pair_inline_fad: "Put \\fad in the leading override block."
+      pair_fixed: "These static tags must match: %s."
+      pair_fad: "Use two nonnegative durations in \\fad."
+      pair_placement: "Use either \\pos or \\move on each line."
+      pair_clips: "Keep either \\clip or \\iclip on each line."
+      pair_clip_kind: "Use the same clip type at both ends."
+      pair_vector: "Keep vector paths identical or use two rectangular clips."
+      pair_rectangle: "A rectangular clip needs four numeric coordinates."
+      pair_motion: "Check the arguments of \\pos and \\move."
+      pair_position: "Set both positions explicitly or inherit both from the style."
+      shake_rotation: "Shake needs an unrotated line without style resets."
+      need_split: "Place | at the break and select a frame inside the line, or use two karaoke cues."
+      mismatch_tags: "Use explicit values at both ends and put style resets before the other tags."
+      outside: "Select a frame inside the line."
+      tag_replace: "Replace matching tags"
+      tag_all: "Read all source blocks"
+      tag_append: "Append inside first block"
+      tag_info: "Show result"
+      tag_selected: "Select at least one tag."
+      tag_two: "Select at least two dialogue lines."
+      tag_number: "Enter a number other than zero."
+      tag_plane: "Cannot preserve the perspective on line %d. Check the geometry and scale."
+      tag_changes: "Changed lines: %d"
+      tag_copy: "Copied tags: "
+      tag_position: "Cannot resolve the position of line %d."
+      not_applied: "No changes were saved. "
+      invalid_t: "Check the transform times, acceleration and tags."
+      invalid_cut: "Choose a frame inside each selected line with a transform. Karaoke and nested transforms cannot be split."
+      frame_api_missing: "Open a video and check the frame times for the selected lines."
+      no_fbf_slices: "The line covers no frames."
       zigzag_period: "Frames:"
-      zigzag_need_lines: "ZigZag lines needs at least two dialogue lines."
-      zigzag_created: "ZigZag lines created"
+      zigzag_need_lines: "Select at least two dialogue lines."
+      zigzag_created: "Lines created with ZigZag: %d"
       use_line1: "Use line 1"
       use_line2: "Use line 2"
       choose_text: "The two lines have different text. Which text should be kept?"
-      in_out_need_pairs: "In-Out tags needs selected dialogue lines grouped into pairs with the same Effect."
+      in_out_need_pairs: "Select one line or pairs with matching Effect values."
       in_out_bad_pairs: "Each Effect must identify exactly two selected dialogue lines. Invalid groups: %s."
-      in_out_created: "In-Out tags created %d output line(s)."
+      in_out_created: "Transitions created: %d."
       line: "Line"
       zero_duration: "zero duration."
-      transform_s: "transform(s)."
+      transform_s: "transforms."
     }
     es: {
-      ["Manual keyframes"]: "Keyframes manuales"
+      ["Manual keyframes"]: "Fotogramas clave manuales"
       ["Once (one-way)"]: "Una vez"
       ["Out and back"]: "Ida y vuelta"
       ["Yoyo (N cycles)"]: "Yoyo (N ciclos)"
@@ -228,47 +278,124 @@ initializeScript = ->
       ["Steps (N)"]: "Pasos (N)"
       ["No delay"]: "Sin retardo"
       ["ms from start"]: "ms desde inicio"
-      ["Current frame"]: "Frame actual"
+      ["Current frame"]: "Fotograma actual"
       ["Percent (%)"]: "Porcentaje (%)"
       ["Percent"]: "Porcentaje"
-      run: "Execute"
+      run: "Ejecutar"
       help: "Ayuda"
-      cancel: "Cancel"
-      close: "Cancel"
-      apply: "Execute"
-      reset: "Reset"
+      cancel: "Cancelar"
+      close: "Cerrar"
+      apply: "Ejecutar"
+      reset: "Restablecer"
       language: "English"
       action: "Acción:"
       time_unit: "Unidad:"
       strip_existing_t: "Quitar \\t existentes"
       shape: "Forma:"
       value: "Valor:"
-      accel: "Accel"
+      accel: "Acel."
       delay: "Retardo:"
       time: "T"
-      tags: "Tags"
-      common_tags: "Tags comunes"
+      tags: "Etiquetas"
+      common_tags: "Etiquetas comunes"
       color1: "Color 1:"
       color2: "Color 2:"
-      step_ms: "Paso ms:"
+      step_ms: "Paso (ms):"
       amount: "Cantidad:"
-      preset: "Preset:"
-      select_action: "Selecciona una accion y pulsa Execute."
-      no_transform_chain: "No se aplicó ninguna cadena de transforms."
+      preset: "Ajuste:"
+      select_action: "Selecciona una acción y pulsa Ejecutar."
+      no_transform_chain: "No se aplicó ninguna cadena de transformaciones."
       no_border_layers: "No se crearon capas de borde."
-      no_color_preset: "No se aplicó ningún preset de color."
-      no_fx_preset: "Selecciona un preset de FX."
-      no_lines_changed: "No cambió ninguna línea."
+      no_color_preset: "No se aplicó ningún ajuste de color."
+      no_fx_preset: "Selecciona un ajuste de FX."
+      ["Copy Tags"]: "Copiar etiquetas"
+      ["Keep Only"]: "Conservar solo"
+      ["Pos Align"]: "Alinear posiciones"
+      ["Resize / transform"]: "Ajustar / transformar"
+      ["Keep org"]: "Conservar org"
+      ["Move org"]: "Mover org"
+      ["Add"]: "Sumar"
+      ["Transform"]: "Transformar"
+      missing_style: "Falta el estilo de la línea."
+      pair_body: "Iguala las etiquetas intermedias antes de unir las dos líneas."
+      pair_fields: "Usa los mismos valores en %s."
+      pair_timed: "Aplica o quita estas etiquetas antes de unir las líneas: %s."
+      pair_inline_fad: "Coloca \\fad en el bloque inicial."
+      pair_fixed: "Estas etiquetas fijas deben coincidir: %s."
+      pair_fad: "Usa dos duraciones iguales a cero o mayores en \\fad."
+      pair_placement: "Usa solo \\pos o \\move en cada línea."
+      pair_clips: "Deja solo \\clip o \\iclip en cada línea."
+      pair_clip_kind: "Usa el mismo tipo de clip en ambos extremos."
+      pair_vector: "Usa el mismo trazado vectorial o dos clips rectangulares."
+      pair_rectangle: "El clip rectangular necesita cuatro coordenadas numéricas."
+      pair_motion: "Revisa los valores de \\pos y \\move."
+      pair_position: "Define las dos posiciones o deja que ambas usen el estilo."
+      shake_rotation: "Shake necesita una línea sin rotación ni cambios de estilo con \\r."
+      need_split: "Pon | en el punto de separación y elige un fotograma interior de la línea, o usa dos marcas de karaoke."
+      mismatch_tags: "Especifica los valores en ambos extremos y coloca \\r antes de las demás etiquetas."
+      outside: "Selecciona un fotograma dentro de la línea."
+      no_numeric_tags: "La selección no contiene etiquetas con valores numéricos."
+      select_gun_tag: "Selecciona al menos una etiqueta."
+      gun_report: "Valores modificados: %d\nLíneas de origen: %d\nSemilla: %d"
+      gun_frames: "Cada línea seleccionada ocupa un fotograma."
+      gun_produced: "Líneas FBF creadas: %d"
+      gun_skipped: "Líneas sin cambios: %d"
+      gun_no_change: "Los valores elegidos no cambiaron."
+      fbf_period: "Período FBF:"
+      selection_as_fbf_unit: "Usar la selección como secuencia FBF"
+      zigzag_period: "Fotogramas:"
+      zigzag_created: "Líneas creadas con ZigZag: %d"
+      zigzag_need_lines: "Selecciona al menos dos líneas de diálogo."
+      ["Min"]: "Mín."
+      ["Max"]: "Máx."
+      ["Step"]: "Paso"
+      ["Seed"]: "Semilla"
+      ["Link"]: "Vínculo"
+      ["All"]: "Todas"
+      ["Clear"]: "Ninguna"
+      ["Times"]: "Tiempos"
+      ["Report"]: "Informe"
+      ["Each value"]: "Cada valor"
+      ["Same per tag"]: "Por etiqueta"
+      ["Same per line"]: "Por línea"
+      ["Axis per line"]: "Por eje y línea"
+      ["Axis per tag"]: "Por eje y etiqueta"
+      ["Scalar/discrete"]: "Escalares y discretos"
+      ["X coords"]: "Eje X"
+      ["Y coords"]: "Eje Y"
+      ["Inside \\t"]: "Dentro de \\t"
+      ["\\t args"]: "Parámetros de \\t"
+      ["{*} blocks"]: "Bloques {*}"
+      ["Clamp >=0"]: "Mínimo 0"
+      ["Discrete safe"]: "Proteger enteros"
+      ["Tags in the selection and their counts"]: "Etiquetas de la selección y número de apariciones"
+      tag_replace: "Reemplazar etiquetas equivalentes"
+      tag_all: "Leer todos los bloques de origen"
+      tag_append: "Añadir al final del primer bloque"
+      tag_info: "Mostrar resultado"
+      tag_selected: "Selecciona al menos una etiqueta."
+      tag_two: "Selecciona al menos dos líneas de diálogo."
+      tag_number: "Escribe un número distinto de cero."
+      tag_plane: "No se pudo conservar la perspectiva en la línea %d. Revisa la geometría y la escala."
+      tag_changes: "Líneas modificadas: %d"
+      tag_copy: "Etiquetas copiadas: "
+      tag_position: "No se pudo calcular la posición de la línea %d."
+      not_applied: "No se guardaron los cambios. "
+      invalid_t: "Revisa los tiempos, la aceleración y las etiquetas de la transformación."
+      invalid_cut: "Elige un fotograma interior de cada línea con transformaciones. No se admiten karaoke ni transformaciones anidadas."
+      frame_api_missing: "Abre un video con tiempos de fotograma válidos."
+      no_fbf_slices: "La línea no ocupa ningún fotograma."
+      no_lines_changed: "No se modificó ninguna línea."
       no_t_ret: "No se recalculó ningún \\t() con tiempo."
       use_line1: "Usar línea 1"
       use_line2: "Usar línea 2"
-      choose_text: "Las dos líneas tienen texto distinto. ¿Cuál texto quieres conservar?"
-      in_out_need_pairs: "In-Out tags necesita líneas de diálogo seleccionadas agrupadas en pares con el mismo Effect."
-      in_out_bad_pairs: "Cada Effect debe identificar exactamente dos líneas de diálogo seleccionadas. Grupos inválidos: %s."
-      in_out_created: "In-Out tags creó %d línea(s) de salida."
+      choose_text: "Las dos líneas tienen texto distinto. ¿Qué texto quieres conservar?"
+      in_out_need_pairs: "Elige una línea o pares con el mismo valor en Efecto."
+      in_out_bad_pairs: "Cada grupo de Efecto debe tener dos líneas. Revisa estos grupos: %s."
+      in_out_created: "Transiciones creadas: %d."
       line: "Línea"
       zero_duration: "duración cero."
-      transform_s: "transform(s)."
+      transform_s: "transformaciones."
     }
   }
 
@@ -294,7 +421,9 @@ initializeScript = ->
   for spec in *Obake.StylePresets.specs
     Obake.StylePresets.by_name[spec.name] = spec
     Obake.StylePresets.by_label_es[spec.label_es] = spec if spec.label_es
+    Obake.StylePresets.by_name[spec.label_en] = spec if spec.label_en
     CAL_PRESETS[#CAL_PRESETS + 1] = spec.name
+  Obake.StylePresets.by_label_es.Shadtrick = Obake.StylePresets.by_name[CAL_PRESETS[3]]
 
   commonTags = {
     "\\fscx100\\fscy100"
@@ -411,16 +540,6 @@ initializeScript = ->
     {key: "fe", label: "fe", names: {"fe"}}
   }
 
-  gunKnownNames = {
-    "alpha", "iclip", "clip", "move", "fade", "fad", "pos", "org"
-    "xbord", "ybord", "xshad", "yshad"
-    "fscx", "fscy", "fsp", "frz", "frx", "fry", "fax", "fay"
-    "bord", "shad", "blur", "pbo"
-    "be", "kf", "ko", "fn", "fe", "an", "fs", "fr"
-    "1c", "2c", "3c", "4c", "1a", "2a", "3a", "4a"
-    "q", "K", "k", "p", "a", "b", "i", "u", "s", "t", "r", "c"
-  }
-
   gunNameToKey = {}
   for def in *gunTagDefs
     for name in *def.names
@@ -482,6 +601,18 @@ initializeScript = ->
     period_frames: 3
   }
 
+  editorTags = {}
+  for def in *gunTagDefs
+    editorTags[#editorTags + 1] = {key: "r", label: "r"} if def.key == "an"
+    editorTags[#editorTags + 1] = {key: "fn", label: "fn"} if def.key == "fs"
+    editorTags[#editorTags + 1] = {key: def.key, label: if def.key == "t" then "t" else def.label}
+
+  editorDefaults = {
+    tagops_action: "Resize / transform", tagops_amount: 0, tagops_mode: "Add", tagops_align_org: "Keep org"
+    tagops_replace: true, tagops_all_blocks: false, tagops_append: false, tagops_info: false
+  }
+  editorDefaults["tagops_" .. def.key] = false for def in *editorTags
+
   Obake.settings = Obake.UI.settings script_namespace, script_version, {
     main: {
       operation: DEFAULTS.operation
@@ -527,7 +658,10 @@ initializeScript = ->
       bord4: DEFAULTS.bord4
       color4: DEFAULTS.color4
     }
-  }, {}
+    editor: editorDefaults
+  }, {
+    {path: "?user/config/kite.settings.json", format: "json", section: "kite.RheaSigns", target: "editor", transform: (saved) -> saved.rhea}
+  }
   Obake.settings\load!
 
   (->
@@ -563,9 +697,6 @@ initializeScript = ->
     formatMilliseconds = (value) ->
       tostring(math.floor((finiteNumber(value) or 0) + 0.5))
 
-    removeAssTags = (text, names) ->
-      AssContext.removeTags text, names, ASS, AMLine
-
     tagText = (name, ...) ->
       tostring(ASS\createTag(name, ...))
 
@@ -589,6 +720,9 @@ initializeScript = ->
       lang = LANG[current_language] or LANG.en
       lang[key] or LANG.en[key] or tostring(key or "")
 
+    colorPreset = (value) ->
+      Obake.StylePresets.by_name[CAL_PRESETS[tonumber(value)] or value] or Obake.StylePresets.by_label_es[value]
+
     Obake.presetSpec = (value) ->
       raw = tostring(value or "")
       Obake.FX.by_name[raw] or Obake.StylePresets.by_name[raw]
@@ -598,11 +732,13 @@ initializeScript = ->
       return raw if raw == ""
       preset = Obake.presetSpec raw
       return preset.label_es if preset and current_language == "es" and preset.label_es
+      return preset.label_en if preset and preset.label_en
       lang = LANG[current_language] or LANG.en
       lang[raw] or raw
 
     Obake.choiceRaw = (value) ->
       shown = tostring(value or "")
+      return Obake.StylePresets.by_name[shown].name if Obake.StylePresets.by_name[shown]
       return shown if current_language == CONSTANTS.DEFAULT_LANGUAGE
       preset = Obake.FX.by_label_es[shown] or Obake.StylePresets.by_label_es[shown]
       return preset.name if preset
@@ -715,33 +851,16 @@ initializeScript = ->
         return fb\sub(1, -2) .. payload .. "}" .. text\sub(#fb + 1)
       "{" .. payload .. "}" .. text
 
-    removeSimpleTag = (text, tag) ->
-      removeAssTags text, tag
-
-    removeAlphaTags = (text) ->
-      removeAssTags text, {"alpha", "alpha1", "alpha2", "alpha3", "alpha4"}
+    alphaTags = {"alpha", "alpha1", "alpha2", "alpha3", "alpha4"}
 
     stripKaraokeTags = (text) ->
-      LineOps.removeTagCalls text, {"k", "kf", "ko", "kt"}, {top_level_only: true}
+      (LineOps.mapTagCalls text, {"k", "kf", "ko", "kt"}, (call) -> false if text\match("^%s*\\", call.block_start + 1))
 
-    splitTopCommas = LineOps.splitArguments
-
-    mapTransforms = (text, fn) ->
-      text = tostring(text or "")
-      out, changed, cursor = {}, 0, 1
-      for call in *LineOps.tagCalls(text, "t")
-        if call.top_level and call.value\sub(1, 1) == "(" and call.value\sub(-1) == ")"
-          out[#out + 1] = text\sub cursor, call.start - 1
-          replacement, didChange = fn call.value\sub(2, -2), call.raw
-          out[#out + 1] = replacement or call.raw
-          changed += 1 if didChange
-          cursor = call.finish + 1
-      out[#out + 1] = text\sub cursor
-      table.concat(out), changed
+    inOverride = (text, call) ->
+      text\match "^%s*\\", call.block_start + 1
 
     stripTransforms = (text) ->
-      out = mapTransforms text, -> "", true
-      out
+      (LineOps.mapTagCalls text, "t", (call) -> false if inOverride(text, call))
 
     transformTag = (t1, t2, tags, accel = nil) ->
       tags = tostring(tags or "")
@@ -754,32 +873,52 @@ initializeScript = ->
       prefix ..= tostring(accel) .. "," if accel and accel > 0 and accel != 1
       prefix .. tags .. ")"
 
-    maxTransformEnd = (text) ->
-      maxEnd = 0
-      mapTransforms text, (body) ->
-        parts = splitTopCommas body
-        if #parts >= 3
-          t1 = finiteNumber parts[1]
-          t2 = finiteNumber parts[2]
-          if t1 and t2
-            maxEnd = math.max maxEnd, t1, t2
-        "\\t(" .. body .. ")", false
-      maxEnd
+    timedTransforms = (text, duration, splitting = false) ->
+      events, last = {}, 0
+      names = if splitting then {"t", "move", "fade", "fad", "k", "kf", "kt", "ko"} else "t"
+      for call in *LineOps.tagCalls(text, names)
+        unless inOverride text, call
+          return nil, Obake.L("invalid_cut") if splitting
+          continue
+        return nil, Obake.L("invalid_cut") unless call.top_level and not call.name\match("^k")
+        return nil, Obake.L("invalid_t") unless call.value\match "^%b()$"
+        parts = LineOps.splitArguments call.value
+        if call.name != "t"
+          expected = switch call.name
+            when "move" then #parts == 4 or #parts == 6
+            when "fade" then #parts == 7
+            when "fad" then #parts == 2
+          return nil, Obake.L("invalid_t") unless expected
+          for value in *parts
+            return nil, Obake.L("invalid_t") unless finiteNumber value
+          continue
+        t = AssContext.transform call.value, duration, 0
+        unless t and t.accel > 0 and t.startTime <= t.endTime and t.payload\match("^%s*\\%d?%a")
+          return nil, Obake.L("invalid_t")
+        if #parts >= 3 and tonumber(parts[2]) != 0
+          last = math.max last, t.endTime
+        events[#events + 1] = {:call, :parts}
+      events, last
 
-    retimeTransformText = (text, sourceDuration, targetDuration) ->
-      source = finiteNumber(sourceDuration) or 0
-      target = finiteNumber(targetDuration) or 0
-      return text, 0 unless source > 0 and target >= 0
+    retimeTransformText = (text, events, source, target) ->
+      out, cursor, count = {}, 1, 0
       scale = target / source
-      mapTransforms text, (body) ->
-        parts = splitTopCommas body
-        return "\\t(" .. body .. ")", false unless #parts >= 3
-        t1 = finiteNumber parts[1]
-        t2 = finiteNumber parts[2]
-        return "\\t(" .. body .. ")", false unless t1 and t2
-        parts[1] = formatMilliseconds t1 * scale
-        parts[2] = formatMilliseconds t2 * scale
-        "\\t(" .. table.concat(parts, ",") .. ")", true
+      for event in *events
+        call, parts = event.call, event.parts
+        continue if #parts < 3
+        for i = 1, 2
+          old = tonumber parts[i]
+          scaled = KiteCore.round(old * scale)
+          scaled = (if old < 0 then -1 else 1) if i == 2 and old != 0 and scaled == 0
+          parts[i] = tostring(scaled) if scaled != old
+        replacement = "\\t(" .. table.concat(parts, ",") .. ")"
+        continue if replacement == call.raw
+        out[#out + 1] = text\sub cursor, call.start - 1
+        out[#out + 1] = replacement
+        cursor = call.finish + 1
+        count += 1
+      out[#out + 1] = text\sub cursor
+      table.concat(out), count
 
     stripTags = (text) -> LineOps.analyzeText(text).plain
 
@@ -813,17 +952,6 @@ initializeScript = ->
         return item if value == item
       defaultValue
 
-    gunBalancedParenEnd = (text, start_pos) ->
-      depth = 0
-      for i = start_pos, #text
-        c = text\sub i, i
-        if c == "("
-          depth += 1
-        elseif c == ")"
-          depth -= 1
-          return i if depth == 0
-      nil
-
     gunIterTagBlocks = (text) ->
       blocks = {}
       text = tostring(text or "")
@@ -844,39 +972,19 @@ initializeScript = ->
     gunParseTagBlock = (block) ->
       block = tostring(block or "")
       tags = {}
-      i = 1
-      while i <= #block
-        if block\sub(i, i) == "\\"
-          nameStart = i + 1
-          name = nil
-          for known in *gunKnownNames
-            if block\sub(nameStart, nameStart + #known - 1) == known
-              name = known
-              break
-          name or= block\sub(nameStart)\match "^[1-4]?[A-Za-z]+"
-          if name and name != ""
-            j = nameStart + #name
-            local token_end
-            if block\sub(j, j) == "("
-              token_end = gunBalancedParenEnd block, j
-              break unless token_end
-            else
-              token_end = j - 1
-              while token_end + 1 <= #block and block\sub(token_end + 1, token_end + 1) != "\\"
-                token_end += 1
-            tags[#tags + 1] = {
-              name: name
-              raw: block\sub i, token_end
-              value: block\sub j, token_end
-              start_pos: i
-              end_pos: token_end
-            }
-            i = token_end + 1
-          else
-            i += 1
-        else
-          i += 1
+      for call in *LineOps.tagCalls("{" .. block .. "}")
+        continue unless call.top_level
+        tags[#tags + 1] = {
+          name: call.raw\sub(2, #call.raw_name + 1)
+          raw: call.raw
+          value: call.value
+          start_pos: call.start - 1
+          end_pos: call.finish - 1
+        }
       tags
+
+    gunBlockEnabled = (content, includeAuto) ->
+      content\match("^%s*\\") or (includeAuto and content\match("^%s*[*>]%s*\\"))
 
     gunIsDigit = (c) ->
       c and c\match("%d") != nil
@@ -936,25 +1044,17 @@ initializeScript = ->
         when "y" then cfg.use_y
         when "time" then cfg.use_time
         when "accel" then cfg.use_scalar and cfg.include_transform_args
-        when "pathscale" then cfg.use_scalar
-        when "discrete" then cfg.use_scalar
+        when "pathscale" then false
         else cfg.use_scalar
 
     gunClipHasVectorCommands = (value) ->
-      stripped = tostring(value or "")\gsub "^%(", ""
-      stripped = stripped\gsub "%)$", ""
-      stripped\match("[mnlbspcMNLBSPC]") != nil
+      tostring(value or "")\match("[mnlbspcMNLBSPC]") != nil
 
-    gunClipHasScalePrefix = (value) ->
-      return false unless gunClipHasVectorCommands value
-      body = tostring(value or "")\gsub "^%(", ""
-      body = body\gsub "%)$", ""
-      body\match("^%s*[%+%-]?%d*%.?%d+%s*,%s*[mnlbspcMNLBSPC]") != nil
-
-    gunClassifyNumber = (key, index, value) ->
+    gunClassifyNumber = (key, index, offset, count) ->
+      if key == "t"
+        return if count == 1 or index == 3 then "accel" else "time"
       return "x" if key == "fscx" or key == "xbord" or key == "xshad" or key == "fax"
       return "y" if key == "fscy" or key == "ybord" or key == "yshad" or key == "fay"
-      return "discrete" if key == "an" or key == "a" or key == "q" or key == "b" or key == "i" or key == "u" or key == "s" or key == "p" or key == "fe" or key == "be"
       return "time" if key == "fad" or key == "k" or key == "kf" or key == "ko"
       if key == "pos" or key == "org"
         return if index % 2 == 1 then "x" else "y"
@@ -962,7 +1062,6 @@ initializeScript = ->
         return "time" if index >= 5
         return if index % 2 == 1 then "x" else "y"
       if key == "clip" or key == "iclip"
-        offset = if gunClipHasScalePrefix(value) then 1 else 0
         return "pathscale" if offset == 1 and index == 1
         coordIndex = index - offset
         return if coordIndex % 2 == 1 then "x" else "y"
@@ -976,7 +1075,7 @@ initializeScript = ->
       return gunTagSpec.fade_alpha if key == "fade" and category == "scalar"
       gunTagSpec[key] or {}
 
-    gunDeltaKey = (ctx, key, category, tokenIndex, cfg) ->
+    gunDeltaKey = (ctx, category, tokenIndex, cfg) ->
       scope = cfg.random_scope or "Each value"
       if scope == "Each value"
         ctx.value_counter = (ctx.value_counter or 0) + 1
@@ -995,8 +1094,8 @@ initializeScript = ->
         return "tag:" .. tostring(ctx.line_index) .. ":" .. tostring(ctx.block_index) .. ":" .. tostring(ctx.tag_index)
       "fallback:" .. tostring(ctx.line_index) .. ":" .. tostring(ctx.block_index) .. ":" .. tostring(ctx.tag_index) .. ":" .. tostring(tokenIndex)
 
-    gunRandomDelta = (ctx, key, category, tokenIndex, cfg) ->
-      cacheKey = gunDeltaKey ctx, key, category, tokenIndex, cfg
+    gunRandomDelta = (ctx, category, tokenIndex, cfg) ->
+      cacheKey = gunDeltaKey ctx, category, tokenIndex, cfg
       return ctx.cache[cacheKey] if ctx.cache[cacheKey] != nil
       min_delta, max_delta = finiteNumber(cfg.min_delta) or 0, finiteNumber(cfg.max_delta) or 0
       if min_delta > max_delta
@@ -1023,14 +1122,19 @@ initializeScript = ->
 
     gunApplyNumber = (token, key, category, index, cfg, ctx) ->
       return token.raw unless gunCategoryEnabled category, cfg
-      value = tonumber token.value
+      value = finiteNumber token.value
       return token.raw unless value
-      delta = gunRandomDelta ctx, key, category, index, cfg
+      delta = gunRandomDelta ctx, category, index, cfg
+      return token.raw if delta == 0 or not finiteNumber(value + delta)
       spec = gunSpecFor key, category
       value = gunApplyLimits value + delta, spec, cfg
       decimals = clamp math.floor(finiteNumber(cfg.decimals) or 3), 0, CONSTANTS.MAX_FORMAT_DECIMALS
       decimals = 0 if cfg.protect_discrete and spec.integer
-      formatNumber value, decimals
+      if key == "a" and cfg.protect_discrete and (value == 4 or value == 8)
+        value += if delta > 0 then 1 else -1
+      value = math.max(value, 10 ^ -decimals) if category == "accel"
+      formatted = formatNumber value, decimals
+      if tonumber(formatted) == token.value then token.raw else formatted
 
     gunNormalizeHex = (hex, width) ->
       hex = tostring(hex or "")\upper!
@@ -1043,29 +1147,29 @@ initializeScript = ->
     gunHexByte = (hex, start_pos) ->
       tonumber(hex\sub(start_pos, start_pos + 1), 16) or 0
 
-    gunApplyByte = (value, key, index, cfg, ctx) ->
+    gunApplyByte = (value, index, cfg, ctx) ->
       return value unless gunCategoryEnabled "scalar", cfg
-      delta = gunRandomDelta ctx, key, "scalar", index, cfg
+      delta = gunRandomDelta ctx, "scalar", index, cfg
       roundInteger gunApplyLimits value + delta, gunTagSpec.color_channel, cfg
 
-    gunProcessAlphaTag = (tag, key, cfg, ctx) ->
+    gunProcessAlphaTag = (tag, cfg, ctx) ->
       hex = tag.raw\match "&[Hh]([%x]+)&?"
       return tag.raw, 0 unless hex
       hex = gunNormalizeHex hex, 2
       old = gunHexByte hex, 1
-      newValue = gunApplyByte old, key, 1, cfg, ctx
+      newValue = gunApplyByte old, 1, cfg, ctx
       return tag.raw, 0 if newValue == old
       nextHex = ("&H%02X&")\format newValue
       (tag.raw\gsub "&[Hh][%x]+&?", nextHex, 1), 1
 
-    gunProcessColorTag = (tag, key, cfg, ctx) ->
+    gunProcessColorTag = (tag, cfg, ctx) ->
       hex = tag.raw\match "&[Hh]([%x]+)&?"
       return tag.raw, 0 unless hex
       hex = gunNormalizeHex hex, 6
       values = {gunHexByte(hex, 1), gunHexByte(hex, 3), gunHexByte(hex, 5)}
       changed = 0
       for i = 1, 3
-        newValue = gunApplyByte values[i], key, i, cfg, ctx
+        newValue = gunApplyByte values[i], i, cfg, ctx
         if newValue != values[i]
           values[i] = newValue
           changed += 1
@@ -1078,9 +1182,10 @@ initializeScript = ->
       out = {}
       pos = 1
       changed = 0
+      offset = if (key == "clip" or key == "iclip") and value\match("^%(%s*%d+%s*,%s*[mM]") then 1 else 0
       for index, token in ipairs numbers
         out[#out + 1] = raw\sub pos, token.start_pos - 1
-        category = gunClassifyNumber key, index, value
+        category = gunClassifyNumber key, index, offset, #numbers
         nextRaw = gunApplyNumber token, key, category, index, cfg, ctx
         out[#out + 1] = nextRaw
         changed += 1 if nextRaw != token.raw
@@ -1096,34 +1201,6 @@ initializeScript = ->
         return inner, "", ""
       inner\sub(1, tagStart - 1), inner\sub(tagStart), inner
 
-    gunClassifyTransformArg = (index, total) ->
-      if total == 1
-        "accel"
-      elseif total == 2
-        "time"
-      elseif index <= 2
-        "time"
-      elseif index == 3
-        "accel"
-      else
-        "scalar"
-
-    gunReplaceTransformArgs = (prefix, cfg, ctx) ->
-      numbers = gunScanNumbers prefix
-      return prefix, 0 unless #numbers > 0
-      out = {}
-      pos = 1
-      changed = 0
-      for index, token in ipairs numbers
-        out[#out + 1] = prefix\sub pos, token.start_pos - 1
-        category = gunClassifyTransformArg index, #numbers
-        nextRaw = if gunCategoryEnabled(category, cfg) then gunApplyNumber(token, "t", category, index, cfg, ctx) else token.raw
-        out[#out + 1] = nextRaw
-        changed += 1 if nextRaw != token.raw
-        pos = token.end_pos + 1
-      out[#out + 1] = prefix\sub pos
-      table.concat(out), changed
-
     gunProcessBlockContent = nil
 
     gunProcessTransformTag = (tag, selected, cfg, ctx) ->
@@ -1132,11 +1209,11 @@ initializeScript = ->
       changed = 0
       nextPrefix = prefix
       if gunIsSelected("t", selected) and cfg.include_transform_args
-        nextPrefix, c = gunReplaceTransformArgs prefix, cfg, ctx
+        nextPrefix, c = gunReplaceNumberTokens prefix, gunScanNumbers(prefix), "t", cfg, ctx
         changed += c
       nextMods = mods
       if mods != "" and cfg.include_transform_inner
-        nextMods, c = gunProcessBlockContent mods, selected, cfg, ctx, true
+        nextMods, c = gunProcessBlockContent mods, selected, cfg, ctx
         changed += c
       "\\t(" .. nextPrefix .. nextMods .. ")", changed
 
@@ -1144,10 +1221,14 @@ initializeScript = ->
       key = gunNameToKey[tag.name]
       return gunProcessTransformTag tag, selected, cfg, ctx if tag.name == "t"
       return tag.raw, 0 unless key and gunIsSelected key, selected
-      return gunProcessColorTag tag, key, cfg, ctx if gunColorKeys[key]
-      return gunProcessAlphaTag tag, key, cfg, ctx if gunAlphaKeys[key]
-      numbers = gunScanNumbers tag.raw
-      gunReplaceNumberTokens tag.raw, numbers, key, cfg, ctx, tag.value
+      return gunProcessColorTag tag, cfg, ctx if gunColorKeys[key]
+      return gunProcessAlphaTag tag, cfg, ctx if gunAlphaKeys[key]
+      value = tag.value
+      unless value\sub(1, 1) == "("
+        value = value\match "^%s*[+-]?%d*%.?%d+[eE]?[+-]?%d*"
+        return tag.raw, 0 unless value
+      result, changed = gunReplaceNumberTokens value, gunScanNumbers(value), key, cfg, ctx, value
+      "\\" .. tag.name .. result .. tag.value\sub(#value + 1), changed
 
     gunProcessBlockContent = (content, selected, cfg, ctx) ->
       content = tostring(content or "")
@@ -1156,8 +1237,8 @@ initializeScript = ->
       out = {}
       pos = 1
       changed = 0
-      for tagIndex, tag in ipairs tags
-        ctx.tag_index = tagIndex
+      for tag in *tags
+        ctx.tag_index += 1
         out[#out + 1] = content\sub pos, tag.start_pos - 1
         nextRaw, c = gunProcessTag tag, selected, cfg, ctx
         out[#out + 1] = nextRaw
@@ -1176,8 +1257,8 @@ initializeScript = ->
       for blockIndex, block in ipairs blocks
         ctx.block_index = blockIndex
         out[#out + 1] = text\sub pos, block.open_pos - 1
-        first = block.content\sub 1, 1
-        if (first == "*" or first == ">") and not cfg.include_auto_blocks
+        ctx.tag_index = 0
+        unless gunBlockEnabled block.content, cfg.include_auto_blocks
           out[#out + 1] = text\sub block.open_pos, block.close_pos
         else
           nextContent, c = gunProcessBlockContent block.content, selected, cfg, ctx
@@ -1194,20 +1275,20 @@ initializeScript = ->
 
     gunCollectFromBlock = nil
 
-    gunCollectFromTransform = (tag, found, includeAuto) ->
+    gunCollectFromTransform = (tag, found) ->
       prefix, mods = gunTransformParts tag.raw
       gunMarkKey found, "t" if prefix != nil and #gunScanNumbers(prefix) > 0
-      gunCollectFromBlock mods, found, includeAuto if mods and mods != ""
+      gunCollectFromBlock mods, found if mods and mods != ""
 
-    gunCollectFromBlock = (content, found, includeAuto) ->
+    gunCollectFromBlock = (content, found) ->
       for tag in *gunParseTagBlock content
         if tag.name == "t"
-          gunCollectFromTransform tag, found, includeAuto
+          gunCollectFromTransform tag, found
         else
           key = gunNameToKey[tag.name]
           if key and (gunColorKeys[key] or gunAlphaKeys[key])
             gunMarkKey found, key if tag.raw\match "&[Hh][%x]+&?"
-          elseif key and #gunScanNumbers(tag.raw) > 0
+          elseif key and tag.value\match "^%s*%(?%s*[%d%.%+%-mM]"
             gunMarkKey found, key
 
     gunCollectNumericTags = (subs, sel, includeAuto = false) ->
@@ -1215,9 +1296,8 @@ initializeScript = ->
       for index in *Obake.Selection.dialogueIndices subs, sel
         line = subs[index]
         for block in *gunIterTagBlocks(line.text or "")
-          first = block.content\sub 1, 1
-          continue if (first == "*" or first == ">") and not includeAuto
-          gunCollectFromBlock block.content, found, includeAuto
+          continue unless gunBlockEnabled block.content, includeAuto
+          gunCollectFromBlock block.content, found
       found
 
     gunHasAnySelected = (selected) ->
@@ -1236,9 +1316,6 @@ initializeScript = ->
         state = (state * CONSTANTS.RNG_MULTIPLIER) % CONSTANTS.RNG_MODULUS
         state / CONSTANTS.RNG_MODULUS
       random, seed
-
-    gunSeedRandom = (seed) ->
-      makeRandom seed
 
     Obake.Tags.iterBlocks = gunIterTagBlocks
     Obake.Tags.parseBlock = gunParseTagBlock
@@ -1319,7 +1396,7 @@ initializeScript = ->
     chooseTransitionBody = (body1, body2) ->
       return body1 if body1 == body2
       if stripTags(body1) == stripTags(body2)
-        showMessage "In-Out found different inline override tags around the same visible text. Split the runs or make both bodies identical before combining them."
+        showMessage Obake.L("pair_body")
         return nil
       b1, b2, bc = Obake.L("use_line1"), Obake.L("use_line2"), Obake.L("cancel")
       button = aegisub.dialog.display {
@@ -1367,7 +1444,7 @@ initializeScript = ->
         same = if exactVisualFields[field] then tostring(first or "") == tostring(second or "") else (tonumber(first) or 0) == (tonumber(second) or 0)
         differing_fields[#differing_fields + 1] = field unless same
       if #differing_fields > 0
-        showMessage "In-Out requires matching visual line fields because ASS cannot animate them: #{table.concat differing_fields, ", "}."
+        showMessage string.format Obake.L("pair_fields"), table.concat(differing_fields, ", ")
         return false
       tagsText1, body1 = splitLeadingTagBlocks line1.text
       tagsText2, body2 = splitLeadingTagBlocks line2.text
@@ -1376,34 +1453,43 @@ initializeScript = ->
 
       tags1, order1 = parseTransitionTags tagsText1
       tags2, order2 = parseTransitionTags tagsText2
+      for blocks in *{tagsText1, tagsText2}
+        for n, tag in ipairs parseTagBlock(blocks)
+          if n > 1 and tag.name == "r"
+            showMessage Obake.L("mismatch_tags")
+            return false
+      for key in *order1
+        if transitionAnimatable[key] and not tags2[key] and key != "clip" and key != "iclip"
+          showMessage Obake.L("mismatch_tags")
+          return false
       timed_tags = {}
-      for key in *{"t", "fade", "k", "kf", "ko", "kt"}
-        firstCalls = LineOps.tagCalls line1.text, key
-        secondCalls = LineOps.tagCalls line2.text, key
-        timed_tags[#timed_tags + 1] = "\\#{key}" if #firstCalls > 0 or #secondCalls > 0
+      for text in *{line1.text, line2.text}
+        for tag in *LineOps.tagCalls(text, {"t", "fade", "k", "kf", "ko", "kt"})
+          continue unless inOverride text, tag
+          timed_tags[#timed_tags + 1] = "\\" .. tag.name
       if #timed_tags > 0
-        showMessage "In-Out does not combine existing time-sensitive tags (#{table.concat timed_tags, ", "}) because their timing would change. Bake or remove them first."
+        showMessage string.format Obake.L("pair_timed"), table.concat(timed_tags, ", ")
         return false
       if #LineOps.tagCalls(body1, "fad") > 0 or #LineOps.tagCalls(body2, "fad") > 0
-        showMessage "In-Out only supports \\fad in the leading override blocks; inline fades would change timing in the combined line."
+        showMessage Obake.L("pair_inline_fad")
         return false
       mismatches = transitionStaticMismatches tags1, tags2, order1, order2
       if #mismatches > 0
-        showMessage "In-Out found non-animatable tags that differ between endpoints: #{table.concat mismatches, ", "}. Make them identical or split the operation."
+        showMessage string.format Obake.L("pair_fixed"), table.concat(mismatches, ", ")
         return false
       unless transitionFadValid(tags1.fad) and transitionFadValid(tags2.fad)
-        showMessage "In-Out found an invalid \\fad tag; use exactly two non-negative durations."
+        showMessage Obake.L("pair_fad")
         return false
       if (tags1.pos and tags1.move) or (tags2.pos and tags2.move)
-        showMessage "In-Out needs one placement tag per endpoint; do not combine \\pos and \\move on the same line."
+        showMessage Obake.L("pair_placement")
         return false
       if (tags1.clip and tags1.iclip) or (tags2.clip and tags2.iclip)
-        showMessage "In-Out found both \\clip and \\iclip on one endpoint; keep exactly one clip type before combining the lines."
+        showMessage Obake.L("pair_clips")
         return false
       firstClipKey = if tags1.clip then "clip" elseif tags1.iclip then "iclip" else nil
       secondClipKey = if tags2.clip then "clip" elseif tags2.iclip then "iclip" else nil
       if firstClipKey != secondClipKey
-        showMessage "In-Out can only interpolate clips when both endpoints use the same rectangular \\clip or \\iclip tag."
+        showMessage Obake.L("pair_clip_kind")
         return false
       for key in *{"clip", "iclip"}
         firstClip, secondClip = tags1[key], tags2[key]
@@ -1413,10 +1499,10 @@ initializeScript = ->
             firstKind = transitionClipKind firstClip
             secondKind = transitionClipKind secondClip
             if firstKind == "vector" or secondKind == "vector"
-              showMessage "In-Out cannot animate vector \\#{key}; ASS only animates rectangular clips. Keep the vector clip identical or convert it to a rectangle first."
+              showMessage Obake.L("pair_vector")
               return false
             if firstKind == "invalid" or secondKind == "invalid"
-              showMessage "In-Out found an invalid \\#{key}; use exactly four numeric coordinates for an animated rectangular clip."
+              showMessage Obake.L("pair_rectangle")
               return false
       parts, used = {}, {}
       pos1 = transitionPosition tags1, false
@@ -1424,10 +1510,10 @@ initializeScript = ->
       hasPos1 = tags1.pos or tags1.move
       hasPos2 = tags2.pos or tags2.move
       if (hasPos1 and not pos1) or (hasPos2 and not pos2)
-        showMessage "In-Out found an invalid \\pos or \\move tag."
+        showMessage Obake.L("pair_motion")
         return false
       if (pos1 and not pos2) or (pos2 and not pos1)
-        showMessage "In-Out needs explicit placement on both endpoints, or on neither endpoint."
+        showMessage Obake.L("pair_position")
         return false
       if pos1 and pos2 and (pos1.x != pos2.x or pos1.y != pos2.y)
         parts[#parts + 1] = "\\move(" .. formatNumber(pos1.x, 3) .. "," .. formatNumber(pos1.y, 3) .. "," .. formatNumber(pos2.x, 3) .. "," .. formatNumber(pos2.y, 3) .. ")"
@@ -1470,6 +1556,7 @@ initializeScript = ->
       }
 
     applyInOutTags = (subs, sel, cfg = {}) ->
+      return Obake.prepareEndpoints subs, sel[1] if #sel == 1
       pairs, invalidEffects = Obake.collectInOutPairs subs, sel
       unless pairs
         if invalidEffects and #invalidEffects > 0
@@ -1492,7 +1579,7 @@ initializeScript = ->
             subs[plan.idx2] = plan.line2
             subs.insert plan.insert_after + 1, plan.new_line
       unless okApply
-        showMessage "In-Out could not apply output atomically: #{apply_error}"
+        showMessage Obake.L("not_applied") .. tostring(apply_error)
         return false
       Obake.Lines.resultSelection = [plans[n].insert_after + #plans - n + 1 for n = #plans, 1, -1]
       showMessage string.format(Obake.L("in_out_created"), #plans) unless cfg.quiet
@@ -1522,46 +1609,57 @@ initializeScript = ->
     Obake.Foundation.lineDuration = lineDuration
 
     currentFrameMs = ->
-      return nil, "No video frame API." unless aegisub and aegisub.project_properties
+      return nil, Obake.L("frame_api_missing") unless aegisub and aegisub.project_properties
       okProps, props = pcall aegisub.project_properties
-      return nil, "Could not read project properties." unless okProps
+      return nil, Obake.L("frame_api_missing") unless okProps
       frame = props and props.video_position
-      return nil, "No active video frame." unless frame
+      return nil, Obake.L("frame_api_missing") unless frame
       if aegisub.ms_from_frame
         okMs, ms = pcall aegisub.ms_from_frame, frame
         ms = finiteNumber ms
         return ms, nil if okMs and ms
-        return nil, "Could not convert the active frame to milliseconds."
-      nil, "aegisub.ms_from_frame is unavailable."
-
-    frameSlices = (startMs, endMs, period_frames = 1) ->
-      unless aegisub and aegisub.frame_from_ms and aegisub.ms_from_frame
         return nil, Obake.L("frame_api_missing")
-      startMs = math.floor((finiteNumber(startMs) or 0) + 0.5)
-      endMs = math.floor((finiteNumber(endMs) or startMs) + 0.5)
-      return {}, nil unless endMs > startMs
-      period = math.max 1, math.floor((finiteNumber(period_frames) or 1) + 0.5)
-      okStartFrame, startFrame = pcall aegisub.frame_from_ms, startMs
-      okLastFrame, lastFrame = pcall aegisub.frame_from_ms, math.max(startMs, endMs - 1)
-      startFrame, lastFrame = finiteNumber(startFrame), finiteNumber(lastFrame)
-      startFrame = math.floor startFrame if okStartFrame and startFrame
-      lastFrame = math.floor lastFrame if okLastFrame and lastFrame
-      return nil, Obake.L("frame_api_missing") unless startFrame and lastFrame
+      nil, Obake.L("frame_api_missing")
+
+    assTime = (ms) -> 10 * math.floor(ms / 10 + 0.5)
+
+    videoTime = (convert, value) ->
+      ok, result = pcall convert, value
+      finiteNumber result if ok
+
+    presentationTime = (frame, a, b) ->
+      return unless a and b and b > a
+      while b - a > 1
+        middle = math.floor((a + b) / 2)
+        index = videoTime aegisub.frame_from_ms, middle
+        return unless index
+        if index <= frame then a = middle else b = middle
+      a if (videoTime aegisub.frame_from_ms, a) == frame
+
+    frameSlices = (startMs, endMs, period_frames = 1, endpoints = false) ->
+      startMs, endMs = finiteNumber(startMs), finiteNumber(endMs)
+      return {}, nil unless startMs and endMs and endMs > startMs
+      first = videoTime aegisub.frame_from_ms, startMs
+      limit = videoTime aegisub.frame_from_ms, endMs
+      return nil, Obake.L("frame_api_missing") unless first and limit and first >= 0
+      period = math.max 1, roundInteger(finiteNumber(period_frames) or 1)
       slices = {}
-      frame = startFrame
-      while frame <= lastFrame
+      frame = first
+      while frame < limit
         LineOps.checkCancelled!
-        nextFrame = math.min frame + period, lastFrame + 1
-        return nil, "Frame indices exceed numeric precision." unless nextFrame > frame
-        okSliceStart, slice_start = pcall aegisub.ms_from_frame, frame
-        okSliceEnd, slice_end = pcall aegisub.ms_from_frame, nextFrame
-        slice_start, slice_end = finiteNumber(slice_start), finiteNumber(slice_end)
-        return nil, Obake.L("frame_api_missing") unless okSliceStart and okSliceEnd and slice_start and slice_end
-        slice_start = math.max startMs, math.floor(slice_start + 0.5)
-        slice_end = math.min endMs, math.floor(slice_end + 0.5)
-        slice_end = math.min endMs, slice_start + 1 if slice_end <= slice_start
-        slices[#slices + 1] = {start_time: slice_start, end_time: slice_end} if slice_end > slice_start
-        frame = nextFrame
+        nextFrame = math.min frame + period, limit
+        a = videoTime aegisub.ms_from_frame, frame
+        b = videoTime aegisub.ms_from_frame, nextFrame
+        return nil, Obake.L("frame_api_missing") unless a and b and b > a and nextFrame > frame
+        start = if frame == first then startMs else assTime a
+        stop = if nextFrame == limit then endMs else assTime b
+        return nil, Obake.L("frame_api_missing") unless stop > start and start >= startMs and stop <= endMs
+        boundary = if nextFrame == frame + 1 then b else videoTime aegisub.ms_from_frame, frame + 1
+        sample = presentationTime frame, a, boundary
+        unless sample and sample >= start and sample < stop and (videoTime aegisub.frame_from_ms, start) == frame and (videoTime aegisub.frame_from_ms, stop) == nextFrame
+          return nil, Obake.L("frame_api_missing")
+        slices[#slices + 1] = {start_time: start, end_time: stop, :sample}
+        frame = if endpoints then math.max(nextFrame, limit - 1) else nextFrame
       slices, nil
 
     Obake.Foundation.currentFrameMs = currentFrameMs
@@ -1569,9 +1667,8 @@ initializeScript = ->
 
     lineIsSingleFrame = (line) ->
       return false unless line.end_time > line.start_time
-      firstOk, first = pcall aegisub.frame_from_ms, line.start_time
-      lastOk, last = pcall aegisub.frame_from_ms, math.max(line.start_time, line.end_time - 1)
-      firstOk and lastOk and finiteNumber(first) != nil and first == last
+      first = videoTime aegisub.frame_from_ms, line.start_time
+      first and (videoTime aegisub.frame_from_ms, line.end_time) == first + 1
 
     selectionIsSingleFrameFbf = (subs, indices) ->
       return false unless aegisub and aegisub.frame_from_ms and aegisub.ms_from_frame
@@ -1733,10 +1830,10 @@ initializeScript = ->
       if #updates > 0
         okApply, apply_error = Obake.Lines.commitUpdates subs, updates, "Obake - Apply chain"
         unless okApply
-          showMessage "Apply chain could not apply changes atomically: #{apply_error}"
+          showMessage Obake.L("not_applied") .. tostring(apply_error)
           return false
         return true
-      showMessage if #errors > 0 then table.concat(errors, "\n") else Obake.L("no_transform_chain")
+      showMessage Obake.L("no_transform_chain")
       false
 
     readChainState = (res, count, previous = {}) ->
@@ -1882,9 +1979,10 @@ initializeScript = ->
     showPresetOptions = ->
       saved = Obake.settings\values "preset"
       preset_items, presetMap, presetShown = Obake.dropdownData CAL_PRESETS
+      preset = colorPreset saved.cal_preset
       gui = {
         {class: "label", label: Obake.L("preset"), x: 0, y: 0, width: 2}
-        {class: "dropdown", name: "cal_preset", items: preset_items, value: Obake.shownChoice(presetShown, saved.cal_preset), x: 2, y: 0, width: 9}
+        {class: "dropdown", name: "cal_preset", items: preset_items, value: Obake.shownChoice(presetShown, preset and preset.name), x: 2, y: 0, width: 9}
       }
       button, res = aegisub.dialog.display gui, {Obake.L("apply"), Obake.L("cancel")}, {ok: Obake.L("apply"), close: Obake.L("cancel")}
       return nil unless button == Obake.L("apply")
@@ -1929,33 +2027,33 @@ initializeScript = ->
     gunBuildInterface = (found, state) ->
       state or= gunDefaults
       main = {
-        title: {class: "label", label: "Gunfight of Tags - numeric override tags", x: 0, y: 0, width: 16, height: 1}
-        min_label: {class: "label", label: "Min", x: 0, y: 1, width: 2, height: 1}
+        title: {class: "label", label: "Gunfight of Tags", x: 0, y: 0, width: 16, height: 1}
+        min_label: {class: "label", label: Obake.choiceLabel("Min"), x: 0, y: 1, width: 2, height: 1}
         min_delta: {class: "floatedit", name: "min_delta", value: state.min_delta, config: true, x: 2, y: 1, width: 3, height: 1}
-        max_label: {class: "label", label: "Max", x: 5, y: 1, width: 2, height: 1}
+        max_label: {class: "label", label: Obake.choiceLabel("Max"), x: 5, y: 1, width: 2, height: 1}
         max_delta: {class: "floatedit", name: "max_delta", value: state.max_delta, config: true, x: 7, y: 1, width: 3, height: 1}
-        step_label: {class: "label", label: "Step", x: 10, y: 1, width: 2, height: 1}
+        step_label: {class: "label", label: Obake.choiceLabel("Step"), x: 10, y: 1, width: 2, height: 1}
         step: {class: "floatedit", name: "step", value: state.step, min: 0, config: true, x: 12, y: 1, width: 3, height: 1}
         dec_label: {class: "label", label: "Dec", x: 0, y: 2, width: 2, height: 1}
         decimals: {class: "intedit", name: "decimals", value: state.decimals, min: 0, max: 8, config: true, x: 2, y: 2, width: 2, height: 1}
-        seed_label: {class: "label", label: "Seed", x: 4, y: 2, width: 2, height: 1}
+        seed_label: {class: "label", label: Obake.choiceLabel("Seed"), x: 4, y: 2, width: 2, height: 1}
         seed: {class: "intedit", name: "seed", value: state.seed, min: 0, max: CONSTANTS.MAX_RANDOM_SEED, config: true, x: 6, y: 2, width: 4, height: 1}
         fbf_label: {class: "label", label: Obake.L("fbf_period"), x: 10, y: 2, width: 3, height: 1}
         fbf_period: {class: "intedit", name: "fbf_period", value: state.fbf_period, min: 1, config: true, x: 13, y: 2, width: 3, height: 1}
-        scope_label: {class: "label", label: "Link", x: 0, y: 3, width: 2, height: 1}
-        random_scope: {class: "dropdown", name: "random_scope", items: GUN_RANDOM_SCOPES, value: gunChoiceOrDefault(state.random_scope, GUN_RANDOM_SCOPES, gunDefaults.random_scope), config: true, x: 2, y: 3, width: 4, height: 1}
-        show_report: {class: "checkbox", name: "show_report", label: "Report", value: state.show_report, config: true, x: 8, y: 3, width: 3, height: 1}
+        scope_label: {class: "label", label: Obake.choiceLabel("Link"), x: 0, y: 3, width: 2, height: 1}
+        random_scope: {class: "dropdown", name: "random_scope", items: Obake.localizedItems(GUN_RANDOM_SCOPES), value: Obake.choiceLabel(gunChoiceOrDefault(state.random_scope, GUN_RANDOM_SCOPES, gunDefaults.random_scope)), config: true, x: 2, y: 3, width: 4, height: 1}
+        show_report: {class: "checkbox", name: "show_report", label: Obake.choiceLabel("Report"), value: state.show_report, config: true, x: 8, y: 3, width: 3, height: 1}
         selection_as_fbf_unit: {class: "checkbox", name: "selection_as_fbf_unit", label: Obake.L("selection_as_fbf_unit"), value: state.selection_as_fbf_unit != false, config: true, x: 0, y: 4, width: 10, height: 1}
-        use_x: {class: "checkbox", name: "use_x", label: "X coords", value: state.use_x, config: true, x: 0, y: 5, width: 2, height: 1}
-        use_y: {class: "checkbox", name: "use_y", label: "Y coords", value: state.use_y, config: true, x: 2, y: 5, width: 2, height: 1}
-        use_scalar: {class: "checkbox", name: "use_scalar", label: "Scalar/discrete", value: state.use_scalar, config: true, x: 4, y: 5, width: 3, height: 1}
-        use_time: {class: "checkbox", name: "use_time", label: "Times", value: state.use_time, config: true, x: 7, y: 5, width: 2, height: 1}
-        include_transform_inner: {class: "checkbox", name: "include_transform_inner", label: "Inside \\t", value: state.include_transform_inner, config: true, x: 0, y: 6, width: 2, height: 1}
-        include_transform_args: {class: "checkbox", name: "include_transform_args", label: "\\t args", value: state.include_transform_args, config: true, x: 2, y: 6, width: 2, height: 1}
-        include_auto_blocks: {class: "checkbox", name: "include_auto_blocks", label: "{*} blocks", value: state.include_auto_blocks, config: true, x: 4, y: 6, width: 2, height: 1}
-        clamp_nonnegative: {class: "checkbox", name: "clamp_nonnegative", label: "Clamp >=0", value: state.clamp_nonnegative, config: true, x: 6, y: 6, width: 2, height: 1}
-        protect_discrete: {class: "checkbox", name: "protect_discrete", label: "Discrete safe", value: state.protect_discrete, config: true, x: 8, y: 6, width: 2, height: 1}
-        note: {class: "label", label: "Tags shown are numeric/hex tags found in the current selection.", x: 0, y: 7, width: 16, height: 1}
+        use_x: {class: "checkbox", name: "use_x", label: Obake.choiceLabel("X coords"), value: state.use_x, config: true, x: 0, y: 5, width: 2, height: 1}
+        use_y: {class: "checkbox", name: "use_y", label: Obake.choiceLabel("Y coords"), value: state.use_y, config: true, x: 2, y: 5, width: 2, height: 1}
+        use_scalar: {class: "checkbox", name: "use_scalar", label: Obake.choiceLabel("Scalar/discrete"), value: state.use_scalar, config: true, x: 4, y: 5, width: 3, height: 1}
+        use_time: {class: "checkbox", name: "use_time", label: Obake.choiceLabel("Times"), value: state.use_time, config: true, x: 7, y: 5, width: 2, height: 1}
+        include_transform_inner: {class: "checkbox", name: "include_transform_inner", label: Obake.choiceLabel("Inside \\t"), value: state.include_transform_inner, config: true, x: 0, y: 6, width: 2, height: 1}
+        include_transform_args: {class: "checkbox", name: "include_transform_args", label: Obake.choiceLabel("\\t args"), value: state.include_transform_args, config: true, x: 2, y: 6, width: 2, height: 1}
+        include_auto_blocks: {class: "checkbox", name: "include_auto_blocks", label: Obake.choiceLabel("{*} blocks"), value: state.include_auto_blocks, config: true, x: 4, y: 6, width: 2, height: 1}
+        clamp_nonnegative: {class: "checkbox", name: "clamp_nonnegative", label: Obake.choiceLabel("Clamp >=0"), value: state.clamp_nonnegative, config: true, x: 6, y: 6, width: 2, height: 1}
+        protect_discrete: {class: "checkbox", name: "protect_discrete", label: Obake.choiceLabel("Discrete safe"), value: state.protect_discrete, config: true, x: 8, y: 6, width: 2, height: 1}
+        note: {class: "label", label: Obake.choiceLabel("Tags in the selection and their counts"), x: 0, y: 7, width: 16, height: 1}
       }
       row0 = 9
       shown = 0
@@ -1988,7 +2086,7 @@ initializeScript = ->
       state.step = math.max 0, finiteNumber(result.step) or gunDefaults.step
       state.decimals = clamp roundInteger(result.decimals), 0, 8
       state.seed = clamp roundInteger(result.seed), 0, CONSTANTS.MAX_RANDOM_SEED
-      state.random_scope = gunChoiceOrDefault result.random_scope, GUN_RANDOM_SCOPES, gunDefaults.random_scope
+      state.random_scope = gunChoiceOrDefault Obake.choiceRaw(result.random_scope), GUN_RANDOM_SCOPES, gunDefaults.random_scope
       state.use_x = result.use_x == true
       state.use_y = result.use_y == true
       state.use_scalar = result.use_scalar == true
@@ -2020,14 +2118,14 @@ initializeScript = ->
             state[key] = value
         while true
           interface = gunBuildInterface found, state
-          button, result = aegisub.dialog.display interface.main, {Obake.L("apply"), "All", "Clear", Obake.L("cancel")}, {ok: Obake.L("apply"), close: Obake.L("cancel")}
+          button, result = aegisub.dialog.display interface.main, {Obake.L("apply"), Obake.choiceLabel("All"), Obake.choiceLabel("Clear"), Obake.L("cancel")}, {ok: Obake.L("apply"), close: Obake.L("cancel")}
           return nil unless button and button != Obake.L("cancel")
           state = gunReadStateFromResult result, found
-          if button == "All"
+          if button == Obake.choiceLabel("All")
             for def in *gunTagDefs
               state["tag_" .. def.key] = true if found[def.key]
             continue
-          if button == "Clear"
+          if button == Obake.choiceLabel("Clear")
             for def in *gunTagDefs
               state["tag_" .. def.key] = false if found[def.key]
             continue
@@ -2188,15 +2286,34 @@ initializeScript = ->
       out.text = nextText
       out, count, nextText != (line.text or "")
 
-    sampleSlice = (source, slice, collection) ->
+    sampleSlice = (source, slice, collection, text = nil) ->
       line = AssContext.toLine source, AMLine, {collection: collection}
-      offset = slice.start_time - source.start_time
+      line.text = text if text
+      offset = slice.sample - source.start_time
       line.text = AssContext.sampleTransforms line, offset, ASS, AMLine
-      line.text = AssContext.samplePosition line.text, lineDuration(source), offset
+      if line.text\find "\\move(", 1, true
+        line.text = AssContext.samplePosition line.text, lineDuration(source), offset
       line.text = AssContext.sampleFade line, line.text, offset
       AssContext.shiftFrameKaraoke line, source.start_time, slice.start_time
       line.start_time, line.end_time = slice.start_time, slice.end_time
       line
+
+    Obake.prepareEndpoints = (subs, index) ->
+      source = subs[index]
+      return false unless isDialogue source
+      slices, err = frameSlices source.start_time, source.end_time, 1, true
+      unless slices and #slices > 0
+        showMessage err or Obake.L("no_fbf_slices")
+        return false
+      collection = AssContext.fromSubtitles subs
+      lines = [sampleSlice(source, slice, collection) for slice in *slices]
+      source.comment = true
+      LineOps.transaction subs, "Obake - In-Out tags", ->
+        LineOps.checkCancelled!
+        subs[index] = source
+        LineOps.insertLines subs, {{index: index + 1, lines: lines}}
+      Obake.Lines.resultSelection = [index + n for n = 1, #lines]
+      true
 
     gunFbfLinesForLine = (line, selected, cfg, sequenceStart = 1, random = nil, collection = nil) ->
       slices, err = frameSlices line.start_time, line.end_time, cfg.fbf_period
@@ -2207,11 +2324,10 @@ initializeScript = ->
       changedText = 0
       for n, slice in ipairs slices
         LineOps.checkCancelled!
-        next_line, count, changed = gunProcessLine line, selected, cfg, sequenceStart + n - 1, nil, random
-        next_line = sampleSlice next_line, slice, collection
-        out[#out + 1] = next_line
+        text, count = gunProcessText line.text, selected, cfg, sequenceStart + n - 1, nil, random
+        out[#out + 1] = sampleSlice line, slice, collection, text
         changed_tags += count
-        changedText += 1 if changed
+        changedText += 1 if text != line.text
       out, nil, changed_tags, changedText
 
     applyGunfightOfTags = (subs, sel, cfg) ->
@@ -2224,18 +2340,21 @@ initializeScript = ->
       unless #indices > 0
         showMessage Obake.L("no_lines_changed")
         return false
-      random, seed_used = gunSeedRandom cfg.seed
+      if (finiteNumber(cfg.min_delta) or 0) == 0 and (finiteNumber(cfg.max_delta) or 0) == 0
+        showMessage Obake.L("gun_no_change")
+        return false
+      random, seed_used = makeRandom cfg.seed
       changed_lines, changed_tags, produced_lines, skipped = 0, 0, 0, 0
-      period = math.max 1, roundInteger(cfg.fbf_period)
-      recognizedFbf = cfg.selection_as_fbf_unit and #indices > 1 and selectionIsSingleFrameFbf(subs, indices)
+      period = math.max 1, roundInteger(finiteNumber(cfg.fbf_period) or 1)
+      recognizedFbf = cfg.show_report and cfg.selection_as_fbf_unit and #indices > 1 and selectionIsSingleFrameFbf(subs, indices)
       if cfg.selection_as_fbf_unit and #indices > 1
-        groupCaches, updates = {}, {}
+        cache, updates = {}, {}
         for n, index in ipairs indices
           LineOps.checkCancelled!
           line = subs[index]
           group = math.floor((n - 1) / period) + 1
-          groupCaches[group] or= {}
-          next_line, count, changed = gunProcessLine line, selected, cfg, group, groupCaches[group], random
+          cache = {} if (n - 1) % period == 0
+          next_line, count, changed = gunProcessLine line, selected, cfg, group, cache, random
           if changed
             updates[#updates + 1] = {index: index, line: next_line}
             changed_lines += 1
@@ -2244,16 +2363,13 @@ initializeScript = ->
         if #updates > 0
           okApply, apply_error = Obake.Lines.commitUpdates subs, updates, "Obake - Gunfight of Tags"
           unless okApply
-            showMessage "Gunfight of Tags could not apply changes atomically: #{apply_error}"
+            showMessage Obake.L("not_applied") .. tostring(apply_error)
             return false
       else
         plans = {}
         collection = AssContext.fromSubtitles subs
         for index in *indices
           line = subs[index]
-          unless isDialogue line
-            skipped += 1
-            continue
           lines, err, count, changedText = gunFbfLinesForLine line, selected, cfg, 1, random, collection
           if err
             showMessage "#{Obake.L('line')} #{index}: #{err}"
@@ -2269,16 +2385,16 @@ initializeScript = ->
             changed_tags += plan.count
             aegisub.progress.set math.floor 100 * completed / math.max(1, total)
           unless okApply
-            showMessage "Gunfight of Tags could not apply FBF output atomically: #{apply_error}"
+            showMessage Obake.L("not_applied") .. tostring(apply_error)
             return false
       if changed_lines == 0 and produced_lines == 0
         showMessage Obake.L("gun_no_change")
         return false
       if cfg.show_report
-        detail = "Gunfight of Tags changed #{changed_tags} value(s) in #{changed_lines} source line(s).\nSeed: #{seed_used}"
-        detail ..= "\nRecognized one-frame FBF selection." if recognizedFbf
-        detail ..= "\nProduced FBF lines: #{produced_lines}" if produced_lines > 0
-        detail ..= "\nSkipped non-dialogue lines: #{skipped}" if skipped > 0
+        detail = string.format Obake.L("gun_report"), changed_tags, changed_lines, seed_used
+        detail ..= "\n" .. Obake.L("gun_frames") if recognizedFbf
+        detail ..= "\n" .. string.format(Obake.L("gun_produced"), produced_lines) if produced_lines > 0
+        detail ..= "\n" .. string.format(Obake.L("gun_skipped"), skipped) if skipped > 0
         showMessage detail
       true
 
@@ -2317,10 +2433,10 @@ initializeScript = ->
             subs.delete index
           LineOps.insertLines subs, {{index: insertAt, lines: out}}
       unless okApply
-        showMessage "ZigZag could not apply output atomically: #{apply_error}"
+        showMessage Obake.L("not_applied") .. tostring(apply_error)
         return false
       Obake.Lines.resultSelection = [insertAt + n - 1 for n = 1, #out]
-      showMessage "#{Obake.L('zigzag_created')} #{#out} line(s)."
+      showMessage string.format Obake.L("zigzag_created"), #out
       true
 
     stampMarker = (line, prefix, seq) ->
@@ -2507,7 +2623,7 @@ initializeScript = ->
       if #plans > 0
         okApply, apply_error = Obake.Lines.commitReplacements subs, plans, "Obake - Border layers"
         unless okApply
-          showMessage "Border layers could not apply output atomically: #{apply_error}"
+          showMessage Obake.L("not_applied") .. tostring(apply_error)
           return false
         return true
       showMessage Obake.L("no_border_layers")
@@ -2535,12 +2651,15 @@ initializeScript = ->
       stampMarker fill, "CAL", context.marker
       {glow, fill}
 
-    Obake.StylePresets.handlers.shadtrick = (line, context) ->
+    Obake.StylePresets.handlers.shadow_trick = (line, context) ->
+      Obake.StylePresets.handlers.shadtrick line, context, true
+
+    Obake.StylePresets.handlers.shadtrick = (line, context, classic = false) ->
       shad = cloneLine line
       front = cloneLine line
       shad.text = Obake.rewriteLayerTags shad.text,
         {"color1", "color2", "color3", "alpha", "alpha1", "alpha2", "alpha3", "alpha4", "shadow", "shadow_x", "shadow_y"},
-        tagText("alpha", 255) .. tagText("alpha4", 0) .. tagText("shadow_x", 0.001) .. tagText("shadow_y", 0)
+        tagText("alpha", 255) .. tagText("alpha4", 0) .. tagText("shadow_x", 0.001) .. tagText("shadow_y", 0) .. (if classic then tagText("alpha1", 254) else "")
       shad.layer = context.base
       stampMarker shad, "CAL", context.marker
       front.text = Obake.withoutShadowText front.text
@@ -2566,13 +2685,13 @@ initializeScript = ->
 
     Obake.StylePresets.handlers.cleanLayers = (line) ->
       clean = cloneLine line
-      clean.text = removeAlphaTags clean.text
+      clean.text = Obake.removeLayerTags clean.text, alphaTags
       clean.effect = trim tostring(clean.effect or "")\gsub("%[CAL%-%d+%]", "")\gsub("%s+", " ")
       clean.layer = 0
       {clean}
 
     presetLayers = (line, preset, styles) ->
-      spec = Obake.StylePresets.by_name[preset]
+      spec = colorPreset preset
       handler = spec and Obake.StylePresets.handlers[spec.handler]
       return nil unless handler
       style = styles and (styles[line.style] or styles.Default)
@@ -2586,7 +2705,7 @@ initializeScript = ->
       if #plans > 0
         okApply, apply_error = Obake.Lines.commitReplacements subs, plans, "Obake - Color preset"
         unless okApply
-          showMessage "Color preset could not apply output atomically: #{apply_error}"
+          showMessage Obake.L("not_applied") .. tostring(apply_error)
           return false
         return true
       showMessage Obake.L("no_color_preset")
@@ -2596,7 +2715,7 @@ initializeScript = ->
       elapsed, seen = 0, 0
       text = tostring(text or "")
       for section in *LineOps.scanSections(text)
-        if section.type == "override"
+        if section.type == "override" and Obake.layerOverrideBlock(section.text)
           duration = nil
           for call in *LineOps.tagCalls("{" .. section.text .. "}", {"k", "kf", "ko", "kt"})
             continue unless call.top_level
@@ -2629,7 +2748,7 @@ initializeScript = ->
     fxFromIniFin = (ini, fin) ->
       (line, cfg) ->
         dur = lineDuration line
-        return nil unless dur > 0
+        return nil, Obake.L("zero_duration") unless dur > 0
         offset, usesKaraoke = fxOffset line
         line.text = fxText line, usesKaraoke
         accel = if cfg.use_accel then cfg.accel else nil
@@ -2649,7 +2768,7 @@ initializeScript = ->
 
     applyColorFlash = (line, cfg) ->
       dur = lineDuration line
-      return nil unless dur > 0
+      return nil, Obake.L("zero_duration") unless dur > 0
       offset, usesKaraoke = fxOffset line
       line.text = fxText line, usesKaraoke
       c1 = colorNorm cfg.fx_color or "&HFFFFFF&"
@@ -2660,7 +2779,7 @@ initializeScript = ->
 
     applyColorPulseFx = (line, cfg) ->
       dur = lineDuration line
-      return nil unless dur > 0
+      return nil, Obake.L("zero_duration") unless dur > 0
       offset, usesKaraoke = fxOffset line
       line.text = fxText line, usesKaraoke
       c1 = colorNorm cfg.fx_color or "&HFFFFFF&"
@@ -2676,50 +2795,63 @@ initializeScript = ->
         toFin = not toFin
       injectFx line, table.concat(payload), cfg.strip_existing
 
+    fxFrameOffset = (line) ->
+      offset, karaoke = fxOffset line
+      return offset, true if karaoke
+      props = aegisub.project_properties and aegisub.project_properties!
+      frame = props and props.video_position
+      return unless frame
+      a = videoTime aegisub.ms_from_frame, frame
+      b = videoTime aegisub.ms_from_frame, frame + 1
+      ms = presentationTime frame, a, b
+      return unless ms and ms >= line.start_time and ms < line.end_time
+      ms - line.start_time, false
+
     applyToColorFrame = (line, cfg) ->
       dur = lineDuration line
-      return nil unless dur > 0
-      offset, usesKaraoke = fxOffset line
-      unless usesKaraoke
-        fms, err = currentFrameMs!
-        return nil, err unless fms
-        return nil, "Frame is outside the line." if fms < line.start_time or fms >= line.end_time
-        offset = fms - line.start_time
+      return nil, Obake.L("zero_duration") unless dur > 0
+      offset, usesKaraoke = fxFrameOffset line
+      return nil, Obake.L("outside") unless offset
       line.text = fxText line, usesKaraoke
       color = colorNorm cfg.fx_color or "&HFFCC00&"
       injectFx line, transformTag(offset, dur, "\\c" .. color .. "\\3c" .. color .. "\\4c" .. color), cfg.strip_existing
 
     applyToStyleFrame = (line, cfg, styles) ->
       dur = lineDuration line
-      return nil unless dur > 0
-      offset, usesKaraoke = fxOffset line
-      unless usesKaraoke
-        fms, err = currentFrameMs!
-        return nil, err unless fms
-        return nil, "Frame is outside the line." if fms < line.start_time or fms >= line.end_time
-        offset = fms - line.start_time
+      return nil, Obake.L("zero_duration") unless dur > 0
+      offset, usesKaraoke = fxFrameOffset line
+      return nil, Obake.L("outside") unless offset
       style = styles[line.style] or styles.Default
-      return nil, "Style not found." unless style
+      return nil, Obake.L("missing_style") unless style
       line.text = fxText line, usesKaraoke
       color = colorNorm cfg.fx_color or "&HFFCC00&"
       sc1 = colorFromStyle style.color1
       sc3 = colorFromStyle style.color3
       sc4 = colorFromStyle style.color4
       init = "\\c" .. color .. "\\3c" .. color .. "\\4c" .. color
-      injectFx line, init .. transformTag(0, offset, "\\c" .. sc1 .. "\\3c" .. sc3 .. "\\4c" .. sc4), cfg.strip_existing
+      target = "\\c" .. sc1 .. "\\3c" .. sc3 .. "\\4c" .. sc4
+      injectFx line, (if offset == 0 then target else init .. transformTag(0, offset, target)), cfg.strip_existing
 
     effectPosition = (line, subs) ->
       x, y, err = AssContext.position line, {sub: subs}
       error err, 0 unless x and y
       x, y
 
-    applyShake = (line, cfg, axis, subs) ->
+    applyShake = (line, cfg, axis, context) ->
       dur = lineDuration line
-      return nil unless dur > 0
+      return nil, Obake.L("zero_duration") unless dur > 0
       offset, usesKaraoke = fxOffset line
       line.text = fxText line, usesKaraoke
-      px, py = effectPosition line, subs
-      line.text = removeSimpleTag line.text, "org"
+      px, py = effectPosition line, context.subs
+      context.styles or= styleMap context.subs
+      style = context.styles[line.style]
+      rotated = style and (tonumber(style.angle) or 0) != 0
+      for call in *LineOps.tagCalls(line.text, {"fr", "frz", "frx", "fry", "r"})
+        if call.name == "r" or (finiteNumber(call.value) or 0) != 0
+          rotated = true
+          break
+      return nil, Obake.L("shake_rotation") if rotated
+      line.text = LineOps.removeTagCalls line.text, {"org"}
       distance = CONSTANTS.SHAKE_ORIGIN_DISTANCE
       orgX, orgY = math.floor(px), math.floor(py)
       orgX -= distance if axis == "V" or axis == "XY"
@@ -2738,7 +2870,7 @@ initializeScript = ->
 
     applyWobble = (line, cfg) ->
       dur = lineDuration line
-      return nil unless dur > 0
+      return nil, Obake.L("zero_duration") unless dur > 0
       offset, usesKaraoke = fxOffset line
       line.text = fxText line, usesKaraoke
       step = math.max 1, math.floor(finiteNumber(cfg.fx_step_ms) or 120)
@@ -2754,7 +2886,7 @@ initializeScript = ->
 
     applyGlitch = (line, cfg, random) ->
       dur = lineDuration line
-      return nil unless dur > 0
+      return nil, Obake.L("zero_duration") unless dur > 0
       offset, usesKaraoke = fxOffset line
       line.text = fxText line, usesKaraoke
       step = math.max 1, math.floor(finiteNumber(cfg.fx_step_ms) or 60)
@@ -2772,10 +2904,11 @@ initializeScript = ->
 
     dramaticPulseLines = (line, cfg) ->
       dur = lineDuration line
-      return nil unless dur > 0
+      return nil, Obake.L("zero_duration") unless dur > 0
       offset, usesKaraoke = fxOffset line
       base = fxText line, usesKaraoke
-      pulseEnd = math.min dur, offset + math.max(120, math.floor(tonumber(cfg.fx_step_ms) or 220))
+      return nil, Obake.L("zero_duration") if dur - offset < 2
+      pulseEnd = offset + math.min(math.floor((dur - offset) / 2), math.max(120, math.floor(tonumber(cfg.fx_step_ms) or 220)))
       settleEnd = math.min dur, offset + math.max(180, math.floor((tonumber(cfg.fx_step_ms) or 220) * 1.8))
       color = colorNorm cfg.fx_color or "&HFFFFFF&"
       glow = cloneLine line
@@ -2795,65 +2928,53 @@ initializeScript = ->
       fms = nil
       unless kOffset
         fms = currentFrameMs!
-        return nil unless fms and fms > line.start_time and fms < line.end_time
+        fms = assTime(fms) if fms
+        return nil, Obake.L("need_split") unless fms and fms > line.start_time and fms < line.end_time
       splitTime = if kOffset then line.start_time + kOffset else fms
-      return nil unless splitTime > line.start_time and splitTime < line.end_time
+      return nil, Obake.L("need_split") unless splitTime > line.start_time and splitTime < line.end_time
       head = firstBlock line.text
       body = line.text\sub(#head + 1)
       before, after = body\match "^(.-)%|(.*)$"
       if kOffset
         head, before, after = "", kBefore, kAfter
-      return nil unless before and after
+      return nil, Obake.L("need_split") unless before and after and before != "" and after != ""
       l1 = cloneLine line
       l2 = cloneLine line
+      hidden = (text) -> Obake.rewriteLayerTags text, alphaTags, "\\alpha&HFF&"
+      l1.text = head .. before .. hidden(after)
+      l2.start_time = splitTime
       if mode == "Split Line"
         l1.end_time = splitTime
-        l1.text = head .. before .. "{\\alpha&HFF&}" .. after
-        l2.start_time = splitTime
         l2.text = head .. before .. after
         retimeSlice l1, line
         retimeSlice l2, line
       else
-        l1.text = head .. before .. "{\\alpha&HFF&}" .. after
         l2.layer = lineLayer(line) + 1
-        l2.start_time = splitTime
-        fad = "\\fad(#{CONSTANTS.SPLIT_FADE_IN_MS},0)\\alpha&HFF&"
-        if head != ""
-          l2.text = head\gsub("^{", "{" .. fad, 1) .. before .. "{\\alpha&H00&}" .. after
-        else
-          l2.text = "{" .. fad .. "}" .. before .. "{\\alpha&H00&}" .. after
-        l2.text = LineOps.removeTagCalls l2.text, {"fad", "fade"}, {top_level_only: true}
+        l2.text = hidden(head .. before) .. "{\\alpha&H00&}" .. after
+        l2.text = LineOps.removeTagCalls l2.text, {"fad", "fade"}
         retimeSlice l2, line
         l2.text = injectFirst l2.text, "\\fad(#{CONSTANTS.SPLIT_FADE_IN_MS},0)"
       {l1, l2}
 
     splitTitleLines = (line) ->
-      head = firstBlock line.text
-      body = line.text\sub(#head + 1)
-      l1 = cloneLine line
-      l2 = cloneLine line
-      l1.layer = lineLayer line
+      l1, l2 = cloneLine(line), cloneLine(line)
       l2.layer = lineLayer(line) + 1
-      if head != ""
-        l1.text = head\gsub("^{", "{\\1a&HFF&", 1) .. body
-        l2.text = head\gsub("^{", "{\\bord0", 1) .. body
-      else
-        l1.text = "{\\1a&HFF&}" .. body
-        l2.text = "{\\bord0}" .. body
+      l1.text = Obake.rewriteLayerTags line.text, {"alpha1"}, "\\1a&HFF&"
+      l2.text = Obake.rewriteLayerTags line.text, Obake.OUTLINE_TAGS, "\\bord0"
       {l1, l2}
 
     Obake.FX.handlers.colorFlash = applyColorFlash
     Obake.FX.handlers.colorPulse = applyColorPulseFx
     Obake.FX.handlers.toColorFrame = applyToColorFrame
     Obake.FX.handlers.toStyleFrame = (line, cfg, context) -> applyToStyleFrame line, cfg, context.styles
-    Obake.FX.handlers.shakeV = (line, cfg, context) -> applyShake line, cfg, "V", context.subs
-    Obake.FX.handlers.shakeH = (line, cfg, context) -> applyShake line, cfg, "H", context.subs
-    Obake.FX.handlers.shakeXy = (line, cfg, context) -> applyShake line, cfg, "XY", context.subs
+    Obake.FX.handlers.shakeV = (line, cfg, context) -> applyShake line, cfg, "V", context
+    Obake.FX.handlers.shakeH = (line, cfg, context) -> applyShake line, cfg, "H", context
+    Obake.FX.handlers.shakeXy = (line, cfg, context) -> applyShake line, cfg, "XY", context
     Obake.FX.handlers.wobble = applyWobble
     Obake.FX.handlers.glitch = (line, cfg, context) -> applyGlitch line, cfg, context.random
     Obake.FX.handlers.dramaticPulse = dramaticPulseLines
     Obake.FX.handlers.flashback = (line) ->
-      line.text = injectFirst line.text, "\\fad(200,200)"
+      line.text = injectFirst LineOps.removeTagCalls(line.text, {"fad", "fade"}), "\\fad(200,200)"
       line
     Obake.FX.handlers.splitLine = (line) -> splitLineLines line, "Split Line"
     Obake.FX.handlers.splitLineFad = (line) -> splitLineLines line, "Split Line Fad"
@@ -2880,7 +3001,7 @@ initializeScript = ->
         if #plans > 0
           okApply, apply_error = Obake.Lines.commitReplacements subs, plans, undoName
           unless okApply
-            showMessage "Animation FX could not apply output atomically: #{apply_error}"
+            showMessage Obake.L("not_applied") .. tostring(apply_error)
             return false
           return true
         showMessage Obake.L("no_lines_changed")
@@ -2899,7 +3020,7 @@ initializeScript = ->
       if #updates > 0
         okApply, apply_error = Obake.Lines.commitUpdates subs, updates, undoName
         unless okApply
-          showMessage "Animation FX could not apply changes atomically: #{apply_error}"
+          showMessage Obake.L("not_applied") .. tostring(apply_error)
           return false
         return true
       showMessage Obake.L("no_lines_changed")
@@ -2912,13 +3033,16 @@ initializeScript = ->
       for i in *Obake.Selection.dialogueIndices subs, sel
         LineOps.checkCancelled!
         line = cloneLine subs[i]
-        target = tonumber(cfg.retime_target) or 0
+        target = finiteNumber(cfg.retime_target) or 0
         target = lineDuration line if target <= 0
-        continue if target <= 0
-        source = tonumber(cfg.retime_source) or 0
-        source = maxTransformEnd(line.text) if source <= 0
-        if source > 0 and target >= 0
-          newText, tags_changed = retimeTransformText line.text, source, target
+        events, last = timedTransforms line.text, target
+        unless events and target > 0
+          showMessage "#{Obake.L('line')} #{i}: #{if events then Obake.L('zero_duration') else last}"
+          return false
+        source = finiteNumber(cfg.retime_source) or 0
+        source = last if source <= 0
+        if source > 0 and source != target
+          newText, tags_changed = retimeTransformText line.text, events, source, target
           if tags_changed > 0 and newText != line.text
             line.text = newText
             updates[#updates + 1] = {index: i, line: line}
@@ -2926,13 +3050,461 @@ initializeScript = ->
       if #updates > 0
         okApply, apply_error = Obake.Lines.commitUpdates subs, updates, "Obake - Retime transforms"
         unless okApply
-          showMessage "Retime transforms could not apply changes atomically: #{apply_error}"
+          showMessage Obake.L("not_applied") .. tostring(apply_error)
           return false
         showMessage table.concat(report, "\n") if cfg.retime_info
         return true
       showMessage Obake.L("no_t_ret")
       false
 
+    applySplitter = (subs, sel, cfg = {}) ->
+      cut = if cfg.split_time != nil then finiteNumber(cfg.split_time) else currentFrameMs!
+      unless cut
+        showMessage Obake.L("frame_api_missing")
+        return false
+      cut = assTime cut
+      plans, errors = Obake.Lines.replacementPlans subs, sel, (source) ->
+        return nil, Obake.L("invalid_cut") unless source.start_time < cut and cut < source.end_time
+        events, err = timedTransforms source.text, lineDuration(source), true
+        return nil, err unless events
+        return nil, Obake.L("invalid_cut") if #events == 0
+        left, right = cloneLine(source), cloneLine(source)
+        left.end_time, right.start_time = cut, cut
+        {AssContext.retimeSlice(left, source), AssContext.retimeSlice(right, source)}
+      if #errors > 0
+        showMessage table.concat errors, "\n"
+        return false
+      ok, err = Obake.Lines.commitReplacements subs, plans, "Obake - Transform Splitter"
+      showMessage err unless ok
+      ok
+
+
+    (->
+      tagKey = (tag) -> gunNameToKey[tag.name] or tag.name
+      conflicts = {pos: "move", move: "pos", clip: "iclip", iclip: "clip", fad: "fade", fade: "fad", a: "an", an: "a"}
+      styleKeys = {"fs", "fsp", "fscx", "fscy", "bord", "shad"}
+      styleFields = {fs: "fontsize", fsp: "spacing", fscx: "scale_x", fscy: "scale_y", bord: "outline", shad: "shadow"}
+      auto = {fs: true, fsp: true, fscx: true, fscy: true, frz: true, frx: true, fry: true, fax: true, fay: true, bord: true, xbord: true, ybord: true, shad: true, xshad: true, yshad: true, blur: true, be: true, pbo: true}
+      manual = {pos: true, move: true, org: true, clip: true, iclip: true, fad: true, fade: true, t: true, an: true, a: true, q: true, k: true, kf: true, ko: true}
+
+      mapBlocks = (text, edit) ->
+        out = {}
+        for section in *LineOps.scanSections text
+          if section.type == "override" and Obake.layerOverrideBlock section.text
+            value = edit section.text, section.drawing > 0
+            out[#out + 1] = "{" .. value .. "}" if value\find("\\", 1, true)
+          else
+            out[#out + 1] = text\sub section.start, section.finish
+        table.concat out
+
+      mapTags = (content, edit) ->
+        out, cursor = {}, 1
+        for tag in *gunParseTagBlock content
+          out[#out + 1] = content\sub cursor, tag.start_pos - 1
+          out[#out + 1] = edit(tag, tagKey(tag)) or tag.raw
+          cursor = tag.end_pos + 1
+        out[#out + 1] = content\sub cursor
+        table.concat out
+
+      keepTags = (content, selected, drawing) ->
+        mapTags content, (tag, key) ->
+          wasDrawing = drawing
+          drawing = (tonumber(tag.value) or 0) > 0 if key == "p"
+          drawing = false if key == "r"
+          return tag.raw if selected[key] or key == "p"
+          return "\\p0" if key == "r" and wasDrawing
+          if key == "t"
+            prefix, inner = gunTransformParts tag.raw
+            if inner
+              value = keepTags inner, selected, false
+              return "\\t(" .. prefix .. value .. ")" if value\find("\\", 1, true)
+          ""
+
+      copiedTags = (subs, indices, cfg, found) ->
+        groups, repeated = {}, false
+        for index in *indices
+          effect = trim(subs[index].effect or "")
+          groups[effect] or= {}
+          group = groups[effect]
+          group[#group + 1] = index
+          repeated = true if #group > 1
+        groups = {indices} unless repeated
+        sources = {}
+        for _, group in pairs groups
+          continue if #group < 2
+          parts, remove = {}, {}
+          for block in *LineOps.overrideBlocks subs[group[1]].text
+            continue unless Obake.layerOverrideBlock block.text
+            for tag in *gunParseTagBlock block.text
+              key = tagKey tag
+              if cfg.selected[key]
+                found[key], remove[key] = true, true
+                remove[conflicts[key]] = true if conflicts[key]
+                parts[#parts + 1] = tag.raw
+            break unless cfg.all_blocks
+          continue if #parts == 0
+          source = {text: table.concat(parts), :remove}
+          sources[group[i]] = source for i = 2, #group
+        (line, index) ->
+          src = sources[index]
+          return line.text unless src
+          text = line.text
+          if cfg.replace
+            text = mapBlocks text, (block) ->
+              mapTags block, (tag, key) -> if src.remove[key] then "" else tag.raw
+          pos = 1
+          for block in *LineOps.scanSections text
+            break unless block.type == "comment"
+            pos = block.finish + 1
+          head, body = text\sub(1, pos - 1), text\sub(pos)
+          initial = firstBlock body
+          return head .. initial\sub(1, -2) .. src.text .. body\sub(#initial) if cfg.append and initial != ""
+          head .. injectFirst(body, src.text)
+
+      shiftedTags = (subs, indices, cfg, context) ->
+        first, second = subs[indices[1]], subs[indices[2]]
+        x, y = AssContext.position first, context
+        x2, y2 = AssContext.position second, context
+        unless x and x2
+          return nil, string.format(Obake.L("tag_position"), if x then indices[2] else indices[1])
+        dx, dy = x - x2, y - y2
+        geometry = cfg.align_org == "Move org"
+        if geometry and dx == 0 and dy == 0 and AssContext.firstTag(first.text, "org") and AssContext.firstTag(second.text, "org")
+          ox, oy = AssContext.origin first, context
+          x2, y2 = AssContext.origin second, context
+          dx, dy = ox - x2, oy - y2
+        return nil, Obake.L("no_lines_changed") if dx == 0 and dy == 0
+        names = if geometry then {"pos", "move", "org", "clip", "iclip"} else {"pos", "move"}
+        shift = (call) ->
+          clip = call.name == "clip" or call.name == "iclip"
+          return unless call.top_level or clip
+          args = LineOps.splitArguments call.value
+          if clip and (#args == 1 or #args == 2)
+            scale = if #args == 2 then finiteNumber(args[1]) else 1
+            return unless scale and scale >= 1 and scale <= 30 and scale % 1 == 0 and Drawing.validatePath(args[#args])
+            factor = 2 ^ (scale - 1)
+            args[#args] = Drawing.mapCoordinates args[#args], ((x, y) -> x + dx * factor, y + dy * factor), 2
+          else
+            n = if clip or call.name == "move" then 4 else 2
+            return unless #args == n or (call.name == "move" and #args == 6)
+            for i = 1, n
+              value = finiteNumber args[i]
+              return unless value
+              args[i] = formatNumber(value + (if i % 2 == 1 then dx else dy), 2)
+          "\\" .. call.raw_name .. "(" .. table.concat(args, ",") .. ")"
+        (line, index) ->
+          return line.text if index == indices[1]
+          text = line.text
+          unless AssContext.explicitPosition text
+            px, py = AssContext.position line, context
+            return nil, string.format(Obake.L("tag_position"), index) unless px and py
+            text = injectFirst text, "\\pos(#{px},#{py})"
+          (LineOps.mapTagCalls text, names, shift, {top_level_only: false})
+
+      styleFor = (line, styles) -> styles[line.style] or styles.Default
+      adjustKeys = (subs, indices, selected, styles) ->
+        keys = {}
+        for i in *indices
+          LineOps.checkCancelled!
+          line = subs[i]
+          for call in *LineOps.tagCalls line.text
+            key = transitionCanonical call.name
+            keys[key] = true if auto[key] and finiteNumber(call.value)
+          style = styleFor line, styles
+          if style
+            for key in *styleKeys
+              keys[key] = true if (finiteNumber(style[styleFields[key]]) or 0) != 0
+        for key, enabled in pairs selected
+          keys[key] = not keys[key] if enabled and (auto[key] or manual[key])
+        keys
+
+      adjustedNumber = (raw, cfg) ->
+        n = finiteNumber raw
+        return raw unless n
+        value = if cfg.mode == "Percent" then n * (1 + cfg.amount / 100) else n + cfg.amount
+        assert finiteNumber(value), Obake.L("tag_number")
+        formatNumber value, 6
+
+      adjustBlock = (block, cfg, keys, all = false) ->
+        mapTags block, (tag, key) ->
+          chosen = keys[key] or all
+          if key == "t"
+            prefix, inner = gunTransformParts tag.raw
+            return tag.raw unless inner
+            prefix = prefix\gsub("[^,%s]+", (n) -> adjustedNumber(n, cfg)) if chosen
+            return "\\t(" .. prefix .. adjustBlock(inner, cfg, keys, chosen) .. ")"
+          return tag.raw unless chosen and (auto[key] or manual[key])
+          value = tag.value
+          if value\sub(1, 1) == "("
+            args = LineOps.splitArguments value
+            if (key == "clip" or key == "iclip") and #args <= 2
+              return tag.raw unless Drawing.validatePath args[#args]
+              adjust = (x, y) -> tonumber(adjustedNumber(x, cfg)), tonumber(adjustedNumber(y, cfg))
+              args[#args] = Drawing.mapCoordinates args[#args], adjust, 6
+            else
+              args[i] = adjustedNumber(n, cfg) for i, n in ipairs args
+            value = "(" .. table.concat(args, ",") .. ")"
+          else
+            value = adjustedNumber value, cfg
+            value = "+" .. value if key == "fs" and tag.value\match("^[+-]") and tonumber(value) and tonumber(value) >= 0
+          "\\" .. tag.name .. value
+
+      adjustText = (line, cfg, keys, style, styles) ->
+        text = mapBlocks line.text, (block) -> adjustBlock block, cfg, keys
+        names, afterReset = {}, nil
+        for section in *LineOps.scanSections text
+          break if section.type == "text" or section.type == "drawing"
+          continue unless section.type == "override" and Obake.layerOverrideBlock(section.text)
+          for tag in *gunParseTagBlock section.text
+            if tag.name == "r"
+              names, afterReset = {}, section.start + tag.end_pos
+              style = styles[trim(tag.value)] or styleFor(line, styles)
+            else
+              names[tag.name] = true
+        payload = {}
+        for key in *styleKeys
+          base = style and finiteNumber style[styleFields[key]]
+          if keys[key] and base and not names[key]
+            value = adjustedNumber base, cfg
+            payload[#payload + 1] = "\\" .. key .. value if tonumber(value) != base
+        return text if #payload == 0
+        tags = table.concat payload
+        return text\sub(1, afterReset) .. tags .. text\sub(afterReset + 1) if afterReset
+        injectFirst text, tags
+
+      transformText = (line, cfg, keys, style, styles) ->
+        targets, size, out = {}, nil, {}
+        reset = (base) ->
+          targets, size = {}, (base and base.fontsize or 20)
+          for key in *styleKeys
+            value = base and finiteNumber base[styleFields[key]]
+            targets[key] = "\\" .. key .. adjustedNumber(value, cfg) if keys[key] and value
+        reset style
+        for section in *LineOps.scanSections line.text
+          if section.type == "override" and Obake.layerOverrideBlock(section.text)
+            for tag in *gunParseTagBlock section.text
+              key = tagKey tag
+              if key == "r"
+                reset styles[trim(tag.value)] or style
+              elseif keys[key] and transitionAnimatable[key] and finiteNumber(tag.value)
+                val = tonumber tag.value
+                if key == "fs"
+                  size = if tag.value\match("^[+-]") then size * (1 + val / 10) else val
+                  val = size
+                targets[key] = "\\" .. tag.name .. adjustedNumber(val, cfg)
+          elseif (section.type == "text" or section.type == "drawing") and next(targets)
+            payload = [targets[def.key] for def in *editorTags when targets[def.key]]
+            out[#out + 1] = "{\\t(" .. table.concat(payload) .. ")}"
+            targets = {}
+          out[#out + 1] = line.text\sub section.start, section.finish
+        table.concat out
+
+
+      planeKey = "_aegi_perspective_ambient_plane"
+      rotation = {"fr", "frx", "fry", "frz", "fax", "fay", "fscx", "fscy", "pos", "org"}
+      geometry = {"fr", "frx", "fry", "frz", "fax", "fay", "fscx", "fscy", "pos", "org", "move", "an", "a", "r", "fs", "fn", "fsp", "b", "i", "pbo", "p", "shad", "xshad", "yshad", "q"}
+      plane = (line, style, context, layout) ->
+        head, body, drawing = 0, {}, nil
+        for section in *LineOps.scanSections line.text
+          if section.type == "drawing" and section.text\match("%S")
+            return if drawing or #body > 0
+            drawing = section
+          elseif section.type == "text"
+            return if drawing and section.text\match("%S")
+            body[#body + 1] = section.text
+          elseif not drawing and #body == 0
+            head = section.finish
+        seen = {}
+        for call in *LineOps.tagCalls(line.text, geometry)
+          key = call.name
+          return if not call.top_level or key == "move" or key == "r" or key == "pbo"
+          return if call.start > head and not (key == "p" and tonumber(call.value) == 0)
+          return if (key == "org" or key == "pos") and seen[key]
+          seen[key] = tonumber(call.value) or true
+        t = AssContext.effectiveTags line, ASS, AMLine, {collection: context}
+        return unless t.scale_x.value > 0 and t.scale_y.value > 0
+        x, y = AssContext.position line, context
+        ox, oy = AssContext.origin line, context
+        scaled = tostring(context.meta.ScaledBorderAndShadow or "")\lower!
+        factor = if scaled == "yes" or scaled == "1" then 1 else layout
+        dx, dy = t.shadow_x.value * factor, t.shadow_y.value * factor
+        t.position, t.origin = {:x, :y}, {x: ox - dx, y: oy - dy}
+        w, h, left, top, multi = 0, 0, 0, 0, false
+        metrics = AssContext.applyInlineStyleTags KiteCore.copy(style), line.text\sub(1, head), context.styles, style, style
+        if drawing
+          return if drawing.drawing > 30 or not Drawing.validatePath(drawing.text)
+          l, b, r, d = Yutils.shape.bounding drawing.text
+          scale = 2 ^ (drawing.drawing - 1)
+          w, h, left, top = (r - l) / scale, (d - b) / scale, l / scale, b / scale
+        else
+          metrics.scale_x, metrics.scale_y = 100, 100
+          metrics.bold = seen.b == 1 or seen.b > 600 if seen.b
+          wrap = seen.q or tonumber(context.meta.WrapStyle)
+          raw = table.concat(body)\gsub("\\N", "\n")\gsub("\\n", if wrap == 2 then "\n" else " ")\gsub("\n[ \t]*$", "")
+          multi = raw\find "\n", 1, true
+          for part in (raw .. "\n")\gmatch "(.-)\n"
+            row = trim(part)\gsub "\\h", " "
+            width, height = aegisub.text_extents metrics, (if row == "" then " " else row)
+            w = math.max(w, width) if row != ""
+            h += height * (if part == "" then 0.5 else 1)
+        return unless w > 0 and h > 0
+        return if multi and (t.shear_x.value != 0 or t.shear_y.value != 0)
+        {:t, :w, :h, :left, :top, :drawing, :metrics, :dx, :dy, :multi}
+
+      reproject = (line, text, style, context, selected) ->
+        _, height = aegisub.video_size!
+        layout = AssContext.layoutScale line, context, height
+        original = plane line, style, context, layout
+        return unless original
+        with original
+          x, y, w, h = .left, .top, .w, .h
+          corners = {{x,y}, {x+w,y}, {x+w,y+h}, {x,y+h}}
+          .points = Perspective.transformPoints .t, w, h, corners, layout
+        points = original.points
+        quad = [ {p[1], p[2]} for p in *points ]
+        line.text = text
+        target = plane line, style, context, layout
+        return unless target
+        t = target.t
+        sx = selected.fscx and t.scale_x.value
+        sy = selected.fscy and t.scale_y.value
+        Perspective.tagsFromQuad t, quad, target.w, target.h, 3, layout
+        return if target.multi and (math.abs(t.shear_x.value) > 0.0001 or math.abs(t.shear_y.value) > 0.0001)
+        t.position.x -= (target.left + t.shear_x.value * target.top) * t.scale_x.value / 100
+        t.position.y -= (target.top + t.shear_y.value * target.left) * t.scale_y.value / 100
+        if sx or sy
+          kx = sx and t.scale_x.value / sx
+          ky = sy and t.scale_y.value / sy
+          p = target.drawing
+          if p
+            kx, ky = kx or 1, ky or 1
+            raw = Drawing.mapCoordinates p.text, ((x, y) -> x * kx, y * ky), 5
+            text = text\sub(1, p.start - 1) .. raw .. text\sub(p.finish + 1)
+            t.shear_x.value *= kx / ky
+            t.shear_y.value *= ky / kx
+          else
+            return if kx and ky and math.abs(kx / ky - 1) > 0.0001
+            kx, ky = kx or ky, ky or kx
+            size, spacing = target.metrics.fontsize * kx, (target.metrics.spacing or 0) * kx
+            return unless finiteNumber(size) and size >= 1
+            payload = string.format "\\fs%.5f", size
+            payload ..= string.format("\\fsp%.5f", spacing) if spacing != 0
+            text = injectFirst LineOps.removeTagCalls(text, {"fs", "fsp"}), payload
+          t.scale_x.value /= kx
+          t.scale_y.value /= ky
+        values = {t.angle_x.value, t.angle_y.value, t.angle.value, t.shear_x.value, t.shear_y.value, t.scale_x.value, t.scale_y.value, t.origin.x + target.dx, t.origin.y + target.dy, t.position.x, t.position.y}
+        for n in *values
+          return unless finiteNumber n
+        tags = string.format "\\frx%.4f\\fry%.4f\\frz%.4f\\fax%.6f\\fay%.6f\\fscx%.4f\\fscy%.4f\\org(%.3f,%.3f)\\pos(%.3f,%.3f)", unpack(values)
+        coords = [string.format("%.3f;%.3f", p[1], p[2]) for p in *points]
+        line.extra = KiteCore.copy(line.extra or {})
+        line.extra[planeKey] = table.concat coords, "|"
+        marker = table.concat(coords, ",")\gsub ";", ","
+        text = LineOps.mapTagCalls text, "_persp", -> "\\_persp(" .. marker .. ")"
+        (injectFirst(LineOps.removeTagCalls(text, rotation), tags)\gsub("{}", ""))
+
+      editorAdjustment = (subs, indices, cfg, context) ->
+        cfg.amount = finiteNumber cfg.amount
+        return nil, Obake.L("tag_number") unless cfg.amount and cfg.amount != 0
+        keys = adjustKeys subs, indices, cfg.selected, context.styles
+        resize = keys.fs or keys.fsp or keys.fscx or keys.fscy
+        (line, index) ->
+          style = styleFor line, context.styles
+          if cfg.mode == "Transform"
+            return transformText line, cfg, keys, style, context.styles
+          text = adjustText line, cfg, keys, style, context.styles
+          if resize and text != line.text and ((line.extra and line.extra[planeKey]) or AssContext.firstTag(line.text, {"frx", "fry", "fax", "fay", "_persp"}))
+            ok, result = pcall reproject, line, text, style, context, keys
+            return nil, string.format(Obake.L("tag_plane"), index) unless ok and result
+            return result
+          text
+
+      applyEditor = (subs, sel, cfg = {}) ->
+        indices = Obake.Selection.dialogueIndices subs, sel
+        action = cfg.action
+        cfg.selected or= {}
+        if (action == "Copy Tags" or action == "Keep Only") and not gunHasAnySelected(cfg.selected)
+          showMessage Obake.L("tag_selected")
+          return false
+        if (action == "Copy Tags" or action == "Pos Align") and #indices < 2
+          showMessage Obake.L("tag_two")
+          return false
+        updates, found = {}, {}
+        local edit, err
+        switch action
+          when "Copy Tags" then edit = copiedTags subs, indices, cfg, found
+          when "Keep Only" then edit = (line) -> mapBlocks line.text, (block, drawing) -> keepTags block, cfg.selected, drawing
+          when "Pos Align" then edit, err = shiftedTags subs, indices, cfg, AssContext.fromSubtitles(subs)
+          when "Resize / transform" then edit, err = editorAdjustment subs, indices, cfg, AssContext.fromSubtitles(subs)
+        unless edit
+          showMessage err or Obake.L("select_action")
+          return false
+        for index in *indices
+          LineOps.checkCancelled!
+          line = subs[index]
+          original = line.text
+          text, problem = edit line, index
+          unless text
+            showMessage problem
+            return false
+          if text != original
+            line.text = text
+            updates[#updates + 1] = {:index, :line}
+        if #updates == 0
+          showMessage Obake.L("no_lines_changed")
+          return false
+        ok, problem = Obake.Lines.commitUpdates subs, updates, "Obake - " .. action
+        unless ok
+          showMessage problem
+          return false
+        if cfg.info
+          message = string.format Obake.L("tag_changes"), #updates
+          if next found
+            labels = [def.label for def in *editorTags when found[def.key]]
+            message = Obake.L("tag_copy") .. table.concat(labels, ", ") .. "\n" .. message
+          showMessage message
+        true
+
+      editorOptions = ->
+        saved = Obake.settings\values "editor"
+        gui = {{class: "label", label: Obake.operationLabel("Tag Editor"), x: 0, y: 0, width: 6}}
+        choices = {}
+        option = (name, items, label, row, x = 2) ->
+          list, lookup, shown = Obake.dropdownData items
+          choices[name] = lookup
+          gui[#gui + 1] = {class: "label", :label, x: 0, y: row, width: 2}
+          gui[#gui + 1] = {class: "dropdown", :name, items: list, value: shown[saved[name]] or list[2], :x, y: row, width: 6 - x}
+        option "tagops_action", {"Resize / transform", "Pos Align"}, Obake.L("action"), 1
+        option "tagops_align_org", {"Keep org", "Move org"}, "org", 2
+        option "tagops_mode", {"Add", "Percent", "Transform"}, Obake.L("amount"), 3, 3
+        gui[#gui + 1] = {class: "floatedit", name: "tagops_amount", value: saved.tagops_amount, x: 2, y: 3, width: 1}
+        for i, key in ipairs {"replace", "all_blocks", "append", "info"}
+          name = "tagops_" .. key
+          label = Obake.L(if key == "all_blocks" then "tag_all" else "tag_" .. key)
+          gui[#gui + 1] = {class: "checkbox", :name, :label, value: saved[name], x: 0, y: i + 3, width: 6}
+        for i, def in ipairs editorTags
+          name = "tagops_" .. def.key
+          gui[#gui + 1] = {class: "checkbox", :name, label: def.label, value: saved[name], x: (i - 1) % 6, y: 8 + math.floor((i - 1) / 6), width: 1}
+        copy, keep = Obake.choiceLabel("Copy Tags"), Obake.choiceLabel("Keep Only")
+        button, result = aegisub.dialog.display gui, {Obake.L("run"), copy, keep, Obake.L("cancel")}
+        return unless button == Obake.L("run") or button == copy or button == keep
+        for key, lookup in pairs choices
+          result[key] = Obake.rawChoice lookup, result[key]
+        Obake.settings\update "editor", result
+        Obake.writeConfig Obake.settings
+        selected = {}
+        for def in *editorTags
+          selected[def.key] = true if result["tagops_" .. def.key]
+        action = if button == copy then "Copy Tags" elseif button == keep then "Keep Only" else result.tagops_action
+        {
+          :action, :selected, amount: result.tagops_amount, mode: result.tagops_mode, align_org: result.tagops_align_org
+          replace: result.tagops_replace, all_blocks: result.tagops_all_blocks, append: result.tagops_append, info: result.tagops_info
+        }
+
+      Obake.Operations["Tag Editor"] = {run: applyEditor, options: editorOptions}
+    )!
+
+    Obake.Operations["Transform Splitter"] = {run: applySplitter, direct: true}
     Obake.Operations["Apply chain"] = {run: applyChain, options: -> showChainOptions!}
     Obake.Operations["Animation FX"] = {run: applyFx, options: -> showFxOptions!}
     Obake.Operations["Color preset"] = {run: applyColorPreset, options: -> showPresetOptions!}
@@ -2974,6 +3546,7 @@ initializeScript = ->
 
     Obake.validateInOut = (subs, sel) ->
       return false unless Obake.validate subs, sel
+      return true if #sel == 1
       pairs = Obake.collectInOutPairs subs, sel
       pairs != nil
 
@@ -2998,31 +3571,10 @@ initializeScript = ->
     Obake.helpMacro = ->
       Obake.actionHelpPicker!
 
-    Obake.StylePresets.handlers.blur_glow = Obake.StylePresets.handlers.blurGlow
-    Obake.StylePresets.handlers.double_border_blur = Obake.StylePresets.handlers.doubleBorderBlur
-    Obake.StylePresets.handlers.clean_layers = Obake.StylePresets.handlers.cleanLayers
-
-    Obake.FX.handlers.blur_in = Obake.FX.handlers.blurIn
-    Obake.FX.handlers.blur_out = Obake.FX.handlers.blurOut
-    Obake.FX.handlers.fade_in = Obake.FX.handlers.fadeIn
-    Obake.FX.handlers.fade_out = Obake.FX.handlers.fadeOut
-    Obake.FX.handlers.scale_up = Obake.FX.handlers.scaleUp
-    Obake.FX.handlers.scale_down = Obake.FX.handlers.scaleDown
-    Obake.FX.handlers.pop_in = Obake.FX.handlers.popIn
-    Obake.FX.handlers.pop_out = Obake.FX.handlers.popOut
-    Obake.FX.handlers.color_flash = Obake.FX.handlers.colorFlash
-    Obake.FX.handlers.color_pulse = Obake.FX.handlers.colorPulse
-    Obake.FX.handlers.to_color_frame = Obake.FX.handlers.toColorFrame
-    Obake.FX.handlers.to_style_frame = Obake.FX.handlers.toStyleFrame
-    Obake.FX.handlers.border_pulse = Obake.FX.handlers.borderPulse
-    Obake.FX.handlers.glow_pulse = Obake.FX.handlers.glowPulse
-    Obake.FX.handlers.shake_v = Obake.FX.handlers.shakeV
-    Obake.FX.handlers.shake_h = Obake.FX.handlers.shakeH
-    Obake.FX.handlers.shake_xy = Obake.FX.handlers.shakeXy
-    Obake.FX.handlers.dramatic_pulse = Obake.FX.handlers.dramaticPulse
-    Obake.FX.handlers.split_line = Obake.FX.handlers.splitLine
-    Obake.FX.handlers.split_line_fad = Obake.FX.handlers.splitLineFad
-    Obake.FX.handlers.split_title = Obake.FX.handlers.splitTitle
+    for group in *{Obake.StylePresets, Obake.FX}
+      for spec in *group.specs
+        alias = spec.handler\gsub "_(%a)", string.upper
+        group.handlers[spec.handler] or= group.handlers[alias]
   )!
 
   registerMacro = (name, description, process, validate) ->
@@ -3033,6 +3585,10 @@ initializeScript = ->
   for operation in *OPERATIONS
     registerMacro Obake.hotkeyMenuPath(operation), Obake.actionHelp(operation), Obake.actionMacro(operation), Obake.validateAction(operation)
 
+  Obake.UI.actions.rename "kite.RheaSigns", {
+    [": Kite Hotkeys :/Rhea Signs/TagOps"]: Obake.hotkeyMenuPath("Tag Editor")
+    [": Kite Hotkeys :/Rhea Signs/Tag Editor"]: Obake.hotkeyMenuPath("Tag Editor")
+  }, script_namespace
   Obake.UI.publishActions()
 
 registrations = {}

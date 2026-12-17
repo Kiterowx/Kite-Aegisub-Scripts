@@ -2,15 +2,15 @@
 
 English | [Español](es/Hotkeys.md) | [Index](../README.md#documentation)
 
-Use Hotkeys to browse actions, manage favorites, migrate shortcuts and edit shared settings. The default entries are **: Kite Hotkeys :/Sync** and **: Kite Hotkeys :/Config**. A saved menu root or a custom DependencyControl menu can change where these entries appear. Hotkeys requires `kite.UI` 2.0.5 or later. Other macros can use the shared modules without Hotkeys.
+Use Hotkeys to browse actions, manage favorites, migrate shortcuts and edit shared settings. The default entries are **: Kite Hotkeys :/Sync** and **: Kite Hotkeys :/Config**. A saved menu root or a custom DependencyControl menu can change where these entries appear. Hotkeys requires `kite.UI` 2.0.5 or later.
 
 ## Sync existing assignments
 
 Sync reads the configured Aegisub hotkey JSON and DependencyControl configuration, then proposes command-path changes caused by known namespace/menu renames or a changed custom menu. It preserves each keyboard context and its assigned keys. Assign new keys in Aegisub's shortcut preferences. Sync leaves an unrecognized menu path intact when it cannot identify the start of the command.
 
-The review contains every proposed change, including old and new command paths. Apply performs the reviewed migration; Close/Cancel leaves the file unchanged. Several sources targeting the same command merge their key lists without duplicates. Chained migrations use the original source bindings, so moving A to B and B to C does not move A's keys twice. A no-op mapping does not delete a binding.
+Review the old and new paths. Choose **Apply** to update the shortcuts or **Close/Cancel** to leave them unchanged. Sync combines keys without duplicates when several paths lead to the same command. If A moves to B and B moves to C, the original keys for A go to B only.
 
-Before writing, Sync checks that the file still matches the content reviewed. If Aegisub or another editor changed it, Sync reports that the plan must be regenerated. It creates a timestamped `.bak-...` copy; repeated writes in the same second get distinct suffixes. The shared file helper writes atomically, and a failed backup prevents the migration write. The completion report gives the backup location. Reload Aegisub if the edited assignments are not immediately active.
+If the hotkey file changes during review, run **Sync** again. Before applying changes, Sync creates a dated backup (`.bak-...`) and shows its location in the report. If the backup fails, the shortcuts stay unchanged. Restart Aegisub if the new shortcuts do not take effect right away.
 
 Migration depends on DependencyControl records and recognized path conventions. The report is the place to review a proposed custom-menu relocation; a command absent from those records may require manual reassignment. The tool does not rewrite DependencyControl's customMenu preference itself.
 
@@ -20,7 +20,7 @@ Config contains the hotkey file path, DependencyControl config path, menu root a
 
 Choose a **Source**, enter a **Favorite path**, then use **Add Favorite**. The path is relative to the configured favorites root; `Timing/Join` creates a nested group. Leaving it empty uses the source action's final name. Adding an existing path updates its source. Full paths beginning with the configured menu/favorites roots are normalized without duplicating those roots, including custom multi-part roots.
 
-Favorites delegate to the original action and its validation rather than copying the implementation. Reload Automation so the source script can register the favorite in its own execution context. A saved favorite whose source is unavailable remains configuration data until that source is installed and loaded. The editor cannot call an action in another script's Lua context by reading its catalog entry alone.
+Reload Automation to activate the favorite. If the source script is missing, the favorite stays saved and becomes available when you install and load that script.
 
 **Remove Favorite** removes the saved mapping; reload to clear an already registered menu entry. **Save** persists path/root changes. **Registered** and **Settings** return to the current unsaved form, retaining the chosen source, paths and favorite name. Closing discards unsaved edits. Add/Remove persist their actions immediately; closing afterward does not undo an already saved favorite. Write errors return to the draft with an error report.
 

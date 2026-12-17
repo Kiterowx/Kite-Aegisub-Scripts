@@ -1,44 +1,36 @@
-# AddTexture 2.2.2
+# AddTexture en Rhea Signs
 
-[English](../AddTexture.md) | Español | [Índice](../../README.es.md#documentación)
+[English](../AddTexture.md) | Español | [Rhea Signs](RheaSigns.md#shapes)
 
-AddTexture ajusta texturas ASS pegadas al contorno del texto seleccionado. Conserva los eventos originales e inserta las texturas en capas con el desplazamiento elegido.
+AddTexture ajusta una textura vectorial al contorno visible de un texto o dibujo. Conserva la línea original y selecciona las líneas de la textura.
 
-## Uso
+## Aplicar una textura
 
-1. Copia un dibujo ASS, un dibujo con `\p`, un clip vectorial o filas Dialogue/Comment que contengan dibujos.
-2. Selecciona líneas de diálogo sin comentar y ejecuta **AddTexture**.
-3. Revisa el dibujo mostrado. **Paste clipboard** vuelve a leer el portapapeles sin cambiar las demás opciones. **Execute** usa el contenido del cuadro, incluso si lo has recortado o borrado.
-4. Ajusta simplificación, color y recorte, y pulsa **Execute**.
-5. Revisa las líneas insertadas. Quedan seleccionadas y la primera pasa a ser la activa. Una acción de Deshacer revierte la inserción.
+1. Copia un dibujo ASS, un clip rectangular o vectorial, o líneas `Dialogue:` o `Comment:` que contengan dibujos.
+2. Selecciona una o más líneas sin comentar y con geometría estática. Abre **Rhea Signs**, elige **Shapes → AddTexture** y pulsa **Execute**. El acceso directo está en `: Kite Hotkeys :/Rhea Signs/Shapes/AddTexture`.
+3. Revisa el contenido y ajusta las opciones. **Paste clipboard** vuelve a leer el portapapeles. Si editas una vista previa abreviada, Rhea usará solo el texto que quede en el cuadro. Déjala intacta para usar el dibujo completo.
+4. Pulsa **Execute** y revisa el resultado. **Editar → Deshacer** retira las líneas insertadas.
 
-Si el portapapeles supera los 12 000 caracteres, el cuadro muestra una vista abreviada. Ejecutarla sin editar utiliza el contenido completo. Si la editas, el texto editado sustituye al contenido completo. Los cambios posteriores del portapapeles solo se leen al pulsar **Paste clipboard**.
+Para añadir dos franjas horizontales a un cuadrado, selecciona la línea del dibujo y pega `m 0 0 l 40 0 40 10 0 10 m 0 20 l 40 20 40 30 0 30`. Puedes ajustar el borde o el desenfoque en **Extra tags**.
 
-## Interpretación del dibujo
+## Opciones
 
-Los dibujos se normalizan a coordenadas `\p1`, aplicando la posición, alineación y escala explícitas. Los grupos de textura comparten un rectángulo envolvente para conservar sus posiciones relativas. Los clips usan coordenadas absolutas y no heredan la escala ni la alineación del texto. Los clips animados no se añaden como texturas estáticas.
-
-ASSFoundation interpreta las secciones de dibujo; LineOps sirve como alternativa para los clips fuera de transformaciones. La textura se interpreta de forma estática. Antes de pegar material animado, convierte la perspectiva y el movimiento al estado que quieras usar.
-
-## Opciones y resultados
-
-| Opción | Comportamiento |
+| Opción | Efecto |
 | --- | --- |
-| Preserve colors | Agrupa dibujos consecutivos del mismo color primario. Rojo, verde, rojo genera tres líneas en ese orden. Al desactivar la opción, todos los dibujos usan el color primario del texto de destino. |
-| Clip to text | Calcula la intersección entre la textura y el contorno del texto. Si se desactiva, añade el contorno como clip. |
-| Copy alpha/fad | Copia las etiquetas de visibilidad, incluidas sus transformaciones; omite los demás cambios de esas transformaciones. |
-| Extra tags | Añade las etiquetas indicadas a los dibujos. Por defecto, elimina borde y sombra. |
-| Text simplify / Shape simplify | Tolerancias no negativas para el contorno y la textura. Cero conserva el mayor detalle disponible. |
-| Layer offset | Entero no negativo que se suma a la capa original. |
+| Preserve colors | Conserva los colores primarios de los dibujos pegados. Solo agrupa dibujos consecutivos del mismo color. Una secuencia de rojo, verde y rojo genera tres líneas en ese orden. Desactívala para usar el color primario del destino. |
+| Cut to outline | Recorta los trazos por el contorno visible. Desactívala para conservar un `\clip` editable. |
+| Copy alpha and fades | Copia el alfa inicial, los fundidos y las transformaciones de alfa del destino a toda la textura. |
+| Extra tags | Escribe las etiquetas sin llaves. El valor inicial es `\bord0\shad0`. Omite las etiquetas de alineación, posición, movimiento, recorte, modo de dibujo, desplazamiento de línea base y restablecimiento de estilo. |
+| Text tolerance | Simplifica el contorno de destino. Cuanto menor sea el valor, más detalle conserva. |
+| Texture tolerance | Simplifica la textura y los bordes del recorte. Usa cero para conservar el máximo detalle. |
+| Layer offset | Suma un entero no negativo a la capa de destino. El valor inicial es 1. |
 
-La textura se escala uniformemente para cubrir el rectángulo del texto y se centra sobre él. Las intersecciones vacías se omiten y aparecen en el informe final. Si todas están vacías, no se inserta ninguna línea. **Copy alpha/fad** afecta a toda la textura generada; no reproduce transparencias independientes dentro de cada carácter.
+Rhea escala la textura de manera uniforme y la centra sobre el destino. Si la línea tiene un solo `\clip` o `\iclip` estático, la textura respeta el área visible. Rhea omite los grupos que quedan por completo fuera del recorte y pide confirmación si estima que puede generar más de 20 000 líneas.
 
-Por encima de 20 000 líneas estimadas se solicita confirmación. Puedes cancelar durante la preparación o la inserción; un error o una cancelación restaura los subtítulos. Una tolerancia mayor puede eliminar detalle; conservar más geometría aumenta el coste de procesamiento y renderizado.
+Usa trazados cerrados con `m`, `l` y `b`. Los dibujos pegados admiten escala, giro y un clip estático. Si el destino se mueve o cambia de forma durante la animación o dentro del texto, divídelo en líneas estáticas. Separa el texto de los dibujos y retira el karaoke, los cambios de estilo con `\r` y los desplazamientos con `\pbo`.
 
-## Configuración
+## Pasar de la macro independiente a Rhea
 
-Las opciones se guardan para la próxima ejecución. Pega el dibujo de nuevo cuando quieras aplicar otra textura.
+Instala o actualiza **Rhea Signs** con DependencyControl y recarga Automation. Rhea 3.1.0 migra los atajos y favoritos de AddTexture que reconoce. Si aún no has configurado una opción en Rhea, la macro toma el valor que guardaste en AddTexture.
 
-## Ejemplo
-
-Pega un dibujo de franjas de dos colores, selecciona un cartel y activa **Preserve colors**. Sin **Clip to text**, los grupos de color se ajustan al cartel y reciben su contorno como clip. Activa esa opción para incorporar el recorte a la geometría del dibujo. Usa **Copy alpha/fad** para copiar un desvanecimiento uniforme.
+Después de probar el comando, retira **AddTexture** desde **DependencyControl → Uninstall Script**. Si la instalaste a mano y no figura en la lista, cierra Aegisub y mueve `kite.AddTexture.moon` fuera de `autoload`. Reinicia Aegisub y revisa los atajos personalizados.

@@ -80,15 +80,15 @@ Cambiar Nature o Scope reconstruye la lista antes de actuar. Edita la lista nuev
 
 **Fields** abre el panel de asignación de campos por grupos. Elige el campo de agrupación, el campo que quieres escribir y el alcance; asigna un valor por grupo con **Parallel list** o uno común con **Single value**. Usa la selección de entrada, no el resultado de filtros todavía sin ejecutar.
 
-**Execute** aplica los cambios en una transacción y cierra Selesub; quedan seleccionadas las filas modificadas. **Cancel** vuelve al panel principal con el borrador de búsqueda intacto. Se conservan las preferencias anteriores del gestor. Consulta [Fields](SelesubFields.md) para ver los campos admitidos, los grupos mixtos y la validación de tiempos.
+**Execute** aplica los cambios, cierra Selesub y selecciona las filas modificadas. **Cancel** vuelve al panel principal y conserva la búsqueda. Consulta [Fields](SelesubFields.md) para ver los campos admitidos, los grupos mixtos y la validación de tiempos.
 
 ## Exportar e importar
 
-**Export** escribe la selección de entrada, no los resultados de filtros que todavía no hayas ejecutado. Primero selecciona eventos. Se añade `.ass` a la ruta si falta. Se exportan información del script, datos del proyecto, todos los estilos y eventos seleccionados en orden. Los datos extra se regeneran con sus referencias. La escritura es atómica y no cambia el texto de origen.
+**Export** guarda los eventos seleccionados en el orden del guion. Para exportar el resultado de un filtro, ejecútalo primero. Selesub añade `.ass` a la ruta si falta e incluye la información del guion, los datos del proyecto y todos los estilos. Regenera las referencias a los datos extra y conserva el texto original.
 
 **Import** lee ASS con `myaa.ASSParser`, añade eventos al final e inserta los estilos ausentes antes del primer evento. Reutiliza estilos existentes con el mismo nombre, sin distinguir mayúsculas y sin reemplazar sus propiedades. Por tanto, una línea importada puede adoptar la apariencia del estilo del documento actual. No importa resolución ni metadatos de proyecto. Los resets con nombre se conservan tal como están.
 
-Estado Dialogue/Comment, texto, campos y datos extra proceden del analizador. La selección final contiene los eventos importados y tiene en cuenta los estilos insertados. Fallos de lectura o importaciones vacías no cambian el archivo. El analizador puede omitir registros ASS mal formados; no convierte otros formatos ni importa fuentes o gráficos incrustados.
+Selesub selecciona los eventos importados y conserva su condición de diálogo o comentario, el texto, los campos y los datos extra. Si no puede leer el archivo o no hay eventos que importar, los subtítulos quedan intactos. Puede omitir registros ASS mal formados. No importa fuentes ni gráficos incrustados.
 
 Una importación o exportación correcta cierra la ventana. Cancelar el selector o fallar devuelve al borrador de búsqueda.
 
@@ -103,13 +103,13 @@ Bajo `: Kite Hotkeys :/Selesub`, **Style**, **Actor** y **Effect** ofrecen seis 
 | Block Start / Block End | Selecciona el primer o último evento del bloque contiguo de la línea activa. |
 | Select Block | Selecciona todo ese bloque y conserva la línea activa. |
 
-`Range/To Start` selecciona desde el primer evento hasta el activo; `Range/To End`, desde el activo hasta el último. Ambos incluyen la línea activa. Los comentarios participan en todas las acciones. Una línea activa inválida no altera la selección. Los atajos se registran desde la propia macro.
+`Range/To Start` selecciona desde el primer evento hasta el activo. `Range/To End` selecciona desde el activo hasta el último. Ambos incluyen la línea activa. Los comentarios participan en todas las acciones. Una línea activa inválida no altera la selección. Estos atajos funcionan sin instalar la macro Hotkeys.
 
 ## Preferencias y dependencias
 
-Tras Run correcto se guardan alcance, acción, campo, operador y casillas. No se guardan valores exactos ni textos de búsqueda o exclusión. El gestor guarda Nature, Scope y Action. Los fallos de escritura se notifican.
+Al terminar **Run** sin errores, Selesub guarda el alcance, la acción, el campo, el operador y las casillas. El gestor conserva **Nature**, **Scope** y **Action**. Los valores concretos de los filtros y los textos de búsqueda o exclusión no se guardan entre sesiones. Selesub avisa si falla el guardado.
 
-La búsqueda y las ediciones permiten cancelar. Comentar, borrar e importar usan transacciones; exportar usa escritura atómica.
+Puedes cancelar una búsqueda o una edición. Si cancelas al comentar, borrar o importar líneas, Selesub restaura los subtítulos originales.
 
 Instala `myaa.ASSParser` y sigue los pasos de [instalación](../../README.es.md#instalación).
 

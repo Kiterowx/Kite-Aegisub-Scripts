@@ -102,8 +102,8 @@ Temporary subtitle containers include source-video attachments. The MKV profile 
 
 **Solo ASS** saves adapted dialogue without encoding video. **Guardar además el ASS adaptado** also saves it during video export, so it may remain if later encoding fails. Output cannot overwrite the corresponding active subtitle or source video. Other existing destinations require confirmation.
 
-Video is encoded to a temporary file and replaces the destination only after success. ASS writes are atomic. Temporary filters, paths, subtitle containers and videos are cleaned up after completion or failure. PyBridge supervises cancellation, hides the Windows console and captures diagnostics.
+Kiri-Shot replaces the destination video only after encoding succeeds. It removes temporary files even if the export fails.
 
 **Ajustes** saves the FFmpeg and FFprobe paths, libx264 preset and AAC bitrate. Cancel returns to the main window without saving changes.
 
-Subtitle edits are transactional: failures or cancellation restore the document, and insertions or deletions update the selection.
+If you cancel an edit or it fails, Kiri-Shot restores the subtitles. The selection updates when you insert or delete lines.

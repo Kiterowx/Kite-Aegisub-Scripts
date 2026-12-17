@@ -29,7 +29,7 @@ Posing transforms the complete selected sign stack around one shared pivot. It c
 - rotate the group as one rigid composition or rotate individual lines around their own centers;
 - expose direct hotkey actions for positive and negative X, Y, and Z steps.
 
-Relative resize updates positions, movement endpoints, origins, rectangular or vector clips, drawings, and existing `\fscx`/`\fscy` values as one atomic transformation. Invalid geometry cancels the operation without applying a partial result.
+Relative resize updates positions, movement endpoints, origins, rectangular or vector clips, drawings, and existing `\fscx`/`\fscy` values. Invalid geometry cancels the operation without applying a partial result.
 
 The main dialog also provides configuration and help without opening a separate macro.
 
@@ -69,6 +69,6 @@ Vector clip scale is accepted when it is a positive integer and its coordinate f
 
 Configuration controls the language, hotkey steps, rotation mode and pivot. Invalid step values keep the dialog open and preserve the other edited values. Help and configuration return to the main draft. Deleting a library record returns to that draft. A successful preset save closes Allure after confirmation; failed or cancelled saves keep the draft open. Closing a window cancels its current operation. Hotkey steps accept any positive finite value.
 
-Preset files and the index use atomic file writes. Replacing a preset creates the new record before committing the index, so an index-write failure keeps the old record readable. The old file is removed after a successful commit. **Save both** stores two independent records; it is not a single transaction across the pair. Keep the index and record directory together when transferring a library.
+If Allure cannot update the index when replacing a preset, the previous preset stays available. **Save both** saves the two records separately. When moving a library, copy the index and the record folder together.
 
-Subtitle insertion and Posing changes use rollback on failures or cancellation. Posing checks cancellation during preflight and commit. Comments are excluded from Posing. Preset application reports an insertion failure to the window after restoring the subtitle state.
+**Posing** skips comments. Allure restores the original subtitles if you cancel a preset insertion or a **Posing** operation, or if either fails.

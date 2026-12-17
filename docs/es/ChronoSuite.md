@@ -10,7 +10,7 @@ La interfaz admite inglés, español y portugués. Los identificadores de las ac
 ## Elegir una operación
 
 - Para revisar tiempos, selecciona diálogos, aplica un preajuste de Audit y revisa las marcas de Effect. Usa esas marcas para orientar la revisión de la escena.
-- Para sincronizar el diálogo con el audio, abre [Timing de Hephaestus](AutoTiming.md), elige **Lazy** o **Busy** y carga los datos de ese método. Con **Raw Timing** puedes comprobar dónde empieza y termina la voz antes de añadir márgenes o ajustar las líneas a fotogramas clave.
+- Para sincronizar el diálogo, abre [Hephaestus → Automata → Audio → Timing](AutoTiming.md#timing). Usa **Raw Timing** para detectar cuándo empieza y termina la voz. Con **Full Timing** también puedes añadir márgenes y ajustar las líneas a los fotogramas clave. **Lazy** usa una forma de onda. **Busy** usa señales de voz y energía.
 - Para editar texto, activa la utilidad deseada. Las secciones no vacías se ejecutan en el orden del panel; deja vacías las demás.
 - Para preparar créditos y propiedades, abre Final Data. Su limpieza opcional afecta al archivo completo.
 
@@ -117,7 +117,7 @@ Cada sección tiene un desplegable independiente. Dejarlo vacío omite la secci�
 | Trim Trailing Spaces | Elimina espacios finales. |
 | Remove Duplicate Letters | Elimina letras consecutivas repetidas. |
 | Add Stutter / Normalize Stutter | Añade tartamudeo / normaliza iniciales y aplica [TT]. |
-| Add Ah Prefix | Añade «ah» al inicio. |
+| Add Ah Prefix | Añade `Ah,` y un espacio al inicio del diálogo. Quita el prefijo si la línea ya empieza por `Ah,` o `ah,`. |
 
 ### Tags / Comments
 
@@ -206,7 +206,7 @@ Para **Import Lines** (**Importar líneas**), pega filas ASS completas. Las casi
 
 ## Tools y botones directos
 
-- **After Effects Keyframes** se encuentra en [Rhea Signs → Tools](RheaSigns.md#after-effects-keyframes).
+- Para exportar [After Effects Keyframes](RheaSigns.md#after-effects-keyframes), abre **Rhea Signs** y elige la acción en **Toolbox**.
 - **Text Replacer**: sustituye texto visible conservando etiquetas.
 - **mpv QC**: lee `[hh:mm:ss.ms] [Type] Observation {suggested text}`. Añade `[QC: …]` a Effect y la sugerencia como comentario en el texto. La tolerancia se expresa en milisegundos.
 - **Text and Tag Cleanup**: elimina los signos, espacios, comentarios y etiquetas elegidos.

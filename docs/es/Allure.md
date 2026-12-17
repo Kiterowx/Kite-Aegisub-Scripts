@@ -55,9 +55,9 @@ La escala de un clip vectorial debe ser un entero positivo cuyo factor sea finit
 
 Config permite elegir idioma, pasos de atajos, modo de giro y pivote. Los valores inválidos mantienen abierta la ventana y conservan el resto de las ediciones. Help, Config y eliminar un preset regresan al borrador principal. Guardar un preset correctamente cierra Allure tras confirmar el aviso; un fallo o reemplazo cancelado conserva el panel abierto. Cerrar cancela la operación actual. Se admiten pasos positivos pequeños.
 
-Los registros y el índice se escriben mediante sustitución atómica. Al reemplazar un preajuste, primero se crea el nuevo registro y después se actualiza el índice; si este falla, el anterior sigue disponible. **Save both** guarda dos registros independientes. Al trasladar una biblioteca, copia juntos el índice y la carpeta de registros.
+Si Allure no puede actualizar el índice al reemplazar un preajuste, el anterior sigue disponible. **Save both** guarda los dos registros por separado. Copia juntos el índice y la carpeta de registros cuando muevas la biblioteca.
 
-La inserción y Posing restauran los subtítulos si hay errores o cancelación. Posing excluye comentarios y permite cancelar durante la preparación y la escritura. Un fallo de inserción se informa en la ventana después de restaurar el archivo.
+**Posing** omite los comentarios. Al aplicar un preajuste o usar **Posing**, Allure restaura los subtítulos originales si cancelas la operación o se produce un error.
 
 ## Dependencias
 

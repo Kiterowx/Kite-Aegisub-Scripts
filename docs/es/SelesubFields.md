@@ -34,7 +34,7 @@ Si un grupo contiene varios valores de destino, su entrada es `<mixed>`. Dejarla
 
 ## Aplicación y preferencias
 
-Todos los cambios se preparan antes de escribir. Se puede cancelar durante la preparación y la inserción; los errores o cancelaciones restauran lo ya modificado. Quedan seleccionadas solo las filas cambiadas. Si no hubo cambios, se conserva la selección. El informe cuenta grupos y líneas modificados, y grupos omitidos.
+Si cancelas la operación o se produce un error al preparar o aplicar los cambios, Fields restaura las líneas originales. Quedan seleccionadas las filas modificadas. Si nada cambia, se conserva la selección. El informe indica cuántos grupos y líneas cambiaron y cuántos grupos se omitieron.
 
 Se guardan las seis opciones de agrupación. Las listas pegadas y el texto de Single value se introducen en cada ejecución. La lista admite cualquier cantidad de grupos.
 

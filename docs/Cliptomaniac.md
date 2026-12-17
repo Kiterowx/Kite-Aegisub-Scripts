@@ -1,8 +1,8 @@
-# Cliptomaniac 0.4.9
+# Cliptomaniac 0.5.0
 
 English | [Español](es/Cliptomaniac.md) | [Index](../README.md#documentation)
 
-Cliptomaniac edits ASS clip geometry, uses drawn guides to position or reshape text, and converts animated clipped lines to frame-by-frame output. Open **Cliptomaniac** to select an action. **Cliptomaniac/Help** opens the action reference. The 40 individual actions remain under **: Kite Hotkeys :/Cliptomaniac/**; slashes within action names use the full-width slash to keep a single menu leaf.
+Open **Cliptomaniac** to edit ASS clips, place text with drawn guides or work frame by frame. **Cliptomaniac/Help** lists all 41 actions. Each has a shortcut entry under **: Kite Hotkeys :/Cliptomaniac/**.
 
 ## Choose the source geometry first
 
@@ -13,18 +13,25 @@ Cliptomaniac edits ASS clip geometry, uses drawn guides to position or reshape t
 | Reposition several lines together | Draw a straight two-point guide from origin to destination, then Clip to reposition. |
 | Change rotation or shear | A straight guide gives direction to FRZ, FAX or FAY. A zero-length or singular guide cannot establish the requested geometry. |
 | Fit a planar sign | Clip to perspective requires four corners; Complete quadrilateral starts from three. |
+| Follow a `\move` | Move clip with line moves a clip with the text or covers its whole path. |
 | Follow a changing clip | Animated clip to FBF samples the event at video frames; use Export clip track to AE for tracking data. |
 | Inspect an unexpected result | Clip diagnostics reports geometry; Measure clip reports guide lengths and angles. |
 
-The first usable clip/guide is significant in most actions. Rectangles, vector paths and inverse clips are distinct inputs. A line containing only a clip can obtain its implicit position from the referenced style, alignment, margins and script resolution; it does not require an explicit pos tag. Event margins override style margins. Clips are in script coordinates; vector drawing scale must be accounted for before treating stored numbers as pixels. Named style resets and temporal operations use the shared ASS context and specialized ASSFoundation/perspective tools.
+Most actions use the first valid clip or guide. Check whether the action accepts a rectangle, a vector path or an inverse clip. Clip coordinates use the script resolution. For scaled drawings, account for the drawing scale before reading distances in pixels.
 
-Select the intended dialogue events, open an action and read its contextual panel. Direct actions execute immediately; configurable actions show only their relevant controls. Canceling the options returns to the picker when opened through the main macro. The language button switches English/Spanish. Preferences persist by action in the shared settings store, migrating the old `kite-cliptomaniac.json`; the Hotkeys editor macro is optional. Failed preference writes are logged and returned as failures.
+If a line has no `\pos` tag, Cliptomaniac uses its alignment, margins and script resolution to find its position. Line margins take precedence over style margins.
+
+Select the dialogue lines and choose an action. Direct actions run immediately. For actions with settings, **Cancel** takes you back to the main panel if you started there. To switch languages, click **Español** or **English**.
+
+Cliptomaniac saves preferences by action and imports previous settings from `kite-cliptomaniac.json`. If it cannot save a change, check the log. The Hotkeys macro is optional.
 
 ## Frame generation and strips
 
-FBF uses the loaded video's frame mapping and an interval that includes the start frame and excludes the end frame. Clip only retains source text when only clip animation is involved; other temporal tags that need baking use the complete baked line to preserve time-dependent behavior. Karaoke timing is rebased to each generated frame. Merge identical combines adjacent events only when their generated body and relevant event fields match. Max frames is an optional output-event budget after merging: the default is 400, any nonnegative integer can be entered, and 0 disables it.
+FBF uses video timestamps from the start of the line up to, but excluding, its end. It keeps the outside times of the original line. If the line contains no frames or its cuts cannot be saved in ASS centiseconds, the selection stays unchanged. **Merge identical** joins matching adjacent events. **Max frames** limits the resulting FBF events across the selection after merging. The default is 400. Set it to 0 for no limit. **Comment source** keeps the original as a comment.
 
-Strip generation has no fixed output-row limit. With Create lines enabled, it inserts a duplicate per strip and retains the source; enable Comment source to turn that original off. Without Create lines, it applies the first generated strip to the source. Horizontal mode advances along X and Vertical mode along Y; this describes the subdivision direction. Neighboring rectangular strips overlap by half a pixel to hide seams. Larger subdivisions take more time and memory; generation and insertion check cancellation and the outer operation restores the subtitle snapshot on cancellation or failure.
+Enable **Create new lines** for one copy per strip. Choose **Comment source** to hide the original. With **Create new lines** off, only the first strip applies to the original line.
+
+**Horizontal** divides the width and **Vertical** divides the height. Each rectangular strip extends half a pixel past each shared edge to prevent gaps. The frame limit does not apply to strips. Small strip sizes can produce many lines. Canceling restores the selection and its original lines.
 
 ## Action reference
 
@@ -47,7 +54,7 @@ Opens options. Uses two guide strokes as rulers and resizes the selected text va
 - fsp: resize letter spacing.
 - bord: resize the outline.
 - shad: resize the shadow.
-- blur: resize blur and edge blur.
+- **blur** scales both `\blur` and `\be`.
 - Show report: show the percentage that was applied.
 
 ### Align to clip
@@ -56,12 +63,9 @@ Runs immediately. Moves the line position onto the nearest point of the clip pat
 
 ### Animated clip to FBF
 
-Opens options. Bakes a moving or transformed clipped line into frame-by-frame clipped lines.
+Load a video and select a clipped line with motion, transforms, a fade or karaoke. An animated clip needs an initial rectangle and target rectangles of the same type. A fixed clip stays in place even when the text moves. For a clip that travels with the text, use **Move clip with line**.
 
-- Bake source: choose whether to keep the whole baked line or only copy its clip.
-- Max frames: optional output-line budget; 0 disables it.
-- Merge identical: join neighboring frames when their final clip is the same.
-- Comment source: keep the original line but turn it off.
+**Clip only** calculates the clip at each frame and shifts the timing of other transforms. **Full line** samples the other transforms as well. Both modes sample `\move` and adjust karaoke timing.
 
 ### Autofit clip to text
 
@@ -76,8 +80,8 @@ Opens options. Makes the clip fit around the visible text, with padding, section
 - Bleed: overlap between neighboring sections so tiny gaps do not appear.
 - No shrink: never make the new clip smaller than the old one.
 - Style pad: include outline, shadow, and blur in the fitted area.
-- Transform maxima: union rendered bounds from every frame, honor \an, and ignore clip/iclip only while measuring.
-- Transform maxima requires a loaded video; rendered bounds already include visible style and are not padded twice.
+- **Include motion and transforms** measures the area covered by `\move` and `\t` across the video frames. It respects `\an` and ignores clips while measuring.
+- Load a video for this option. Rendered bounds already include visible style and are not padded twice.
 - The temporal result consolidates every clip/iclip into one static clip and preserves its kind.
 
 ### Bezier clip to curved text
@@ -138,18 +142,13 @@ Opens options. Changes a fixed position into movement using the first guide stro
 
 ### Clip to perspective
 
-Opens options. Uses a four-corner clip as the perspective plane for the line.
+Use a rectangle or four straight sides. Cliptomaniac orders the corners by their position on screen, independently of text length. Set **Corner order** to rotate or reverse that order. **Origin** sets the anchor. **Remove guide clip** removes the guide after projection.
 
-- Corner order: choose how the four clip corners are read.
-- Origin: choose how the line anchor is chosen after the perspective is applied.
-- Remove guide clip: delete the clip after it has been used as a guide.
+Color transforms can stay on the line. Apply the projection before animating position, scale or rotation, or use frames with fixed geometry.
 
 ### Clip to reposition
 
-Opens options. Uses the first selected two-point clip as a shared source-to-target vector and translates every selected line without changing their relative layout.
-
-- The first selected straight two-point clip defines the displacement for the whole selection.
-- Remove guide clip: delete only that reference clip; other clips move with their lines.
+Draw a straight two-point guide from the old position to the new one. The first guide moves all selected lines, including their clips and saved perspective planes. **Remove guide clip** removes just that guide.
 
 ### Clip to shape
 
@@ -157,11 +156,13 @@ Runs immediately. Turns the first clip into an editable drawing.
 
 ### Complete quadrilateral
 
-Runs immediately. Adds D to a three-point A-B-C clip by closing opposite directions in the line's perspective plane.
+Draw two straight sides in a single vector clip. With three points, Cliptomaniac picks the likely joint regardless of the drawing order. To specify the joint, draw two strokes with one endpoint in common, for example `m 30 120 l 30 40 m 30 40 l 180 40`. Leave the fourth corner open.
+
+The action uses a saved plane or `\_persp` first. With an existing X or Y tilt it can use the projected text plane. Otherwise it estimates the fourth corner from the three points alone, without video. Different planes can produce the same three points. Check the result against the sign before using **Clip to perspective**. If any selected dialogue has an invalid guide or saved plane, the selection stays unchanged.
 
 ### Copy clip/iclip
 
-Runs immediately. Copies the first clip to matching selected lines, or from the first line to the rest.
+Copies the first static clip to matching selected lines or from the first line to the rest. Skips destinations with animated or multiple clips.
 
 ### Merge clip/iclip
 
@@ -176,26 +177,17 @@ Opens options. Creates a new clip around the visible text, including tilted, per
 - Margin: add or remove extra pixels around the text.
 - Tolerance: higher values make regular text clips simpler.
 - Style pad: include outline, shadow, and blur in the clipped area.
-- Replace existing clip: overwrite the first clip; with transform maxima, consolidate all clips into one static clip.
-- Transform maxima: union rendered bounds from every frame, honor \an, and ignore clip/iclip only while measuring.
-- Transform maxima requires a loaded video; rendered bounds include visible style and preserve clip or iclip when replacing.
+- Replace existing clip: overwrite the first clip; when measuring motion and transforms, consolidate all clips into one static clip.
+- **Include motion and transforms** measures the area covered by `\move` and `\t` across the video frames. It respects `\an` and ignores clips while measuring.
+- Load a video for this option. Rendered bounds include visible style and preserve clip or iclip when replacing.
 
 ### Create strip clips
 
-Opens options. Splits a clip or text area, optionally including full-duration transform bounds, into thin clipped copies.
-
-- Strip mode: choose whether strips go across or down. Tilt and perspective are detected from the line.
-- Strip size: approximate pixel size of each strip.
-- Create new lines: make one duplicate line per strip.
-- Comment source: when creating duplicates, keep the original line but turn it off.
-- Transform maxima: when there is no guide clip, union rendered bounds from every frame; a loaded video is required.
+Select a rectangle, a four-sided vector or text without a guide. **Strip mode** sets the direction and **Strip size** sets the approximate width in pixels. With no guide, **Include motion and transforms** measures the area covered by the text throughout the animation. This requires a video.
 
 ### Expand clip margin
 
-Opens options. Grows or shrinks the selected clip by a pixel margin.
-
-- Margin: positive values grow the clip; negative values shrink it.
-- Tolerance: higher values make edited paths simpler.
+A positive **Margin** expands the clip. A negative value shrinks it. A margin that would collapse its width or height leaves it unchanged. **Tolerance** controls path simplification.
 
 ### Export clip track to AE
 
@@ -203,7 +195,7 @@ Select the clip lines in the subtitle grid. The command joins their samples in c
 
 ### Extract clip as mask line
 
-Runs immediately. Creates a new drawing line from the first clip.
+Creates a drawing one layer below the source using the static clip outline, the style color and `\bord0\shad0\blur1`. The original text and tags stay on the source. A source on layer 0 moves to layer 1 so the mask can use layer 0.
 
 ### Fit text to clip guide
 
@@ -223,7 +215,19 @@ Opens options. Uses two guide strokes as a before and after ruler, then adds a s
 
 ### Measure clip
 
-Runs immediately. Shows the length and angle of the first two guide strokes inside a clip.
+Measures the first two strokes in script pixels and shows their angles. If they share an endpoint, the report also gives the interior angle in the image.
+
+### Move clip with line
+
+Draw one static clip around the line at the start of `\move`. Select the line and choose **Output**.
+
+- **Automatic** adds a matching `\t` to a rectangle. A vector follows the line frame by frame. An instantaneous jump at a positive time also uses frames.
+- **Cover full move** creates a fixed rectangle around the clip at both ends of the move. This includes the space between them, even outside the original shape. It requires a regular `\clip`.
+- **Frame by frame** samples the position and moves the clip by the same amount. It also works for `\iclip`. Load a video for any output that uses frames.
+
+For `\move(100,100,200,150,100,600)\clip(80,90,120,110)`, Automatic adds `\t(100,600,\clip(180,140,220,160))`. Cover full move replaces the clip with `\clip(80,90,220,160)`. Both keep the original `\move`.
+
+This action translates the clip. To include changes in text size or rotation, use **Create clip around text** with **Include motion and transforms**. For an already animated clip use **Animated clip to FBF**. Convert spline segments to lines or cubic curves first.
 
 ### New clip shape
 
@@ -239,7 +243,7 @@ Runs immediately. Moves selected lines to the middle of their clip path, or to t
 
 ### Rect clip to vector
 
-Runs immediately. Turns a simple rectangle clip into an editable path.
+Turns a fixed rectangle into an editable path. ASS cannot animate a vector clip with `\t`. Use **Animated clip to FBF** before converting animated rectangles.
 
 ### Rectangle from diagonal
 
@@ -251,14 +255,14 @@ Runs immediately. Removes alternating clip points while keeping each shape valid
 
 ### Rescale by rectangle clip
 
-Opens options. Resizes text tags to fit a rectangular clip. Vector clips are intentionally rejected.
+Draw a rectangular `\clip` or `\iclip` and choose which properties to scale. For a vector guide, use **Vector clip to rect** first if its bounding rectangle suits the text.
 
-- Mode: Fit keeps the whole text inside; Fill covers the rectangle; Stretch uses separate width and height factors.
-- Center: move \pos to the rectangle anchor for the line alignment.
-- Remove guide clip: delete the rectangle clip after it has been used.
-- width/height: scale \fscx and \fscy.
-- spacing/outline/shadow/blur: scale those dimensions like Rhea's Rescale to Clip.
-- Vector clips are rejected. Use Rect clip to vector after this operation.
+- **Fit** keeps the text inside the rectangle. **Fill** covers the rectangle. **Stretch** adjusts width and height separately.
+- **Center** places `\pos` according to the alignment. Lines with `\move` keep their motion.
+- **Remove guide clip** deletes the rectangle after scaling.
+- **Width** and **height** scale `\fscx` and `\fscy`. Spacing follows the horizontal scale.
+- Outline, shadow and blur use the geometric mean of the two scale factors. Separate X and Y border and shadow tags follow their respective axes.
+- **Show report** lists the percentages applied on each axis.
 
 ### Shape to clip
 
@@ -288,7 +292,7 @@ Runs immediately. Turns an editable path clip into the smallest rectangle around
 - A clip guide from (100,200) to (140,220) describes a displacement of (+40,+20) for Clip to reposition. Its absolute endpoints do not automatically become every selected line's final position.
 - Two guide strokes with lengths 100 and 150 give a 1.5 size ratio. Adjust by clip scale applies the selected dimensions; Measure & transform clip creates the size animation instead.
 - For a 120 ms event at 25 fps, unmerged FBF covers three exclusive frame intervals. A configured budget of 2 rejects that output without editing the original; a budget of 0 allows it.
-- Text fitting requires usable font measurement. Rough fallback extents are estimates; inspect wrapping and perspective on the target font. Transform maxima measures every frame with clips temporarily ignored and can be expensive on long events.
+- Text fitting requires usable font measurement. Rough fallback extents are estimates; inspect wrapping and perspective on the target font. Measuring motion and transforms checks every frame with clips temporarily ignored and can be expensive on long events.
 - Shear values above magnitude 100 are accepted when the guide defines a finite, nonsingular angle. Near-singular trigonometric denominators remain rejected. Degenerate quadrilaterals and unusable dimensions also remain invalid geometry.
 
 ## Requirements

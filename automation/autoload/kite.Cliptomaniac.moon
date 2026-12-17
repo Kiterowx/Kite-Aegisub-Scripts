@@ -5,7 +5,7 @@ initializeScript = ->
   export script_description = "Clip toolbox for measuring, transforming, reshaping, fitting, and projecting ASS clips."
   export script_author = "Kiterow"
   export script_namespace = "kite.Cliptomaniac"
-  export script_version = "0.4.9"
+  export script_version = "0.5.0"
 
   local ZF, ASS, ArchPerspective, KiteCore, Util, AMLine, LineOps, depctrl, logger
   Core = {}
@@ -101,6 +101,7 @@ initializeScript = ->
     "Remove clip points"
     "Bezier clip to curved text"
     "Clip diagnostics"
+    "Move clip with line"
   }
 
   operationLabels = {
@@ -145,10 +146,11 @@ initializeScript = ->
       ["Remove clip points"]: "remove clip points"
       ["Bezier clip to curved text"]: "curve text from Bézier clip"
       ["Clip diagnostics"]: "clip diagnostics"
+      ["Move clip with line"]: "move clip with line"
     }
     es: {
       ["Autofit clip to text"]: "ajustar clip al texto"
-      ["Fit text to clip guide"]: "ajustar texto a guia de clip"
+      ["Fit text to clip guide"]: "ajustar texto a guía de clip"
       ["Create clip around text"]: "crear clip alrededor del texto"
       ["Text to clip"]: "texto a clip"
       ["Expand clip margin"]: "expandir/reducir margen de clip"
@@ -183,10 +185,11 @@ initializeScript = ->
       ["Rectangle from diagonal"]: "crear rectángulo desde diagonal"
       ["Circle from 2 points"]: "crear círculo desde diámetro"
       ["New clip shape"]: "continuar forma de clip"
-      ["Add clip points"]: "anadir puntos de clip"
+      ["Add clip points"]: "añadir puntos de clip"
       ["Remove clip points"]: "quitar puntos de clip"
       ["Bezier clip to curved text"]: "curvar texto desde clip Bézier"
       ["Clip diagnostics"]: "diagnóstico de clip"
+      ["Move clip with line"]: "mover clip con la línea"
     }
   }
 
@@ -206,6 +209,7 @@ initializeScript = ->
   stripModes = {"Horizontal", "Vertical"}
   clipTypes = {"Auto", "clip", "iclip"}
   fbfSources = {"Clip only", "Full line"}
+  motionModes = {"Automatic", "Cover full move", "Frame by frame"}
   booleanModes = {"Keep overlap", "Cut text from clip"}
   pointInsertModes = {"By distance", "By count"}
   perspectiveData = {
@@ -269,8 +273,8 @@ initializeScript = ->
       what_it_does: "What it does:"
       controls: "Controls:"
       no_extra_controls: "No extra controls. This action runs with the current selection."
-      picker_refresh: "Change the dropdown and press Help to refresh this text."
-      picker_run: "Execute starts the selected action."
+      picker_refresh: "Choose another action and click Help to see its instructions."
+      picker_run: "Click Execute in the main Cliptomaniac window to run the action."
       axis: "Axis:"
       angle_mode: "Angle mode:"
       show_report: "Show report"
@@ -298,7 +302,7 @@ initializeScript = ->
       bleed: "Bleed:"
       no_shrink: "No shrink"
       style_pad: "Style pad"
-      transform_max_bounds: "Include \\t maxima"
+      transform_max_bounds: "Include motion and transforms"
       replace_existing_clip: "Replace existing clip"
       clip_type: "Clip type:"
       close_paths: "Close paths"
@@ -310,6 +314,14 @@ initializeScript = ->
       strip_size: "Strip size:"
       create_new_lines: "Create new lines"
       bake_source: "Bake source:"
+      motion_mode: "Output"
+      clip_conflict: "Use one static clip. To bake an animated clip, use matching rectangles and select Animated clip to FBF."
+      cover_inverse: "Cover full move requires a regular clip. An inverse clip would hide the entire path."
+      need_move: "Use one \\move with two different positions and a static clip at the starting position."
+      need_motion: "Select a clipped line with a move, transform, fade or karaoke."
+      no_frames: "Load a video and check that the line covers at least one frame with valid ASS times."
+      frame_limit: "The output exceeds Max frames. Raise the limit or set it to 0."
+      bad_animation: "Check the animation tags. Cliptomaniac could not sample this line."
       max_frames: "Max frames:"
       merge_identical: "Merge identical"
       boolean_mode: "Boolean mode:"
@@ -337,8 +349,8 @@ initializeScript = ->
       what_it_does: "Qué hace:"
       controls: "Controles:"
       no_extra_controls: "Sin controles extra. Esta acción se ejecuta con la selección actual."
-      picker_refresh: "Cambia el dropdown y pulsa Ayuda para refrescar este texto."
-      picker_run: "Execute inicia la acción seleccionada."
+      picker_refresh: "Elige otra acción y pulsa Ayuda para ver sus instrucciones."
+      picker_run: "Para ejecutar la acción, pulsa Execute en el panel principal de Cliptomaniac."
       axis: "Eje:"
       angle_mode: "Ángulo:"
       show_report: "Mostrar reporte"
@@ -366,19 +378,19 @@ initializeScript = ->
       bleed: "Solape:"
       no_shrink: "No reducir"
       style_pad: "Incluir estilo"
-      transform_max_bounds: "Incluir máximos de \\t"
+      transform_max_bounds: "Incluir movimiento y transformaciones"
       replace_existing_clip: "Reemplazar clip"
       clip_type: "Tipo:"
       close_paths: "Cerrar rutas"
       comment_source: "Comentar original"
-      point_mode: "Anadir por:"
+      point_mode: "Añadir por:"
       point_distance: "Distancia:"
       point_count: "Puntos:"
       strip_mode: "Franjas:"
       strip_size: "Tamaño:"
       create_new_lines: "Crear líneas"
-      bake_source: "Hornear:"
-      max_frames: "Frames max:"
+      bake_source: "Origen"
+      max_frames: "Máx. de fotogramas"
       merge_identical: "Unir iguales"
       boolean_mode: "Booleano:"
       select_one: "Selecciona al menos una línea de diálogo."
@@ -411,6 +423,17 @@ initializeScript = ->
       ["Stretch (per-axis)"]: "Estirar por eje"
       ["Horizontal"]: "Horizontal"
       ["Vertical"]: "Vertical"
+      motion_mode: "Salida"
+      ["Automatic"]: "Automática"
+      ["Cover full move"]: "Cubrir todo el recorrido"
+      ["Frame by frame"]: "Fotograma a fotograma"
+      clip_conflict: "Usa un solo clip fijo. Si está animado, usa rectángulos del mismo tipo y elige Clip animado a FBF."
+      cover_inverse: "Para cubrir el recorrido, usa un clip normal. Un clip inverso ocultaría toda la trayectoria."
+      need_move: "Usa un solo \\move con dos posiciones distintas y un clip fijo en la posición inicial."
+      need_motion: "Elige una línea con clip que tenga movimiento, transformación, fundido o karaoke."
+      no_frames: "Carga un video y comprueba que la línea cubra al menos un fotograma con tiempos válidos en ASS."
+      frame_limit: "La salida supera el límite de fotogramas. Auméntalo o usa 0 para quitarlo."
+      bad_animation: "Revisa las etiquetas de animación. Cliptomaniac no pudo calcular el estado de esta línea."
       ["Clip only"]: "solo clip"
       ["Full line"]: "línea completa"
       ["Keep overlap"]: "conservar intersección"
@@ -453,6 +476,7 @@ initializeScript = ->
     merge_identical: true
     max_frames: defaultFbfFrameBudget
     fbf_source: "Clip only"
+    motion_mode: motionModes[1]
     boolean_mode: "Keep overlap"
     perspective_map: "ABCD (exact copy)"
     perspective_org_mode: "2 quad center"
@@ -512,8 +536,7 @@ initializeScript = ->
 
   Core.choiceRaw = (value) ->
     shown = tostring(value or "")
-    return shown if current_language == defaultLanguage
-    for raw, label in pairs uiLang[current_language] or {}
+    for raw, label in pairs uiLang.es
       return raw if label == shown
     shown
 
@@ -572,6 +595,8 @@ initializeScript = ->
     (to_raw and to_raw[shown]) or Core.choiceRaw(shown) or ""
 
   Core.rawOperationChoice = (to_raw, shown) ->
+    n = tonumber tostring(shown or "")\match "^(%d+)%.%s"
+    return OPERATIONS[n] if n and OPERATIONS[n]
     Core.normalizeOperation Core.rawChoice(to_raw, shown)
 
   Core.formatNum = (value, decimals = 3) ->
@@ -581,8 +606,9 @@ initializeScript = ->
     if math.abs(n - math.floor(n + 0.5)) < numericEpsilon
       return tostring math.floor(n + 0.5)
     s = string.format "%." .. tostring(decimals) .. "f", n
-    s = s\gsub "0+$", ""
-    s = s\gsub "%.$", ""
+    if decimals > 0
+      s = s\gsub "0+$", ""
+      s = s\gsub "%.$", ""
     if s == "-0" or s == "" then "0" else s
 
   Core.finiteNumber = KiteCore.finiteNumber
@@ -594,9 +620,9 @@ initializeScript = ->
       aegisub.debug.out "[Cliptomaniac] #{message}\n"
 
   messageEs = {
-    ["No text could be fitted to a clip guide."]: "No se pudo ajustar ningun texto a una guia de clip."
-    ["No perspective plane could be converted to clip."]: "No se pudo convertir ningun plano de perspectiva a clip."
-    ["No 3-point vector clip could be completed."]: "No se pudo completar ningun clip vectorial de 3 puntos."
+    ["No text could be fitted to a clip guide."]: "No se pudo ajustar ningún texto a una guía de clip."
+    ["No perspective plane could be converted to clip."]: "No se pudo convertir ningún plano de perspectiva a clip."
+    ["Check each selected line for a three-point clip and a valid plane."]: "Revisa que cada línea tenga un clip de tres puntos y que el plano sea válido si lo guardaste."
     ["No clip points changed."]: "No cambiaron puntos de clip."
     ["No vector clip with two usable segments was found."]: "No se encontró un clip vectorial con dos segmentos usables."
     ["No line was transformed."]: "No se transformó ninguna línea."
@@ -607,6 +633,9 @@ initializeScript = ->
     ["Could not prepare text bounds."]: "No se pudo preparar el área del texto."
     ["Text bounds could not be measured."]: "No se pudo medir el área del texto."
     ["No rectangular clip was found."]: "No se encontró un clip rectangular."
+    ["Draw a rectangle or convert the vector clip to a rectangle first."]: "Dibuja un rectángulo o convierte primero el clip vectorial en uno rectangular."
+    ["Check the clip coordinates. The rectangle needs both width and height."]: "Revisa las coordenadas del clip. El rectángulo debe tener ancho y alto."
+    ["The selected settings left the text unchanged."]: "Con los ajustes elegidos, el texto quedó igual."
     ["Curved text must stay on one visual line."]: "El texto curvo debe permanecer en una sola línea visual."
     ["Curved text only accepts text, not \\p drawings."]: "El texto curvo solo acepta texto, no dibujos \\p."
     ["Remove animated \\fr/\\frz/\\fsp transforms before curving the text."]: "Quita las transformaciones animadas de \\fr/\\frz/\\fsp antes de curvar el texto."
@@ -625,7 +654,7 @@ initializeScript = ->
     ["No clip was expanded."]: "No se expandió ningún clip."
     ["Text outline tools are not available."]: "Las herramientas de contorno de texto no están disponibles."
     ["No clip could be autofit."]: "No se pudo autoajustar ningún clip."
-    ["Load a video to include transform maxima over the full line duration."]: "Carga un vídeo para incluir los máximos de las transformaciones durante toda la duración de la línea."
+    ["Load a video to measure motion and transforms."]: "Carga un video para medir el movimiento y las transformaciones."
     ["This action needs the text measuring tools."]: "Esta acción necesita las herramientas de medición de texto."
     ["No text area could be clipped."]: "No se pudo crear clip de ningún área de texto."
     ["No text or drawing outline could be converted to a clip."]: "No se pudo convertir ningún texto o dibujo a clip."
@@ -636,7 +665,6 @@ initializeScript = ->
     ["No clip could be combined with the text or drawing shape."]: "No se pudo combinar ningún clip con texto o dibujo."
     ["No dialogue lines selected."]: "No hay líneas de diálogo seleccionadas."
     ["No strip clips were generated."]: "No se generaron franjas de clip."
-    ["No animated clip or movable clipped line could be baked."]: "No se pudo hornear ningún clip animado o línea con clip movible."
     ["Perspective tools are not available."]: "Las herramientas de perspectiva no están disponibles."
     ["No 4-point clip could be applied as perspective."]: "No se pudo aplicar ningún clip de 4 puntos como perspectiva."
   }
@@ -681,12 +709,12 @@ initializeScript = ->
     spans
 
   Core.looksLikeOverride = (inner) ->
-    tostring(inner or "")\match("^%s*\\[%a%d]") != nil
+    tostring(inner or "")\match("^%s*\\[%a%d_]") != nil
 
   Core.hasTransformTag = (text) ->
     for block in *Core.overrideBlockSpans text
       continue unless Core.looksLikeOverride block.inner
-      return true if block.inner\find "\\t%("
+      return true if block.inner\find("\\t%(") or block.inner\find("\\move%(")
     false
 
   Core.videoResolution = ->
@@ -804,73 +832,31 @@ initializeScript = ->
       return name if rest\sub(1, #name) == name
     rest\match "^[1-4]?%a+"
 
-  Core.clipSpanInInner = (text, inner, base_offset, init = 1) ->
-    frames = {{inner: inner or "", base_offset: base_offset, pos: 1, in_transform: false}}
-    while #frames > 0
-      frame = frames[#frames]
-      if frame.pos > #frame.inner
-        table.remove frames
-      elseif frame.inner\sub(frame.pos, frame.pos) == "\\"
-        name = Core.tagNameAt frame.inner, frame.pos
-        if name
-          valuePos = frame.pos + 1 + #name
-          if frame.inner\sub(valuePos, valuePos) == "("
-            close = Core.balancedParenEnd frame.inner, valuePos
-            return nil unless close
-            absolute_start = frame.base_offset + frame.pos
-            if (name == "clip" or name == "iclip") and absolute_start >= init
-              absolute_open = frame.base_offset + valuePos
-              absolute_stop = frame.base_offset + close
-              return {
-                start: absolute_start
-                stop: absolute_stop
-                open_pos: absolute_open
-                name: name
-                raw: text\sub absolute_start, absolute_stop
-                inner: frame.inner\sub valuePos + 1, close - 1
-                in_transform: frame.in_transform and true or false
-              }
-            frame.pos = close + 1
-            frames[#frames + 1] = {
-              inner: frame.inner\sub(valuePos + 1, close - 1)
-              base_offset: frame.base_offset + valuePos
-              pos: 1
-              in_transform: frame.in_transform or name == "t"
-            }
-            continue
-          frame.pos = valuePos
-          continue
-        frame.pos += 1
-      else
-        frame.pos += 1
-    nil
-
-  Core.clipSpanInBlock = (text, block, init = 1) ->
-    Core.clipSpanInInner text, block.inner or "", block.start, init
+  Core.allClipSpans = (text) ->
+    spans = {}
+    for call in *LineOps.tagCalls text, {"clip", "iclip"}
+      continue unless Core.looksLikeOverride text\sub(call.block_start + 1, call.block_finish - 1)
+      continue unless call.value\match "^%b()$"
+      spans[#spans + 1] = {
+        start: call.start
+        stop: call.finish
+        open_pos: call.start + 1 + #call.raw_name
+        name: call.name
+        raw: call.raw
+        inner: call.value\sub 2, -2
+        in_transform: not call.top_level
+      }
+    spans
 
   Core.firstClipSpan = (text, init = 1) ->
-    text = tostring(text or "")
-    for block in *Core.overrideBlockSpans text
-      continue unless block.stop >= init and Core.looksLikeOverride block.inner
-      span = Core.clipSpanInBlock text, block, init
-      return span if span
+    for span in *Core.allClipSpans text
+      return span if span.start >= init
     nil
-
-  Core.allClipSpans = (text) ->
-    spans, pos = {}, 1
-    while true
-      span = Core.firstClipSpan text, pos
-      break unless span
-      spans[#spans + 1] = span
-      pos = span.stop + 1
-    spans
 
   Core.mapClipTags = (text, mapper) ->
     text = tostring(text or "")
     out, pos, changed = {}, 1, 0
-    while true
-      span = Core.firstClipSpan text, pos
-      break unless span
+    for span in *Core.allClipSpans text
       out[#out + 1] = text\sub pos, span.start - 1
       replacement = mapper span
       if replacement and replacement != span.raw
@@ -937,7 +923,7 @@ initializeScript = ->
     return path if math.abs(factor - 1) < numericEpsilon
     tostring(path or "")\gsub "(" .. numPattern .. ")", (n) ->
       v = tonumber n
-      if v then Core.formatNum(v / factor) else n
+      if v then Core.formatNum(v / factor, 12) else n
 
   Core.clipScaleFactor = (scale) ->
     2 ^ ((tonumber(scale) or 1) - 1)
@@ -945,7 +931,7 @@ initializeScript = ->
   Core.scalePathNumbers = (path, factor) ->
     tostring(path or "")\gsub "(" .. numPattern .. ")", (n) ->
       v = tonumber n
-      if v then Core.formatNum(v * factor) else n
+      if v then Core.formatNum(v * factor, 9) else n
 
   Core.vectorInnerWithScale = (path, scale) ->
     return path unless scale
@@ -956,7 +942,7 @@ initializeScript = ->
     scale, path = inner\match "^%s*(%d+)%s*,%s*([mMnN]%s+.*)$"
     if path
       numericScale = tonumber scale
-      return nil, nil, nil unless numericScale and numericScale >= 1
+      return nil, nil, nil unless numericScale and numericScale >= 1 and numericScale <= 30
       return "vector", scale, Core.scaleClipPath(path, numericScale)
     path = inner\match "^%s*([mMnN]%s+.*)$"
     if path
@@ -970,22 +956,36 @@ initializeScript = ->
 
   Core.clipBoundsFromSpan = (span) ->
     kind, _, payload = Core.clipInnerParts span.inner
-    if kind == "rect"
-      return Core.normalizeBounds payload
-    if kind == "vector"
-      cmds = Core.parseDrawCommands payload
-      sampled = nil
-      sampled = Core.samplePath cmds, 30 if cmds
-      points = if sampled and #sampled > 0 then [item.p for item in *sampled when item and item.p] else Core.anchorPointsFromCommands cmds
-      if points and #points > 0
-        minx, miny, maxx, maxy = math.huge, math.huge, -math.huge, -math.huge
-        for p in *points
-          minx = math.min minx, p.x
-          miny = math.min miny, p.y
-          maxx = math.max maxx, p.x
-          maxy = math.max maxy, p.y
-        return {minx, miny, maxx, maxy}
-    nil
+    return Core.normalizeBounds payload if kind == "rect"
+    return unless kind == "vector"
+    cmds = Core.parseDrawCommands payload
+    return unless cmds and cmds[1] and cmds[1].type == "m"
+    prev = cmds[1].pts
+    bounds = {prev[1], prev[2], prev[1], prev[2]}
+    for cmd in *cmds
+      p = cmd.pts
+      continue if cmd.type == "c"
+      for axis = 1, 2
+        last = p[#p - 2 + axis]
+        lo, hi = math.min(bounds[axis], last), math.max(bounds[axis + 2], last)
+        if cmd.type == "b"
+          start = prev[#prev - 2 + axis]
+          u, v, w = p[axis] - start, p[axis + 2] - p[axis], last - p[axis + 2]
+          a, b = u - 2 * v + w, v - u
+          include = (t) ->
+            return unless t > 0 and t < 1
+            val = start + t * (3 * u + t * (3 * b + a * t))
+            lo, hi = math.min(lo, val), math.max(hi, val)
+          disc = b * b - a * u
+          if a == 0
+            include -u / (2 * b) if b != 0
+          elseif disc >= 0
+            root = -b - (b < 0 and -1 or 1) * math.sqrt(disc)
+            include root / a
+            include u / root if root != 0
+        bounds[axis], bounds[axis + 2] = lo, hi
+      prev = p
+    bounds
 
   Core.tokensForPath = (path) ->
     s = tostring(path or "")\gsub ",", " "
@@ -1003,6 +1003,7 @@ initializeScript = ->
       if token\match "^[mMlLbBsSpPcCnN]$"
         cmd = token\lower!
         cmd = "m" if cmd == "n"
+        return unless cmd == "c" or tokens[i + 1] and not tokens[i + 1]\match "^[a-zA-Z]$"
         if cmd == "c"
           cmds[#cmds + 1] = {type: "c", pts: {}}
           cmd = nil
@@ -1011,7 +1012,7 @@ initializeScript = ->
       return nil unless cmd
       return nil if cmd == "s" or cmd == "p"
       if cmd == "m" or cmd == "l"
-        x, y = tonumber(tokens[i]), tonumber(tokens[i + 1])
+        x, y = Core.finiteNumber(tokens[i]), Core.finiteNumber(tokens[i + 1])
         return nil unless x and y
         draw_type = if cmd == "m" then "m" else "l"
         cmds[#cmds + 1] = {type: draw_type, pts: {x, y}}
@@ -1019,7 +1020,7 @@ initializeScript = ->
       elseif cmd == "b"
         pts = {}
         for j = 0, 5
-          pts[#pts + 1] = tonumber tokens[i + j]
+          pts[#pts + 1] = Core.finiteNumber tokens[i + j]
         return nil unless pts[1] and pts[2] and pts[3] and pts[4] and pts[5] and pts[6]
         cmds[#cmds + 1] = {type: "b", pts: pts}
         i += 6
@@ -1278,8 +1279,11 @@ initializeScript = ->
       return Core.rectPoints payload
     return nil unless kind == "vector"
     cmds = Core.parseDrawCommands payload
+    return unless cmds and cmds[1] and cmds[1].type == "m"
+    for i = 2, #cmds
+      return unless cmds[i].type == "l" or i == #cmds and cmds[i].type == "c"
     points = Core.anchorPointsFromCommands cmds
-    return nil unless #points == 4
+    return unless #points == 4
     points
 
   Core.firstClipCommands = (text) ->
@@ -1906,8 +1910,9 @@ initializeScript = ->
     if opts.angle_mode == "transform angle"
       finalTags ..= "\\frz" .. Core.formatNum(Core.segmentFrz(seg2), 2)
     dur = math.max 0, (tonumber(line.end_time) or 0) - (tonumber(line.start_time) or 0)
+    head, body = Core.leadingBlocksAndBody line.text
     payload = startTags .. "\\t(0," .. tostring(dur) .. "," .. finalTags .. ")"
-    Core.insertLeadingTags(line.text or "", payload), {d1: d1, d2: d2, ratio: ratio, a1: Core.segmentFrz(seg1), a2: Core.segmentFrz(seg2)}
+    head .. "{" .. payload .. "}" .. body, {d1: d1, d2: d2, ratio: ratio, a1: Core.segmentFrz(seg1), a2: Core.segmentFrz(seg2)}
 
   Core.singleCubicBezier = (cmds) ->
     return nil unless cmds and #cmds == 2
@@ -2016,20 +2021,22 @@ initializeScript = ->
   Core.measureReport = (label, seg1, seg2) ->
     d1, d2 = Core.segmentLength(seg1), Core.segmentLength(seg2)
     ratio = if d1 == 0 then 0 else d2 / d1
-    if current_language == "es"
-      table.concat {
-        label
-        "Primero: #{Core.formatNum d1, 2} px @ #{Core.formatNum Core.segmentFrz(seg1), 2} deg"
-        "Segundo: #{Core.formatNum d2, 2} px @ #{Core.formatNum Core.segmentFrz(seg2), 2} deg"
-        "Cambio: #{Core.formatNum (ratio - 1) * 100, 2}%"
-      }, "\n"
-    else
-      table.concat {
-        label
-        "First: #{Core.formatNum d1, 2} px @ #{Core.formatNum Core.segmentFrz(seg1), 2} deg"
-        "Second: #{Core.formatNum d2, 2} px @ #{Core.formatNum Core.segmentFrz(seg2), 2} deg"
-        "Change: #{Core.formatNum (ratio - 1) * 100, 2}%"
-      }, "\n"
+    es = current_language == "es"
+    report = {
+      label
+      (es and "Primer trazo   " or "First stroke   ") .. "#{Core.formatNum d1, 2} px   #{Core.formatNum Core.segmentFrz(seg1), 2}°"
+      (es and "Segundo trazo   " or "Second stroke   ") .. "#{Core.formatNum d2, 2} px   #{Core.formatNum Core.segmentFrz(seg2), 2}°"
+      (es and "Cambio   " or "Change   ") .. "#{Core.formatNum (ratio - 1) * 100, 2}%"
+    }
+    if seg1 and seg2 and d1 > 0 and d2 > 0
+      for i = 1, 2
+        for j = 1, 2
+          if seg1["x" .. i] == seg2["x" .. j] and seg1["y" .. i] == seg2["y" .. j]
+            angle = math.abs((Core.segmentFrz(seg1) - Core.segmentFrz(seg2) + 180) % 360 - 180)
+            angle = 180 - angle if i != j
+            report[#report + 1] = (es and "Ángulo interior   " or "Interior angle   ") .. Core.formatNum(angle, 2) .. "°"
+            return table.concat report, "\n"
+    table.concat report, "\n"
 
   Core.opMeasure = (subs, sel, opts) ->
     reports = {}
@@ -2121,14 +2128,12 @@ initializeScript = ->
         reasons[err or "unchanged"] = (reasons[err or "unchanged"] or 0) + 1
     if changed == 0
       details = {}
-      if current_language == "es"
-        details[#details + 1] = "Esta operacion solo acepta \\clip(x1,y1,x2,y2) o \\iclip(x1,y1,x2,y2) rectangular."
-        details[#details + 1] = "Los clips vectoriales se rechazan intencionalmente." if reasons.vector_clip
-      else
-        details[#details + 1] = "This operation only accepts rectangular \\clip(x1,y1,x2,y2) or \\iclip(x1,y1,x2,y2)."
-        details[#details + 1] = "Vector clips are intentionally rejected." if reasons.vector_clip
       details[#details + 1] = Core.messageText("No rectangular clip was found.") if reasons.no_clip
+      details[#details + 1] = Core.messageText("Draw a rectangle or convert the vector clip to a rectangle first.") if reasons.vector_clip
+      details[#details + 1] = Core.messageText("Check the clip coordinates. The rectangle needs both width and height.") if reasons.bad_clip
       details[#details + 1] = Core.messageText("Text bounds could not be measured.") if reasons.no_text
+      details[#details + 1] = Core.messageText("The selected settings left the text unchanged.") if reasons.unchanged
+      details[1] = Core.L("select_one") if #details == 0
       Core.showMessage table.concat(details, "\n"), "Rescale by rectangle clip"
       return false
     aegisub.set_undo_point "Cliptomaniac - Rescale by rectangle clip"
@@ -2248,8 +2253,21 @@ initializeScript = ->
         inner
     out, replaced
 
+  Core.shiftClip = (span, dx, dy) ->
+    kind, scale, payload = Core.clipInnerParts span.inner
+    if kind == "rect"
+      a, b = Core.shiftPair payload[1], payload[2], dx, dy
+      c, d = Core.shiftPair payload[3], payload[4], dx, dy
+      return Core.clipTagText span.name, "#{a},#{b},#{c},#{d}"
+    if kind == "vector"
+      factor = Core.clipScaleFactor scale
+      raw = if scale then span.inner\match "^%s*%d+%s*,%s*(.*)$" else payload
+      path = Core.shiftPath raw, dx * factor, dy * factor
+      return Core.clipTagText span.name, (scale and scale .. "," or "") .. path
+    span.raw
+
   Core.shiftPair = (x, y, dx, dy) ->
-    Core.formatNum((tonumber(x) or 0) + dx, 2), Core.formatNum((tonumber(y) or 0) + dy, 2)
+    Core.formatNum((tonumber(x) or 0) + dx, 9), Core.formatNum((tonumber(y) or 0) + dy, 9)
 
   Core.shiftPath = (path, dx, dy) ->
     tostring(path or "")\gsub "(" .. numPattern .. ")%s+(" .. numPattern .. ")", (x, y) ->
@@ -2272,15 +2290,7 @@ initializeScript = ->
       inner\gsub "\\org%(%s*(" .. numPattern .. ")%s*,%s*(" .. numPattern .. ")%s*%)", (x, y) ->
         nx, ny = Core.shiftPair x, y, dx, dy
         "\\org(#{nx},#{ny})"
-    text = Core.mapClipTags text, (span) ->
-      kind, scale, payload = Core.clipInnerParts span.inner
-      if kind == "rect"
-        b = Core.padBounds(payload, 0)
-        "\\#{span.name}(#{Core.formatNum b[1] + dx, 2},#{Core.formatNum b[2] + dy, 2},#{Core.formatNum b[3] + dx, 2},#{Core.formatNum b[4] + dy, 2})"
-      elseif kind == "vector"
-        "\\#{span.name}(#{Core.vectorInnerWithScale(Core.shiftPath(payload, dx, dy), scale)})"
-      else
-        span.raw
+    text = Core.mapClipTags text, (span) -> Core.shiftClip span, dx, dy
     unless shiftedAnchor or not line
       point = PerspectiveTools.defaultPosition line
       text = Core.replacePosOrInsert text, point.x + dx, point.y + dy if point
@@ -2382,7 +2392,21 @@ initializeScript = ->
       if i == guideIndex and opts.remove_clip
         sourceText = sourceText\sub(1, guide.span.start - 1) .. sourceText\sub(guide.span.stop + 1)
       text = Core.shiftGeometryText sourceText, dx, dy, line
-      if text != line.text
+      text = LineOps.mapTagCalls text, "_persp", (call) ->
+        return unless Core.looksLikeOverride text\sub(call.block_start + 1, call.block_finish - 1)
+        args = LineOps.splitArguments call.value
+        return unless Core.planePointsFromNumbers args
+        for j = 1, 8, 2
+          args[j], args[j + 1] = Core.shiftPair args[j], args[j + 1], dx, dy
+        "\\_persp(" .. table.concat(args, ",") .. ")"
+      plane = line.extra and line.extra._aegi_perspective_ambient_plane
+      points = plane and Core.planePointsFromString plane
+      if points
+        for p in *points
+          p.x += dx
+          p.y += dy
+        line.extra._aegi_perspective_ambient_plane = Core.planeExtraStringFromPoints points
+      if points or text != line.text
         line.text = text
         subs[i] = line
         changed += 1
@@ -2402,7 +2426,7 @@ initializeScript = ->
       x, y = Core.firstPosXy line.text
       continue unless x and y
       dx, dy = seg.x2 - seg.x1, seg.y2 - seg.y1
-      move = "\\move(#{Core.formatNum x, 2},#{Core.formatNum y, 2},#{Core.formatNum x + dx, 2},#{Core.formatNum y + dy, 2})"
+      move = "\\move(#{Core.formatNum x, 6},#{Core.formatNum y, 6},#{Core.formatNum x + dx, 6},#{Core.formatNum y + dy, 6})"
       text = Core.removeTagNames line.text, {"move"}
       text = Core.replaceFirstPosWithMove text, move
       text = Core.stripClipTags text if opts.remove_clip
@@ -2455,6 +2479,9 @@ initializeScript = ->
     return kind, payload, scale
 
   Core.hotkeyText = (text, op, opts = {}) ->
+    if op != "Toggle clip/iclip"
+      for span in *Core.allClipSpans text
+        return text, 0 if span.in_transform
     Core.mapClipTags text, (span) ->
       kind, payload, scale = Core.clipVectorPartsForOutput span
       switch op
@@ -2462,19 +2489,22 @@ initializeScript = ->
           Core.clipTagText span.name == "clip" and "iclip" or "clip", span.inner
         when "Calibrate clip X"
           return span.raw unless kind == "vector"
-          path = tostring(payload or "")\gsub "([mM])%s+(" .. numPattern .. ")%s+(" .. numPattern .. ")%s+([lL])%s+(" .. numPattern .. ")%s+(" .. numPattern .. ")", (m, x1, y1, l, x2, y2) ->
+          align = (m, x1, y1, l, x2, y2) ->
             "#{m} #{Core.formatNum x1} #{Core.formatNum y1} #{l} #{Core.formatNum x2} #{Core.formatNum y1}"
+          path = tostring(payload or "")\gsub "([mM])%s+(" .. numPattern .. ")%s+(" .. numPattern .. ")%s+([lL])%s+(" .. numPattern .. ")%s+(" .. numPattern .. ")", align, 1
           Core.clipTagText span.name, Core.vectorInnerWithScale(path, scale)
         when "Calibrate clip Y"
           return span.raw unless kind == "vector"
-          path = tostring(payload or "")\gsub "([mM])%s+(" .. numPattern .. ")%s+(" .. numPattern .. ")%s+([lL])%s+(" .. numPattern .. ")%s+(" .. numPattern .. ")", (m, x1, y1, l, x2, y2) ->
+          align = (m, x1, y1, l, x2, y2) ->
             "#{m} #{Core.formatNum x1} #{Core.formatNum y1} #{l} #{Core.formatNum x1} #{Core.formatNum y2}"
+          path = tostring(payload or "")\gsub "([mM])%s+(" .. numPattern .. ")%s+(" .. numPattern .. ")%s+([lL])%s+(" .. numPattern .. ")%s+(" .. numPattern .. ")", align, 1
           Core.clipTagText span.name, Core.vectorInnerWithScale(path, scale)
         when "Rectangle from diagonal"
           return span.raw unless kind == "vector"
           segs = Core.firstPathSegments(Core.parseDrawCommands(payload), 1, 1)
           return span.raw unless segs[1]
           s = segs[1]
+          return span.raw if s.x1 == s.x2 or s.y1 == s.y2
           path = "m #{Core.formatNum s.x1} #{Core.formatNum s.y1} l #{Core.formatNum s.x2} #{Core.formatNum s.y1} #{Core.formatNum s.x2} #{Core.formatNum s.y2} #{Core.formatNum s.x1} #{Core.formatNum s.y2}"
           Core.clipTagText span.name, Core.vectorInnerWithScale(path, scale)
         when "Circle from 2 points"
@@ -2578,9 +2608,11 @@ initializeScript = ->
     for group in *Core.selectionCopyGroups(subs, sel)
       src = subs[group.source]
       span = src and Core.firstClipSpan(src.text)
-      continue unless span
+      continue unless span and not span.in_transform
       for i in *group.targets
         line = subs[i]
+        targets = Core.allClipSpans line.text
+        continue if #targets > 1 or targets[1] and targets[1].in_transform
         next_text = Core.replaceFirstClip line.text or "", span.raw
         if next_text != line.text
           line.text = next_text
@@ -2698,6 +2730,11 @@ initializeScript = ->
       line = subs[i]
       next_text, c = Core.mapClipTags line.text, (span) ->
         kind, scale, payload = Core.clipInnerParts span.inner
+        if margin < 0
+          bounds = Core.clipBoundsFromSpan span
+          return span.raw unless bounds
+          b = Core.padBounds bounds, margin
+          return span.raw if b[3] <= b[1] or b[4] <= b[2]
         if kind == "rect"
           Core.rectClipTag Core.padBounds(payload, margin), span.name
         elseif kind == "vector"
@@ -3178,9 +3215,10 @@ initializeScript = ->
     text = Core.overrideTagsOnly text
     Core.replaceOrInsertClip text, clipTag, true
 
-  Core.clipToShapeText = (text) ->
-    span = Core.firstClipSpan text
-    return nil unless span
+  Core.clipToShapeText = (text, mask = false) ->
+    clips = Core.allClipSpans text
+    span = clips[1]
+    return unless #clips == 1 and not span.in_transform
     kind, _, payload = Core.clipInnerParts span.inner
     drawing = if kind == "rect"
       Core.vectorClipInner Core.rectPoints payload
@@ -3192,6 +3230,9 @@ initializeScript = ->
     bounds = Core.clipBoundsFromSpan span
     return nil unless bounds
     left, top = bounds[1], bounds[2]
+    if mask
+      localDrawing = Core.shiftPath drawing, -left, -top
+      return "{\\an7\\pos(#{Core.formatNum left},#{Core.formatNum top})\\fscx100\\fscy100\\frz0\\bord0\\shad0\\blur1\\alpha&H00&\\p1}" .. localDrawing
     localDrawing = Core.moveDrawing(drawing, -left, -top) or Core.shiftPath(drawing, -left, -top)
     text = Core.stripClipTags text
     text = Core.removeTagNames text, Core.bakedGeometryTags!
@@ -3241,11 +3282,15 @@ initializeScript = ->
       Core.checkCancelled!
       idx = i + insertedOffset
       source = subs[idx]
-      next_text = Core.clipToShapeText source.text
+      next_text = Core.clipToShapeText source.text, true
       continue unless next_text
       output = Core.copyLine source
       output.comment = false
       output.text = next_text
+      if source.layer < 1
+        source.layer = 1
+        subs[idx] = source
+      output.layer = source.layer - 1
       subs.insert idx + 1, output
       insertedOffset += 1
       changed += 1
@@ -3460,14 +3505,6 @@ initializeScript = ->
     quadMode = if mode == "Vertical" then "Vertical" else "Horizontal"
     Core.createQuadMeshClips(points, quadMode, strip, name) or Core.createQuadStripClips(points, quadMode, strip, name)
 
-  Core.pointsFromClipSpan = (span) ->
-    kind, _, payload = Core.clipInnerParts span.inner
-    if kind == "rect"
-      return Core.rectPoints payload
-    if kind == "vector"
-      return Core.anchorPointsFromCommands Core.parseDrawCommands payload
-    nil
-
   Core.insertClippedDuplicate = (subs, index, source, clipTag, offset) ->
     line = Core.copyLine source
     line.comment = false
@@ -3484,12 +3521,15 @@ initializeScript = ->
     for i in *Core.dialogueIndices(subs, sel)
       Core.checkCancelled!
       source = subs[i]
-      span = Core.firstClipSpan source.text
+      guides = Core.allClipSpans source.text
+      span = guides[1]
+      continue if #guides > 1 or span and span.in_transform
       clips = nil
       if span
         kind = Core.clipInnerParts span.inner
-        points = Core.pointsFromClipSpan span
-        if kind == "vector" and points and #points >= 4
+        if kind == "vector"
+          points = Core.quadPointsFromSpan span
+          continue unless points and PerspectiveTools.validQuad Core.planePointsToQuad points
           clips = Core.stripClipsFromQuad points, opts.strip_mode, opts.strip, span.name
         else
           bounds = Core.clipBoundsFromSpan span
@@ -3543,7 +3583,7 @@ initializeScript = ->
     Core.finiteNumber(result.fps), measured != nil
 
   Core.trackingFrameCount = (line, fps, timed) ->
-    first, finish = AssContext.frameRange line
+    first, finish = Core.frameRange line
     return finish - first if first and finish
     return nil, "duration" if timed
     startMs = Core.finiteNumber(line and line.start_time)
@@ -3551,103 +3591,168 @@ initializeScript = ->
     return nil, "duration" unless startMs and endMs and endMs > startMs
     math.max 1, math.floor((endMs - startMs) * fps / 1000 + 0.5)
 
-  Core.copyPlainFbfLine = (item, fallback) ->
-    return nil unless type(item) == "table"
-    source = if item.text then item elseif item.line and item.line.text then item.line else nil
-    return nil unless source
-    out = Core.copyLine fallback
-    out[k] = v for k, v in pairs source
-    out.class = out.class or "dialogue"
-    out.comment = false
-    out
+  Core.moveClipPlan = (line, span, mode) ->
+    calls = LineOps.tagCalls line.text, {"move", "pos"}
+    call = calls[1]
+    return unless #calls == 1 and call.top_level and call.name == "move" and call.value\match "^%b()$"
+    return unless Core.looksLikeOverride line.text\sub(call.block_start + 1, call.block_finish - 1)
+    args = LineOps.splitArguments call.value
+    return unless #args == 4 or #args == 6
+    for i, arg in ipairs args
+      args[i] = Core.finiteNumber arg
+      return unless args[i]
+    x, y, ex, ey, t1, t2 = unpack args
+    dx, dy = ex - x, ey - y
+    return if dx == 0 and dy == 0 or not Core.finiteNumber(dx) or not Core.finiteNumber(dy)
+    if t1
+      return if t1 % 1 != 0 or t2 % 1 != 0
+      t1, t2 = t2, t1 if t1 > t2
+    kind, scale, path = Core.clipInnerParts span.inner
+    return unless kind
+    if kind == "vector"
+      return if path\find "[^mnlbc%s%d%.%+%-]"
+      commands = Core.parseDrawCommands path
+      return unless commands and #commands >= 2 and commands[1].type == "m"
+    if mode == "Cover full move"
+      return nil, "cover_inverse" if span.name == "iclip"
+      b = Core.clipBoundsFromSpan span
+      return unless b
+      area = Core.unionBounds b, {b[1] + dx, b[2] + dy, b[3] + dx, b[4] + dy}
+      return {replacement: Core.rectClipTag area}
+    if kind == "rect" and not (t1 and t1 == t2 and t1 > 0)
+      times = if t2 and t2 > 0 then "#{t1},#{t2}," else ""
+      animated = span.raw .. "\\t(" .. times .. Core.shiftClip(span, dx, dy) .. ")"
+      return {replacement: animated} if mode == "Automatic"
+      return {:animated}
+    {:x, :y, :span}
 
-  Core.utilFbfLines = (line) ->
-    return nil unless Util and Util.exact_ms_from_frame and ASS and ASS.parse
-    okParse, data = pcall -> Core.parseAssLine line
-    return nil unless okParse and data
-    okFbf, fbf = pcall -> AssContext.line2fbf data, Util, ASS
-    Core.checkCancelled!
-    return nil unless okFbf and type(fbf) == "table"
-    out = {}
-    for item in *fbf
-      plain = Core.copyPlainFbfLine item, line
-      AssContext.shiftFrameKaraoke plain, line.start_time, plain.start_time if plain
-      out[#out + 1] = plain if plain and plain.text
-    if #out > 0 then out else nil
+  Core.frameRange = (line) ->
+    return unless line and line.end_time > line.start_time
+    first = aegisub.frame_from_ms line.start_time
+    limit = aegisub.frame_from_ms line.end_time
+    return unless first and limit and first >= 0 and limit > first
+    first, limit
 
-  Core.clipOnlyFromBaked = (source, baked) ->
-    return baked if AssContext.needsFullBake source.text
-    span = Core.firstClipSpan baked.text
-    return baked unless span
-    out = Core.copyLine source
-    out.start_time = baked.start_time
-    out.end_time = baked.end_time
-    base = Core.stripClipTags source.text
-    base = Core.removeTagNames base, {"t"}
-    out.text = Core.insertLeadingTags base, span.raw
-    out
+  Core.sampleRect = (text, spans, duration, offset) ->
+    rect, count = {}, 0
+    AssContext.visitTags text, duration, offset, (tag, factor) ->
+      return unless tag.name == "clip" or tag.name == "iclip"
+      count += 1
+      for j, value in ipairs LineOps.splitArguments tag.value
+        target = math.modf tonumber value
+        rect[j] = math.modf (rect[j] or 0) * (1 - factor) + target * factor
+    return unless count == #spans and #rect == 4
+    Core.clipTagText spans[1].name, table.concat(rect, ",")
 
-  Core.fbfLinesForLine = (line, opts = {}) ->
-    lines = Core.utilFbfLines line, opts
-    return nil unless lines and #lines > 0
-    if opts.fbf_source == "Clip only"
-      lines = [Core.clipOnlyFromBaked(line, baked) for baked in *lines]
-    lines
-
-  Core.sameFbfBody = (a, b) ->
-    return false unless a and b
-    for key in *{"text", "style", "actor", "effect", "layer"}
-      return false unless tostring(a[key] or "") == tostring(b[key] or "")
-    true
-
-  Core.mergeFbfLines = (lines) ->
-    out = {}
-    for line in *(lines or {})
-      if #out > 0 and Core.sameFbfBody(out[#out], line) and out[#out].end_time == line.start_time
-        out[#out].end_time = line.end_time
+  Core.fbfLinesForLine = (line, opts, plan, budget) ->
+    first, limit = Core.frameRange line
+    return nil, "no_frames" unless first
+    return nil, "frame_limit" if budget and not opts.merge_identical and limit - first > budget
+    out, start = {}, line.start_time
+    duration = line.end_time - line.start_time
+    source = Core.assLine line
+    if plan and plan.animated
+      source.text = Core.replaceFirstClip source.text, plan.animated
+    original = source.text
+    spans = Core.allClipSpans original
+    animated = #spans > 1
+    if animated
+      for clip in *spans
+        return nil, "clip_conflict" unless clip.name == spans[1].name and Core.clipInnerParts(clip.inner) == "rect"
+      source.text = Core.stripAllClipsClean original
+    preserve = opts.fbf_source == "Clip only" and LineOps.hasTag(source.text, "t")
+    moving = LineOps.hasTag source.text, "move"
+    fades = LineOps.hasTag source.text, {"fade", "fad"}
+    karaoke = LineOps.hasTag source.text, {"k", "kf", "ko", "kt"}
+    for frame = first, limit - 1
+      Core.checkCancelled!
+      boundary = aegisub.ms_from_frame frame + 1
+      return nil, "no_frames" unless boundary
+      stop = if frame + 1 == limit then line.end_time else 10 * math.floor(boundary / 10 + 0.5)
+      sample = Util.exact_ms_from_frame frame
+      unless sample and start <= sample and sample < stop and stop <= line.end_time and aegisub.frame_from_ms(start) == frame and aegisub.frame_from_ms(stop) == frame + 1
+        return nil, "no_frames"
+      offset = sample - line.start_time
+      text = if preserve then source.text else AssContext.sampleTransforms source, offset, ASS, AMLine
+      text = AssContext.samplePosition text, duration, offset if moving
+      if preserve
+        text = AssContext.retimeText text, duration, start - line.start_time
+      elseif fades
+        text = AssContext.sampleFade source, text, offset
+      if animated
+        clip = Core.sampleRect original, spans, duration, offset
+        return nil, "clip_conflict" unless clip
+        text = Core.insertLeadingTags text, clip
+      elseif plan
+        x, y = AssContext.explicitPosition line.text, duration, offset
+        return nil, "need_move" unless x and y
+        text = Core.replaceFirstClip text, Core.shiftClip(plan.span, x - plan.x, y - plan.y)
+      item = Core.copyLine line
+      item.start_time, item.end_time, item.text = start, stop, text
+      AssContext.shiftFrameKaraoke item, line.start_time, start if karaoke
+      if opts.merge_identical and #out > 0 and out[#out].text == item.text
+        out[#out].end_time = stop
       else
-        out[#out + 1] = line
+        out[#out + 1] = item
+        return nil, "frame_limit" if budget and #out > budget
+      start = stop
     out
 
   Core.opAnimatedClipToFbf = (subs, sel, active, opts) ->
-    changed, insertedOffset, total_frames = 0, 0, 0
-    pending = {}
+    follow = opts.operation == "Move clip with line"
+    pending, total = {}, 0
+    fail = (i, key) ->
+      Core.showMessage "#{Core.L 'line'} #{i}\n#{Core.L key}", opts.operation
+      false
     for i in *Core.dialogueIndices(subs, sel)
       Core.checkCancelled!
       line = subs[i]
-      lines = Core.fbfLinesForLine line, opts
-      continue unless lines and #lines > 0
-      lines = Core.mergeFbfLines lines if opts.merge_identical
-      total_frames += #lines
-      pending[#pending + 1] = {index: i, lines: lines}
-    if #pending == 0
-      Core.showMessage "No animated clip or movable clipped line could be baked."
-      return false
-    if opts.max_frames > 0 and total_frames > opts.max_frames
-      message = if current_language == "es" then "Esto crearía #{total_frames} línea(s). Sube Frames max si quieres ejecutarlo." else "This would create #{total_frames} line(s). Raise Max frames if you want to run it."
-      Core.showMessage message, "Animated clip to FBF"
-      return false
+      clips = Core.allClipSpans line.text
+      span = clips[1]
+      return fail(i, "clip_conflict") unless span and not span.in_transform and Core.clipInnerParts(span.inner)
+      for j = 2, #clips
+        return fail(i, "clip_conflict") if follow or not clips[j].in_transform
+      plan = nil
+      if follow
+        problem = nil
+        plan, problem = Core.moveClipPlan line, span, opts.motion_mode
+        return fail(i, problem or "need_move") unless plan
+      elseif not (Core.hasTransformTag(line.text) or LineOps.hasTag(line.text, {"fad", "fade", "k", "kf", "ko", "kt"}))
+        return fail(i, "need_motion")
+      budget = if opts.max_frames > 0 then opts.max_frames - total else nil
+      local lines
+      if plan and plan.replacement
+        line.text = Core.replaceFirstClip line.text, plan.replacement
+        lines = {line}
+      else
+        return fail(i, "no_frames") unless Core.videoLoaded!
+        ok, result, reason = pcall Core.fbfLinesForLine, line, opts, plan, budget
+        Core.checkCancelled!
+        return fail(i, reason or "bad_animation") unless ok and result
+        lines = result
+        total += #lines
+      pending[#pending + 1] = {index: i, :lines}
+    return false if #pending == 0
+    selection, insertedOffset, focus = {}, 0, nil
     for job in *pending
-      Core.checkCancelled!
       idx = job.index + insertedOffset
-      source = subs[idx]
-      lines = job.lines
       if opts.comment_source
+        source = subs[idx]
         source.comment = true
         subs[idx] = source
-        for n, outLine in ipairs lines
-          Core.checkCancelled!
-          subs.insert idx + n, outLine
-        insertedOffset += #lines
-      else
-        subs[idx] = lines[1]
-        for n = 2, #lines
-          Core.checkCancelled!
-          subs.insert idx + n - 1, lines[n]
-        insertedOffset += #lines - 1
-      changed += #lines
-    aegisub.set_undo_point "Cliptomaniac - Animated clip to FBF"
-    true
+        idx += 1
+      focus = idx if job.index == active
+      for n, item in ipairs job.lines
+        Core.checkCancelled!
+        pos = idx + n - 1
+        if n == 1 and not opts.comment_source
+          subs[pos] = item
+        else
+          subs.insert pos, item
+          insertedOffset += 1
+        selection[#selection + 1] = pos
+    aegisub.set_undo_point "Cliptomaniac - #{opts.operation}"
+    selection, focus or selection[1]
 
   Core.collectAeClipTrack = (subs, sel) ->
     indices = Core.dialogueIndices subs, sel, true
@@ -3739,7 +3844,7 @@ initializeScript = ->
       quad[1][1], quad[1][2], quad[2][1], quad[2][2], quad[3][1], quad[3][2], quad[4][1], quad[4][2]
 
   Core.planePointsFromNumbers = (nums) ->
-    return nil unless nums and #nums >= 8
+    return nil unless nums and #nums == 8
     points = {}
     for i = 1, 4
       x, y = Core.finiteNumber(nums[i * 2 - 1]), Core.finiteNumber(nums[i * 2])
@@ -3748,31 +3853,37 @@ initializeScript = ->
     points
 
   Core.planePointsFromString = (value) ->
+    text = tostring(value or "")\gsub("#7C", "|")\gsub("^e", "")
     nums = {}
-    for n in tostring(value or "")\gmatch numPattern
-      nums[#nums + 1] = tonumber n
-      break if #nums >= 8
-    Core.planePointsFromNumbers nums
+    for pair in (text .. "|")\gmatch "(.-)|"
+      x, y = pair\match "^%s*([^;]+);([^;]+)%s*$"
+      return unless x and y
+      nums[#nums + 1] = x
+      nums[#nums + 1] = y
+    Core.planePointsFromNumbers nums if #nums == 8
 
   Core.perspectiveMarkerInner = (text) ->
-    tostring(text or "")\match "\\_persp%(([^%)]*)%)"
+    for call in *LineOps.tagCalls text, "_persp"
+      if call.top_level and Core.looksLikeOverride text\sub(call.block_start + 1, call.block_finish - 1)
+        return LineOps.splitArguments call.value
 
   Core.stripPerspectiveMarker = (text) ->
-    clean = tostring(text or "")\gsub "\\_persp%([^%)]+%)", ""
+    clean = LineOps.mapTagCalls text, "_persp", (call) ->
+      return "" if Core.looksLikeOverride text\sub(call.block_start + 1, call.block_finish - 1)
     Core.cleanEmptyOverrides clean
 
   Core.planePointsToQuad = (points) ->
     return nil unless points and #points >= 4
     {{points[1].x, points[1].y}, {points[2].x, points[2].y}, {points[3].x, points[3].y}, {points[4].x, points[4].y}}
 
-  Core.perspectivePlanePointsForLine = (line) ->
-    if line and type(line.extra) == "table"
-      points = Core.planePointsFromString line.extra["_aegi_perspective_ambient_plane"]
-      return points, "extra" if points
-    marker = Core.perspectiveMarkerInner(line and line.text)
-    if marker
-      points = Core.planePointsFromString marker
-      return points, "marker" if points
+  Core.perspectivePlanePointsForLine = (line, guide = false) ->
+    saved = line.extra and line.extra["_aegi_perspective_ambient_plane"]
+    marker = Core.perspectiveMarkerInner line.text
+    if saved or marker
+      points = if saved then Core.planePointsFromString saved else Core.planePointsFromNumbers marker
+      return nil, "invalid" unless points and PerspectiveTools.validQuad Core.planePointsToQuad points
+      return points, (saved and "extra" or "marker")
+    return if guide and LineOps.tagNumber(line.text, "frx", 0, true) == 0 and LineOps.tagNumber(line.text, "fry", 0, true) == 0
     quad = Core.projectedTextQuad line, {margin: 0, style_pad: false}
     return quad, "projected" if quad and #quad >= 4
     nil, nil
@@ -3789,91 +3900,113 @@ initializeScript = ->
     PerspectiveTools.finiteValue(n) and n > 0.0001
 
   PerspectiveTools.validQuad = (quad) ->
-    return false unless type(quad) == "table" and #quad >= 4
-    area = 0
+    return false unless type(quad) == "table" and #quad == 4
+    for p in *quad
+      return false unless p and PerspectiveTools.finiteValue(p[1]) and PerspectiveTools.finiteValue(p[2])
+    sign = nil
     for i = 1, 4
-      p = quad[i]
-      return false unless type(p) == "table" and PerspectiveTools.finiteValue(p[1]) and PerspectiveTools.finiteValue(p[2])
-      j = i == 4 and 1 or i + 1
-      area += p[1] * quad[j][2] - quad[j][1] * p[2]
-    math.abs(area) > 0.01
+      a, b, c = quad[i], quad[i % 4 + 1], quad[(i + 1) % 4 + 1]
+      cross = (b[1] - a[1]) * (c[2] - b[2]) - (b[2] - a[2]) * (c[1] - b[1])
+      return false if not Core.finiteNumber(cross) or math.abs(cross) <= numericEpsilon or sign and sign * cross < 0
+      sign = cross
+    true
 
   Core.trianglePointsFromSpan = (span) ->
-    kind, payload, scale = Core.clipVectorPartsForOutput span
-    return nil unless kind == "vector"
-    cmds = Core.parseDrawCommands payload
-    return nil unless cmds and #cmds >= 3 and #cmds <= 4
-    moves, lines = 0, 0
-    for i, cmd in ipairs cmds
-      if cmd.type == "m"
-        return nil unless i == 1
-        moves += 1
-      elseif cmd.type == "l"
-        lines += 1
-      elseif cmd.type == "c"
-        return nil unless i == #cmds
-      else
-        return nil
-    return nil unless moves == 1 and lines == 2
-    points = Core.anchorPointsFromCommands cmds
-    return nil unless #points == 3
-    points, scale
+    return unless span and not span.in_transform
+    kind, scale, path = Core.clipInnerParts span.inner
+    return unless kind == "vector" and #path <= 512
+    cmds = Core.parseDrawCommands path
+    return unless cmds and #cmds > 0
+    table.remove cmds if cmds[#cmds].type == "c"
+    return unless (#cmds == 3 or #cmds == 4) and cmds[1].type == "m" and cmds[2].type == "l"
+    pts = [{x: cmd.pts[1], y: cmd.pts[2]} for cmd in *cmds]
+    if #cmds == 3
+      return pts, scale, false if cmds[3].type == "l"
+      return
+    return unless cmds[3].type == "m" and cmds[4].type == "l"
+    a, b, c, d = unpack pts
+    if Core.samePoint(a, c, 0) or Core.samePoint(a, d, 0)
+      a, b = b, a
+    if Core.samePoint(b, c, 0)
+      c, d = d, c
+    return unless Core.samePoint b, d, 0
+    {a, b, c}, scale, true
 
-  Core.projectiveFourthPoint = (points, planePoints) ->
-    return nil unless ArchPerspective and ArchPerspective.Quad and planePoints and #planePoints >= 4
-    plane = {}
-    for i = 1, 4
-      point = Core.matrixPoint planePoints[i]
-      return nil unless point
-      plane[i] = {point.x, point.y}
-    okQuad, quad = pcall -> ArchPerspective.Quad plane
-    return nil unless okQuad and quad
-    pointClass = quad[1] and quad[1].__class
-    return nil unless pointClass
-    uv = {}
-    for i = 1, 3
-      okXy, xy = pcall -> pointClass points[i].x, points[i].y
-      return nil unless okXy and xy
-      okUv, mapped = pcall -> quad\xy_to_uv xy
-      return nil unless okUv and mapped
-      uv[i] = Core.matrixPoint mapped
-      return nil unless uv[i]
-    target = {
-      uv[1].x + uv[3].x - uv[2].x
-      uv[1].y + uv[3].y - uv[2].y
-    }
-    okPoint, mapped = pcall -> quad\uv_to_xy target
-    return nil unless okPoint and mapped
-    Core.matrixPoint mapped
-
-  Core.completeQuadrilateralPoints = (points, planePoints = nil) ->
-    return nil unless points and #points == 3
-    clean = {}
-    for i = 1, 3
-      clean[i] = Core.matrixPoint points[i]
-      return nil unless clean[i]
-    a, b, c = clean[1], clean[2], clean[3]
-    local d
+  Core.completeQuadrilateralPoints = (points, planePoints = nil, joined = false) ->
+    return unless points and #points == 3
+    flat = nil
     if planePoints
-      d = Core.projectiveFourthPoint clean, planePoints
-      return nil unless d
-    else
-      d = {x: a.x + c.x - b.x, y: a.y + c.y - b.y}
-    completed = {a, b, c, d}
-    quad = [{point.x, point.y} for point in *completed]
-    return nil unless PerspectiveTools.validQuad quad
-    completed
+      plane = Core.planePointsToQuad planePoints
+      return unless PerspectiveTools.validQuad plane
+      flat = ArchPerspective.Quad plane
+    point = (p) ->
+      return p unless flat
+      Core.matrixPoint flat\xy_to_uv flat[1].__class(p.x, p.y)
+    score = (a, b, c) ->
+      ux, uy, vx, vy = a.x - b.x, a.y - b.y, c.x - b.x, c.y - b.y
+      uu, vv = ux * ux + uy * uy, vx * vx + vy * vy
+      return math.huge unless uu > 0 and vv > 0
+      skew = math.abs(ux * vx + uy * vy) / math.sqrt(uu * vv)
+      return skew if flat
+      slope = math.min ux * ux / uu, uy * uy / uu, vx * vx / vv, vy * vy / vv
+      skew - 0.2 / (1 + 16 * slope)
+    a, b, c = unpack points
+    x, y, z = point(a), point(b), point(c)
+    return unless x and y and z
+    unless joined
+      sx, sy, sz = score(y, x, z), score(x, y, z), score(x, z, y)
+      best = math.min(sx, sy, sz) + 1e-9
+      prefer = (p, s, q, t) -> s <= best and (t > best or p.x < q.x or p.x == q.x and p.y < q.y)
+      if prefer(x, sx, y, sy) and prefer(x, sx, z, sz)
+        a, b, x, y = b, a, y, x
+      elseif prefer(z, sz, y, sy)
+        b, c, y, z = c, b, z, y
+    ux, uy, vx, vy = x.x - y.x, x.y - y.y, z.x - y.x, z.y - y.y
+    uu, vv, dot = ux * ux + uy * uy, vx * vx + vy * vy, ux * vx + uy * vy
+    return unless Core.finiteNumber(uu * vv) and uu * vv > 0 and dot * dot < 0.999999 * uu * vv
+    d = {x: x.x + vx, y: x.y + vy}
+    if flat
+      d = Core.matrixPoint flat\uv_to_xy {d.x, d.y}
+      return unless d
+    elseif dot != 0
+      total = uu + vv
+      balance = 2 * math.sqrt(uu * vv) / total
+      weight = Core.clamp (uu - dot) / (total - 2 * dot), 0, 1
+      gain = math.sqrt(balance) / (2 + 8 * dot * dot / (uu * vv))
+      ru, rv = 2 * ux * uy / uu, 2 * vx * vy / vv
+      mix, tilt = 0, 0
+      if ru * rv < 0
+        skew = 2 * math.abs(dot) / total
+        upright = balance * (uy * uy / uu - vy * vy / vv)
+        roll = -2 * ru * rv / (ru * ru + rv * rv)
+        mix = upright ^ 8 * roll * math.min(1, 20 * skew)
+        tilt = skew / ((1 + 10 * skew) * math.sqrt(total))
+      du = mix * tilt * vy - (1 - mix) * dot * gain * weight / uu
+      dv = mix * tilt * uy - (1 - mix) * dot * gain * (1 - weight) / vv
+      d.x += du * ux + dv * vx
+      d.y += du * uy + dv * vy
+    out = {a, b, c, d}
+    return out if PerspectiveTools.validQuad Core.planePointsToQuad out
 
   Core.completeQuadrilateralText = (line) ->
-    span = Core.firstClipSpan line and line.text
-    return nil unless span
-    points, scale = Core.trianglePointsFromSpan span
-    return nil unless points
-    planePoints, source = Core.perspectivePlanePointsForLine line
-    completed = Core.completeQuadrilateralPoints points, planePoints
-    return nil unless completed
-    replacement = Core.clipTagText span.name, Core.vectorInnerWithScale(Core.vectorClipInner(completed), scale)
-    Core.replaceFirstClip(line.text or "", replacement), completed, source or "affine"
+    spans = Core.allClipSpans line and line.text
+    return unless #spans == 1
+    span = spans[1]
+    points, scale, joined = Core.trianglePointsFromSpan span
+    return unless points
+    plane, source = Core.perspectivePlanePointsForLine line, true
+    return if source == "invalid"
+    ok, completed = pcall Core.completeQuadrilateralPoints, points, plane, joined
+    return unless ok and completed
+    factor = Core.clipScaleFactor scale
+    parts = {}
+    for i, p in ipairs completed
+      parts[i] = Core.formatNum(p.x * factor, i == 4 and 3 or 9) .. " " .. Core.formatNum(p.y * factor, i == 4 and 3 or 9)
+    inner = (scale and scale .. "," or "") .. "m " .. parts[1] .. " l " .. table.concat(parts, " ", 2)
+    rounded = Core.quadPointsFromSpan {inner: inner}
+    return unless rounded and PerspectiveTools.validQuad Core.planePointsToQuad rounded
+    replacement = Core.clipTagText span.name, inner
+    Core.replaceFirstClip(line.text, replacement), completed, source or "estimated"
 
   PerspectiveTools.edgeLen = (a, b) ->
     dx, dy = (b[1] or 0) - (a[1] or 0), (b[2] or 0) - (a[2] or 0)
@@ -3893,25 +4026,16 @@ initializeScript = ->
       out[i] = {quad[idx][1], quad[idx][2]}
     out
 
-  PerspectiveTools.orient = (quad, width, height) ->
+  PerspectiveTools.orient = (quad) ->
     return quad unless PerspectiveTools.validQuad quad
-    targetAspect = if PerspectiveTools.validDim(width) and PerspectiveTools.validDim(height) then width / height else 1
-    best, bestScore = nil, nil
-    for reversed in *{false, true}
-      for startIndex = 1, 4
-        candidate = PerspectiveTools.rotate quad, startIndex, reversed
-        widthLen = (PerspectiveTools.edgeLen(candidate[1], candidate[2]) + PerspectiveTools.edgeLen(candidate[4], candidate[3])) / 2
-        heightLen = (PerspectiveTools.edgeLen(candidate[2], candidate[3]) + PerspectiveTools.edgeLen(candidate[1], candidate[4])) / 2
-        if widthLen > 0 and heightLen > 0
-          score = math.abs math.log((widthLen / heightLen) / targetAspect)
-          topY = (candidate[1][2] + candidate[2][2]) / 2
-          bottomY = (candidate[3][2] + candidate[4][2]) / 2
-          score += 2 if topY > bottomY
-          score += 0.5 if candidate[1][1] > candidate[2][1]
-          score += 0.25 if PerspectiveTools.area(candidate) < 0
-          if not bestScore or score < bestScore
-            best, bestScore = candidate, score
-    best or quad
+    q = if PerspectiveTools.area(quad) < 0 then PerspectiveTools.rotate(quad, 1, true) else quad
+    best, start = -math.huge, 1
+    for i = 1, 4
+      a, b, c = q[i], q[i % 4 + 1], q[(i + 1) % 4 + 1]
+      score = (b[1] - a[1]) / PerspectiveTools.edgeLen(a, b) + (c[2] - b[2]) / PerspectiveTools.edgeLen(b, c)
+      if score > best or score == best and (a[2] < q[start][2] or a[2] == q[start][2] and a[1] < q[start][1])
+        best, start = score, i
+    PerspectiveTools.rotate q, start, false
 
   PerspectiveTools.mapQuad = (quad, name) ->
     name = Core.normalizePerspectiveMap name
@@ -4380,7 +4504,7 @@ initializeScript = ->
     true
 
   PerspectiveTools.serialize = (line, tags) ->
-    text = Core.removeTagNames line.text, {"frx", "fry", "frz", "fr", "fax", "fay", "fscx", "fscy", "org", "pos", "move", "t"}
+    text = Core.removeTagNames line.text, {"frx", "fry", "frz", "fr", "fax", "fay", "fscx", "fscy", "org", "pos"}
     payload = string.format "\\frx%.4f\\fry%.4f\\frz%.4f\\fax%.6f\\fay%.6f\\fscx%.4f\\fscy%.4f\\org(%.3f,%.3f)\\pos(%.3f,%.3f)",
       PerspectiveTools.tagValue(tags.angle_x, 0), PerspectiveTools.tagValue(tags.angle_y, 0), PerspectiveTools.tagValue(tags.angle, 0),
       PerspectiveTools.tagValue(tags.shear_x, 0), PerspectiveTools.tagValue(tags.shear_y, 0),
@@ -4395,10 +4519,12 @@ initializeScript = ->
     opts.perspective_map = opts.perspective_map or DEFAULTS.perspective_map
     opts.perspective_org_mode = opts.perspective_org_mode or DEFAULTS.perspective_org_mode
     opts.remove_clip = DEFAULTS.remove_clip if opts.remove_clip == nil
+    for call in *LineOps.tagCalls line.text, {"move", "pos", "org", "frx", "fry", "fr", "frz", "fax", "fay", "fscx", "fscy", "clip", "iclip", "fs", "fsp"}
+      return PerspectiveTools.fail("animated geometry") if call.name == "move" or not call.top_level
     PerspectiveTools.last_apply_error = nil
     tags, width, height = PerspectiveTools.prepare line
     return PerspectiveTools.fail "prepare failed" unless tags
-    oriented = PerspectiveTools.orient quad, width, height
+    oriented = PerspectiveTools.orient quad
     mapped = PerspectiveTools.mapQuad oriented, opts.perspective_map
     return false unless PerspectiveTools.applyTagsFromQuad tags, mapped, width, height, line, PerspectiveTools.orgMode(opts.perspective_org_mode)
     PerspectiveTools.serialize line, tags
@@ -4432,8 +4558,10 @@ initializeScript = ->
     true
 
   Core.perspectiveToClipText = (line, opts = {}) ->
-    points, source = Core.perspectivePlanePointsForLine line, opts
+    points, source = Core.perspectivePlanePointsForLine line
     return nil unless points and #points >= 4
+    clips = Core.allClipSpans line.text
+    return if #clips > 1 or clips[1] and clips[1].in_transform
     clipTag = Core.vectorClipTag points, Core.clipTypeForLine(line, opts)
     text = Core.stripPerspectiveMarker line.text or ""
     text = Core.replaceOrInsertClip text, clipTag, true
@@ -4461,26 +4589,28 @@ initializeScript = ->
     true
 
   Core.opCompleteQuadrilateral = (subs, sel, opts) ->
-    changed = 0
+    pending = {}
     for i in *Core.dialogueIndices(subs, sel)
       Core.checkCancelled!
       line = subs[i]
-      next_text = Core.completeQuadrilateralText line
-      if next_text and next_text != line.text
-        line.text = next_text
-        subs[i] = line
-        changed += 1
-    if changed == 0
-      Core.showMessage "No 3-point vector clip could be completed."
-      return false
+      text = Core.completeQuadrilateralText line
+      unless text
+        Core.showMessage "Check each selected line for a three-point clip and a valid plane."
+        return false
+      line.text = text
+      pending[#pending + 1] = {index: i, :line}
+    return false if #pending == 0
+    Core.checkCancelled!
+    for job in *pending
+      subs[job.index] = job.line
     aegisub.set_undo_point "Cliptomaniac - Complete quadrilateral"
     true
 
   actionMeta = {
-    {"Measure clip", "direct", "Shows the length and angle of the first two guide strokes inside a clip."}
+    {"Measure clip", "direct", "Measures two strokes and shows the interior angle if they share an endpoint."}
     {"Measure & transform clip", "options", "Uses two guide strokes as a before and after ruler, then adds a size animation."}
     {"Adjust by clip scale", "options", "Uses two guide strokes as rulers and resizes the selected text values."}
-    {"Rescale by rectangle clip", "options", "Resizes text tags to fit a rectangular clip. Vector clips are intentionally rejected."}
+    {"Rescale by rectangle clip", "options", "Select the text properties to scale to a rectangular \\clip or \\iclip."}
     {"Bezier clip to curved text", "options", "Converts one cubic Bezier clip directly into clean per-character rotation and spacing tags."}
     {"Clip to FRZ", "options", "Turns the first guide stroke into the line rotation."}
     {"Clip to FAX", "options", "Turns the first guide stroke into the line slant."}
@@ -4508,13 +4638,14 @@ initializeScript = ->
     {"Vector clip to rect", "direct", "Turns an editable path clip into the smallest rectangle around it."}
     {"Add clip points", "options", "Adds points between existing clip points while preserving the current shape."}
     {"Remove clip points", "direct", "Removes alternating clip points while keeping each shape valid."}
-    {"Clip to perspective", "options", "Uses a four-corner clip as the perspective plane for the line."}
+    {"Clip to perspective", "options", "Projects a line onto four corners. For moving or rotating geometry, split the animation into frames first."}
     {"Perspective to clip", "direct", "Recreates a four-point clip from the stored perspective plane or current projected geometry."}
-    {"Complete quadrilateral", "direct", "Adds D to a three-point A-B-C clip by closing opposite directions in the line's perspective plane."}
-    {"Create strip clips", "options", "Splits a clip or text area, optionally including full-duration transform bounds, into thin clipped copies."}
-    {"Animated clip to FBF", "options", "Bakes a moving or transformed clipped line into frame-by-frame clipped lines."}
+    {"Complete quadrilateral", "direct", "Draw two straight sides in a single vector clip. Cliptomaniac uses the saved plane or an existing 3D projection. Otherwise it estimates the fourth corner. To mark the joint, draw two separate strokes with a common endpoint."}
+    {"Create strip clips", "options", "Splits a rectangle, a quadrilateral or the text area into strips."}
+    {"Animated clip to FBF", "options", "Samples a clipped line at each video frame. A fixed clip stays in place. To make it follow \\move, use Move clip with line."}
+    {"Move clip with line", "options", "Draw a static clip at the start of \\move. Let it follow the line or show the full path in one rectangle."}
     {"Export clip track to AE", "direct", "Concatenates the selected clip durations as After Effects Position, Scale, and Rotation keyframe data in the console."}
-    {"Extract clip as mask line", "direct", "Creates a new drawing line from the first clip."}
+    {"Extract clip as mask line", "direct", "Copies the static clip to a drawing one layer below the text. If the source is on layer 0, it moves to layer 1."}
     {"Clip boolean with text/shape", "options", "Combines the current clip with the selected text or drawing outline."}
     {"Clip diagnostics", "direct", "Shows clip type, size, points, and perspective-plane status."}
   }
@@ -4526,16 +4657,16 @@ initializeScript = ->
     actionDirect[item[1]] = item[2] == "direct"
 
   actionHelpEs = {
-    ["Clip to FAY"]: "Convierte el primer trazo vertical guia en inclinacion Y de la linea."
-    ["Add clip points"]: "Anade puntos entre los puntos del clip conservando la forma actual."
-    ["Remove clip points"]: "Quita puntos alternos del clip conservando cada forma valida."
-    ["Perspective to clip"]: "Recrea un clip de cuatro puntos desde el plano de perspectiva guardado o desde la geometria proyectada actual."
-    ["Complete quadrilateral"]: "Anade D a un clip A-B-C de tres puntos cerrando las direcciones opuestas en el plano de perspectiva de la linea."
-    ["Autofit clip to text"]: "Ajusta el clip alrededor del texto visible, con margen, opciones por secciones y límites de transformación opcionales para toda la duración."
-    ["Fit text to clip guide"]: "Usa la primera guia clip o iclip para insertar saltos en X o equilibrar filas en Y sin cambiar la alineacion."
+    ["Clip to FAY"]: "Convierte el primer trazo vertical en inclinación Y de la línea."
+    ["Add clip points"]: "Añade puntos entre los puntos del clip conservando la forma actual."
+    ["Remove clip points"]: "Quita puntos alternos del clip conservando cada forma válida."
+    ["Perspective to clip"]: "Recrea un clip de cuatro puntos desde el plano de perspectiva guardado o desde la geometría proyectada actual."
+    ["Complete quadrilateral"]: "Traza dos lados rectos en el mismo clip vectorial. Cliptomaniac usa el plano guardado o la proyección 3D de la línea. Si faltan ambos, estima la cuarta esquina. Para marcar la unión, dibuja dos trazos separados que compartan un extremo."
+    ["Autofit clip to text"]: "Ajusta el clip a todo el texto o a una parte. Puedes añadir un margen y medir el área que ocupa el texto durante la animación."
+    ["Fit text to clip guide"]: "Usa la primera guía clip o iclip para insertar saltos en X o equilibrar filas en Y sin cambiar la alineación."
     ["Create clip around text"]: "Crea un clip nuevo alrededor del texto visible, incluyendo texto inclinado, en perspectiva o transformado."
     ["Text to clip"]: "Usa el texto real o el contorno del dibujo como forma del clip."
-    ["Expand clip margin"]: "Crece o reduce el clip seleccionado por un margen en píxeles."
+    ["Expand clip margin"]: "Amplía o reduce el clip seleccionado por un margen en píxeles."
     ["Copy clip/iclip"]: "Copia el primer clip a líneas compatibles, o desde la primera línea al resto."
     ["Merge clip/iclip"]: "Añade todos los trazos del clip estático de la primera línea seleccionada al primer clip estático de cada línea seleccionada posterior, conservando el tipo clip/iclip y la escala del destino. Omite líneas sin clip utilizable."
     ["Shape to clip"]: "Usa el dibujo seleccionado como área de clip."
@@ -4544,27 +4675,28 @@ initializeScript = ->
     ["Rect clip to vector"]: "Convierte un clip rectangular simple en una ruta editable."
     ["Vector clip to rect"]: "Convierte una ruta editable en el rectángulo mínimo que la contiene."
     ["Clip boolean with text/shape"]: "Combina el clip actual con el texto o el contorno del dibujo seleccionado."
-    ["Extract clip as mask line"]: "Crea una nueva línea de dibujo a partir del primer clip."
+    ["Extract clip as mask line"]: "Crea un dibujo con el clip fijo en la capa inferior al texto. Si la línea está en la capa 0, la sube a la 1."
     ["Position at clip midpoint"]: "Mueve las líneas seleccionadas al centro de su clip, o al primer clip seleccionado."
     ["Align to clip"]: "Mueve la posición de la línea al punto más cercano de la ruta del clip."
     ["Clip to reposition"]: "Usa el primer clip de dos puntos como vector origen-destino y traslada juntas todas las líneas seleccionadas."
     ["Clip to move"]: "Convierte una posición fija en movimiento usando el primer trazo guía."
     ["Clip to FRZ"]: "Convierte el primer trazo guía en rotación de la línea."
     ["Clip to FAX"]: "Convierte el primer trazo guía en inclinación de la línea."
-    ["Measure clip"]: "Muestra longitud y ángulo de los dos primeros trazos guía dentro de un clip."
+    ["Measure clip"]: "Mide dos trazos y muestra el ángulo interior si comparten un extremo."
     ["Measure & transform clip"]: "Usa dos trazos guía como regla de antes y después, y añade una animación de tamaño."
     ["Adjust by clip scale"]: "Usa dos trazos guía como regla y escala los valores de texto seleccionados."
-    ["Rescale by rectangle clip"]: "Escala tags de texto para ajustarlos a un clip rectangular. Los clips vectoriales se rechazan."
-    ["Clip to perspective"]: "Usa un clip de cuatro esquinas como plano de perspectiva para la línea."
-    ["Create strip clips"]: "Divide un clip o área de texto, con límites transformados opcionales para toda la duración, en copias con franjas finas."
-    ["Animated clip to FBF"]: "Hornea una línea con clip movido o transformado en líneas frame a frame."
+    ["Rescale by rectangle clip"]: "Elige qué propiedades del texto ajustar a un \\clip o \\iclip rectangular."
+    ["Clip to perspective"]: "Proyecta la línea sobre las cuatro esquinas. Si su geometría cambia durante la animación, divide la línea en fotogramas primero."
+    ["Create strip clips"]: "Divide un rectángulo, un cuadrilátero o el área del texto en franjas."
+    ["Animated clip to FBF"]: "Calcula la línea con su clip en cada fotograma del video. Los clips fijos conservan su posición. Para que sigan a \\move, elige Mover clip con la línea."
+    ["Move clip with line"]: "Dibuja un clip fijo al inicio de \\move. Puedes hacer que siga a la línea o dejar visible todo el recorrido en un rectángulo."
     ["Export clip track to AE"]: "Concatena la duración de los clips seleccionados como datos de Position, Scale y Rotation para After Effects en la consola."
     ["Calibrate clip X"]: "Endereza horizontalmente el primer trazo guía."
     ["Calibrate clip Y"]: "Endereza verticalmente el primer trazo guía."
     ["Rectangle from diagonal"]: "Crea un rectángulo desde el primer trazo diagonal."
     ["Circle from 2 points"]: "Crea un círculo usando el primer trazo como diámetro."
     ["New clip shape"]: "Empieza una forma de clip nueva desde el último punto de la ruta actual."
-    ["Bezier clip to curved text"]: "Convierte un único clip Bézier cúbico directamente en rotación y espaciado limpios por carácter."
+    ["Bezier clip to curved text"]: "Convierte una curva Bézier cúbica en giro y espaciado por carácter."
     ["Clip diagnostics"]: "Muestra tipo, tamaño, puntos y estado de perspectiva del clip."
   }
 
@@ -4623,6 +4755,7 @@ initializeScript = ->
     opts.merge_identical = Core.boolOption res, "merge_identical"
     opts.max_frames = Core.clamp math.floor(Core.finiteNumber(res.max_frames) or DEFAULTS.max_frames), minFbfFrameBudget
     opts.fbf_source = Core.enumOption res.fbf_source, fbfSources, DEFAULTS.fbf_source
+    opts.motion_mode = Core.enumOption res.motion_mode, motionModes, DEFAULTS.motion_mode
     opts.boolean_mode = Core.enumOption res.boolean_mode, booleanModes, DEFAULTS.boolean_mode
     opts.perspective_map = Core.normalizePerspectiveMap res.perspective_map
     opts.perspective_org_mode = Core.normalizePerspectiveOrg res.perspective_org_mode
@@ -4642,7 +4775,7 @@ initializeScript = ->
 
   controlHelpEs = {
     ["Add clip points"]: {
-      "Anadir por: elige distancia fija en pixeles o cantidad fija por tramo original."
+      "Añadir por: elige distancia fija en píxeles o cantidad fija por tramo original."
       "Distancia: inserta puntos a este intervalo y deja el resto final antes del siguiente punto original."
       "Puntos: inserta esta cantidad de puntos equidistantes entre cada par de puntos originales."
     }
@@ -4663,12 +4796,12 @@ initializeScript = ->
       "Mostrar reporte: muestra el porcentaje aplicado."
     }
     ["Rescale by rectangle clip"]: {
-      "Modo: Encajar conserva todo dentro; Rellenar cubre el rectángulo; Estirar usa ancho y alto separados."
-      "Centrar: mueve \\pos al ancla del rectángulo según la alineación."
-      "Quitar clip guía: borra el clip rectangular después de usarlo."
-      "ancho/alto: escala \\fscx y \\fscy."
-      "espacio/borde/sombra/blur: escala esas dimensiones."
-      "Los clips vectoriales se rechazan; usa primero un clip rectangular."
+      "Encajar ajusta el texto dentro del rectángulo. Rellenar cubre el área. Estirar ajusta ancho y alto por separado."
+      "Ancho y alto modifican \\fscx y \\fscy. El espaciado sigue la escala horizontal."
+      "También puedes ajustar el borde, la sombra y el desenfoque."
+      "Centrar coloca \\pos según la alineación y deja intacto cualquier \\move."
+      "Quitar clip guía elimina el rectángulo después del ajuste."
+      "Mostrar reporte indica los porcentajes aplicados en X e Y."
     }
     ["Bezier clip to curved text"]: {
       "Profundidad: 100% crea un arco circular compensado desde el clip; 0% lo endereza y valores mayores lo hunden más."
@@ -4697,22 +4830,22 @@ initializeScript = ->
       "Solape: solapa partes vecinas para evitar huecos pequeños."
       "No reducir: nunca hace el clip nuevo menor que el anterior."
       "Incluir estilo: incluye borde, sombra y blur en el área."
-      "Máximos de \\t: une los límites renderizados de todos los frames, respeta \\an e ignora clip/iclip solo durante la medición."
-      "Con máximos de \\t se necesita un vídeo cargado; el render ya incluye el estilo visible y no se suma dos veces."
+      "La medición abarca todos los fotogramas, respeta \\an e ignora los clips mientras calcula el área visible."
+      "Carga un video para medir el movimiento y las transformaciones. El área ya incluye los bordes y las sombras."
       "El resultado temporal consolida todos los clip/iclip en un único clip estático y conserva su tipo."
     }
     ["Fit text to clip guide"]: {
-      "Eje X: usa la distancia horizontal de la guia como ancho maximo."
+      "Eje X: usa la distancia horizontal de la guía como ancho máximo."
       "Eje Y: usa la distancia vertical para calcular y equilibrar la cantidad de filas."
-      "Conserva an y conserva clip o iclip sin convertirlo ni borrarlo."
+      "Conserva la alineación y el clip original."
     }
     ["Create clip around text"]: {
       "Margen: suma o resta píxeles alrededor del texto."
       "Tolerancia: valores altos simplifican clips de texto."
       "Incluir estilo: incluye borde, sombra y blur en el área."
-      "Reemplazar clip: sobrescribe el primero; con máximos de \\t consolida todos en un único clip estático."
-      "Máximos de \\t: une los límites renderizados de todos los frames, respeta \\an e ignora clip/iclip solo durante la medición."
-      "Con máximos de \\t se necesita un vídeo cargado; el render ya incluye el estilo visible y conserva clip o iclip al reemplazar."
+      "Al reemplazar un clip, puedes medir toda la animación y reunir los clips en uno fijo."
+      "La medición abarca todos los fotogramas, respeta \\an e ignora los clips mientras calcula el área visible."
+      "Carga un video para medir el movimiento y las transformaciones. El clip conserva su tipo."
     }
     ["Text to clip"]: {
       "Tipo: elige clip normal, inverse clip o conservar el actual."
@@ -4723,21 +4856,26 @@ initializeScript = ->
       "Comentar original: deja apagada la línea original y crea una copia con clip."
     }
     ["Expand clip margin"]: {
-      "Margen: valores positivos crecen el clip; negativos lo reducen."
+      "Un margen positivo amplía el clip y uno negativo lo reduce."
       "Tolerancia: valores altos simplifican rutas editadas."
     }
     ["Create strip clips"]: {
-      "Franjas: elige si las franjas cruzan horizontal o verticalmente. Detecta inclinación y perspectiva."
-      "Tamaño: tamaño aproximado de cada franja en píxeles."
-      "Crear líneas: crea una línea duplicada por franja."
-      "Comentar original: conserva la original apagada al crear duplicados."
-      "Máximos de \\t: si no hay clip guía, une los límites renderizados de todos los frames; requiere vídeo cargado."
+      "Horizontal divide el ancho. Vertical divide el alto. Tamaño fija el grosor aproximado en píxeles."
+      "Activa Crear líneas para obtener una copia por franja. Si lo desactivas, la línea original recibe solo la primera franja."
+      "Al crear copias, puedes usar Comentar original para ocultar la línea de origen."
+      "Sin clip guía, puedes medir el área que ocupa el texto durante toda la animación. Esta opción requiere video."
     }
     ["Animated clip to FBF"]: {
-      "Hornear: elige si conserva toda la línea o solo copia el clip."
-      "Frames max: presupuesto opcional de líneas de salida; 0 lo desactiva."
-      "Unir iguales: une frames vecinos cuando el clip final es idéntico."
-      "Comentar original: conserva la línea original apagada."
+      "Solo clip conserva las demás transformaciones con sus tiempos ajustados. Línea completa calcula sus valores en cada fotograma."
+      "El límite cuenta las líneas generadas después de unir las idénticas. Usa 0 para quitarlo."
+      "Comentar original guarda la fuente como comentario."
+    }
+    ["Move clip with line"]: {
+      "Automática anima los rectángulos con \\t. Usa fotogramas para clips vectoriales o saltos instantáneos después del inicio."
+      "Cubrir todo el recorrido deja un rectángulo fijo. Requiere un clip normal."
+      "Fotograma a fotograma sigue el movimiento incluso con un clip inverso. Requiere video."
+      "El límite cuenta los eventos FBF después de unir los idénticos. Usa 0 para quitarlo."
+      "Comentar original guarda la fuente como comentario."
     }
     ["Clip boolean with text/shape"]: {
       "Booleano: conserva solo la intersección o recorta la forma del texto del clip."
@@ -4769,12 +4907,12 @@ initializeScript = ->
         }
       when "Rescale by rectangle clip"
         {
-          "Mode: Fit keeps the whole text inside; Fill covers the rectangle; Stretch uses separate width and height factors."
-          "Center: move \\pos to the rectangle anchor for the line alignment."
-          "Remove guide clip: delete the rectangle clip after it has been used."
-          "width/height: scale \\fscx and \\fscy."
-          "spacing/outline/shadow/blur: scale those dimensions like Rhea's Rescale to Clip."
-          "Vector clips are rejected. Use Rect clip to vector only after this operation, not before it."
+          "Fit keeps the text inside the rectangle. Fill covers it. Stretch adjusts width and height separately."
+          "Width and height scale \\fscx and \\fscy. Spacing follows the horizontal scale."
+          "You can also scale the outline, shadow and blur."
+          "Center places \\pos according to the alignment and leaves \\move unchanged."
+          "Remove guide clip deletes the rectangle after scaling."
+          "Show report lists the percentages applied on each axis."
         }
       when "Bezier clip to curved text"
         {
@@ -4808,8 +4946,8 @@ initializeScript = ->
           "Bleed: overlap between neighboring sections so tiny gaps do not appear."
           "No shrink: never make the new clip smaller than the old one."
           "Style pad: include outline, shadow, and blur in the fitted area."
-          "Transform maxima: union rendered bounds from every frame, honor \\an, and ignore clip/iclip only while measuring."
-          "Transform maxima requires a loaded video; rendered bounds already include visible style and are not padded twice."
+          "Measure every frame, respecting \\an and ignoring clips while measuring the visible area."
+          "Load a video to measure motion and transforms. The measured area includes outlines and shadows."
           "The temporal result consolidates every clip/iclip into one static clip and preserves its kind."
         }
       when "Fit text to clip guide"
@@ -4823,9 +4961,9 @@ initializeScript = ->
           "Margin: add or remove extra pixels around the text."
           "Tolerance: higher values make regular text clips simpler."
           "Style pad: include outline, shadow, and blur in the clipped area."
-          "Replace existing clip: overwrite the first clip; with transform maxima, consolidate all clips into one static clip."
-          "Transform maxima: union rendered bounds from every frame, honor \\an, and ignore clip/iclip only while measuring."
-          "Transform maxima requires a loaded video; rendered bounds include visible style and preserve clip or iclip when replacing."
+          "When replacing a clip, you can measure the entire animation and combine all clips into one fixed clip."
+          "Measure every frame, respecting \\an and ignoring clips while measuring the visible area."
+          "Load a video to measure motion and transforms. The replacement keeps the original clip type."
         }
       when "Text to clip"
         {
@@ -4849,18 +4987,24 @@ initializeScript = ->
         }
       when "Create strip clips"
         {
-          "Strip mode: choose whether strips go across or down. Tilt and perspective are detected from the line."
-          "Strip size: approximate pixel size of each strip."
-          "Create new lines: make one duplicate line per strip."
-          "Comment source: when creating duplicates, keep the original line but turn it off."
-          "Transform maxima: when there is no guide clip, union rendered bounds from every frame; a loaded video is required."
+          "Horizontal divides the width. Vertical divides the height. Strip size sets the approximate thickness in pixels."
+          "Enable Create new lines for one copy per strip. Otherwise the original line gets only the first strip."
+          "When creating copies, use Comment source to hide the original line."
+          "Without a guide clip, measure the area covered by the text throughout the animation. This option requires a video."
         }
       when "Animated clip to FBF"
         {
-          "Bake source: choose whether to keep the whole baked line or only copy its clip."
-          "Max frames: optional output-line budget; 0 disables it."
-          "Merge identical: join neighboring frames when their final clip is the same."
-          "Comment source: keep the original line but turn it off."
+          "Clip only shifts the timing of other transforms. Full line samples their values at each frame."
+          "Max frames counts output lines after merging identical neighbors. Set it to 0 for no limit."
+          "Comment source keeps the original line as a comment."
+        }
+      when "Move clip with line"
+        {
+          "Automatic animates rectangles with \\t. It uses frames for vector clips or instantaneous jumps after the start."
+          "Cover full move creates one fixed rectangle. It requires a regular clip."
+          "Frame by frame follows the move, including inverse clips. Load a video first."
+          "Max frames counts FBF events after merging identical neighbors. Set it to 0 for no limit."
+          "Comment source keeps the original line as a comment."
         }
       when "Clip boolean with text/shape"
         {
@@ -5020,8 +5164,8 @@ initializeScript = ->
     onHelp = (chosen, _result, context) ->
       Core.saveConfiguredGui context.options, {operation: chosen}, "main"
     onLanguage = -> Core.toggleLanguage!
-    onRun = (_chosen, result, context) ->
-      Core.saveConfiguredGui context.options, result, "main"
+    onRun = (chosen, result, context) ->
+      Core.saveConfiguredGui context.options, {operation: chosen}, "main"
     Core.UI.chooseAction {
       current: DEFAULTS.operation
       build: (current) ->
@@ -5186,9 +5330,11 @@ initializeScript = ->
         gui[#gui + 1] = {class: "checkbox", name: "create_new_lines", label: Core.L("create_new_lines"), value: DEFAULTS.create_new_lines, x: 0, y: 6, width: 6}
         gui[#gui + 1] = {class: "checkbox", name: "comment_source", label: Core.L("comment_source"), value: DEFAULTS.comment_source, x: 6, y: 6, width: 6}
         gui[#gui + 1] = {class: "checkbox", name: "transform_max_bounds", label: Core.L("transform_max_bounds"), value: DEFAULTS.transform_max_bounds, x: 0, y: 7, width: 10}
-      when "Animated clip to FBF"
-        gui[#gui + 1] = {class: "label", label: Core.L("bake_source"), x: 0, y: 4, width: 4}
-        gui[#gui + 1] = {class: "dropdown", name: "fbf_source", items: Core.localizedItems(fbfSources), value: Core.choiceLabel(DEFAULTS.fbf_source), x: 4, y: 4, width: 6}
+      when "Animated clip to FBF", "Move clip with line"
+        follow = operation == "Move clip with line"
+        name, items = if follow then "motion_mode", motionModes else "fbf_source", fbfSources
+        gui[#gui + 1] = {class: "label", label: Core.L(follow and "motion_mode" or "bake_source"), x: 0, y: 4, width: 4}
+        gui[#gui + 1] = {class: "dropdown", :name, items: Core.localizedItems(items), value: Core.choiceLabel(DEFAULTS[name]), x: 4, y: 4, width: 8}
         gui[#gui + 1] = {class: "label", label: Core.L("max_frames"), x: 0, y: 5, width: 4}
         gui[#gui + 1] = {class: "intedit", name: "max_frames", value: DEFAULTS.max_frames, min: minFbfFrameBudget, x: 4, y: 5, width: 4}
         gui[#gui + 1] = {class: "checkbox", name: "merge_identical", label: Core.L("merge_identical"), value: DEFAULTS.merge_identical, x: 0, y: 6, width: 6}
@@ -5234,7 +5380,7 @@ initializeScript = ->
       Core.checkCancelled!
       if Core.lineNeedsTransformBounds subs[i], opts.operation
         unless Core.videoLoaded!
-          Core.showMessage "Load a video to include transform maxima over the full line duration.", opts.operation
+          Core.showMessage "Load a video to measure motion and transforms.", opts.operation
           return false
         break
     true
@@ -5277,7 +5423,7 @@ initializeScript = ->
       when "Perspective to clip" then Core.opPerspectiveToClip subs, sel, opts
       when "Complete quadrilateral" then Core.opCompleteQuadrilateral subs, sel, opts
       when "Create strip clips" then Core.opCreateStripClips subs, sel, active, opts
-      when "Animated clip to FBF" then Core.opAnimatedClipToFbf subs, sel, active, opts
+      when "Animated clip to FBF", "Move clip with line" then Core.opAnimatedClipToFbf subs, sel, active, opts
       when "Export clip track to AE" then Core.opExportClipTrackAe subs, sel
       when "Extract clip as mask line" then Core.opExtractClipAsMask subs, sel, opts
       when "Clip boolean with text/shape" then Core.opClipBoolean subs, sel, active, opts
@@ -5293,24 +5439,24 @@ initializeScript = ->
     return Core.dispatch(subs, sel, active, opts) if readOnlyActions[operation]
 
     state = LineOps.snapshot subs
-    succeeded, result = pcall ->
+    succeeded, result, focus = pcall ->
       error "Cliptomaniac could not prepare the selected dialogue lines.", 0 unless Core.enrichSelectedLines(subs, sel)
-      value = Core.dispatch subs, sel, active, opts
+      value, focused = Core.dispatch subs, sel, active, opts
       Core.checkCancelled!
-      value
+      value, focused
     unless succeeded and result
       restored, restore_error = pcall LineOps.restore, subs, state
       error "Cliptomaniac could not roll back a failed operation: #{tostring(restore_error or 'unknown error')}", 0 unless restored
       error result, 0 unless succeeded
       aegisub.cancel!
-    result
+    result, focus
 
   Core.main = (subs, sel, active) ->
     while true
       operation = Core.actionPicker!
       return unless operation
-      result = Core.runOperation subs, sel, active, operation
-      return result if result != nil
+      result, focus = Core.runOperation subs, sel, active, operation
+      return result, focus if result != nil
 
   Core.validate = (subs, sel) -> sel and #sel > 0
 

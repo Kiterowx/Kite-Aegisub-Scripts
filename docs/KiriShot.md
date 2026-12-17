@@ -19,7 +19,7 @@ Open **Kiri-Shot**, choose a task and press **Abrir tarea**. The header shows th
 | Vídeo social | MP4/MKV or adapted ASS export, using the script's masks. |
 | Preparar máscaras | Create masks, adjust their height, center subtitles horizontally or remove Y previews. |
 
-**Cambiar tarea** returns to the task selector and retains the session draft. **Ajustes** opens shared configuration; cancelling it discards only its pending changes. **Cerrar** executes nothing. Captures leave subtitle events unchanged. Mask and subtitle edits retain transactional rollback and undo.
+**Cambiar tarea** returns to the task selector and retains the session draft. **Ajustes** opens shared configuration. Cancelling that dialog discards only its pending changes. **Cerrar** executes nothing. Captures leave subtitle events unchanged. You can undo mask and subtitle edits. If an edit fails, Kiri-Shot restores the original lines.
 
 ## Capture and video workflows
 
