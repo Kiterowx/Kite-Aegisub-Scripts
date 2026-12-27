@@ -5,7 +5,7 @@ initializeScript = ->
   export script_description = "Create gradients by channel or character and refit strips after editing text."
   export script_author = "Kiterow"
   export script_namespace = "kite.GradientRow"
-  export script_version = "2.0.0"
+  export script_version = "2.0.1"
 
   DependencyControl = require "l0.DependencyControl"
   depctrl = DependencyControl{
@@ -20,14 +20,14 @@ initializeScript = ->
         feed: "https://raw.githubusercontent.com/TypesettingTools/ASSFoundation/master/DependencyControl.json"},
       {"arch.Perspective", version: "1.2.1", url: "https://github.com/TypesettingTools/arch1t3cht-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"},
-      {"kite.Core", version: "2.1.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      {"kite.Core", version: "2.1.2", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-      {"kite.UI", version: "2.0.5", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      {"kite.UI", version: "2.0.6", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
       {"SubInspector.Inspector", version: "0.6.0", url: "https://github.com/TypesettingTools/SubInspector",
         feed: "https://raw.githubusercontent.com/TypesettingTools/SubInspector/master/DependencyControl.json",
         optional: true},
-      {"kite.AssContext", version: "2.1.0", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+      {"kite.AssContext", version: "2.1.1", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
       {"json"}
       {"arch.Math", version: "0.1.8", feed: "https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"}
       {"ILL.ILL", version: "1.8.2", optional: true, feed: "https://raw.githubusercontent.com/TypesettingTools/ILL-Aegisub-Scripts/main/DependencyControl.json"}

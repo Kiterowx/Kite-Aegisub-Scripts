@@ -1,4 +1,4 @@
-# Zheus Color 1.0.1
+# Zheus Color 1.0.2
 
 English | [Español](es/Zheus.md) | [Index](../README.md#documentation)
 

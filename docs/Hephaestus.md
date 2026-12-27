@@ -1,8 +1,8 @@
-# Hephaestus 2.2.1
+# Hephaestus 2.4.0
 
 English | [Español](es/Hephaestus.md) | [Index](../README.md#documentation)
 
-Hephaestus adds seven tools to Aegisub’s Automation menu. Use the [Windows x64 installer](HephaestusInstall.md) that matches the macro version. Choose **Install all** to install the tools, their models and the macro.
+Hephaestus adds seven tools to Aegisub’s Automation menu. Use the [installer for your platform](HephaestusInstall.md) for version 2.4.0. **Install all** includes the seven tools and the Fast profile. Quality accepts locally imported weights.
 
 Open **Hephaestus → Automata** and choose a tool.
 

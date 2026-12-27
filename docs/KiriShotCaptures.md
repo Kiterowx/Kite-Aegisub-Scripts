@@ -14,7 +14,7 @@ Choose a **Capturas** or **Recorte** task in [Kiri-Shot](KiriShot.md).
 4. Use **Ajustes** to select FFmpeg or leave `ffmpeg` to resolve it through PATH. Returning from that window preserves the main draft, including the frame list.
 5. Press **Capturar PNG**. The result reports the output location, errors or skipped lines.
 
-On Windows, FFmpeg runs through the shared hidden-process supervisor in PyBridge. Cancellation is monitored while the process runs. The macro checks both the process result and the generated PNGs.
+PyBridge monitors FFmpeg and supports cancellation during capture. The macro checks the process result and the generated PNGs.
 
 ## Capture modes
 
@@ -98,7 +98,7 @@ Preferences are managed through [Kiri-Shot shared settings](KiriShot.md#settings
 
 Temporary mask files and intermediate alpha PNGs are cleaned up after each capture, including processing errors. A failed capture removes its partial PNG. Already completed captures remain available if a later capture fails. Interrupted sequences can retain their completed or partial output set; they are not reported as a successful complete sequence. Temporary subtitle files are removed on the handled failure and cancellation paths.
 
-The Windows supervisor preserves Unicode paths and literal `%06d` filename patterns and monitors cancellation. The non-Windows fallback uses the existing command runner and may only respond to cancellation between process calls.
+The supervisor passes Unicode paths and patterns such as `%06d` literally. On Linux and macOS, the child process receives individual arguments via `posix_spawn`.
 
 ## Requirements
 

@@ -2,7 +2,7 @@ local function initializeScript()
 script_name = "Kiri-Shot"
 script_description = "Capturas PNG, secuencias, máscaras ASS y vídeo para redes sociales"
 script_author = "Kiterow"
-script_version = "1.0.1"
+script_version = "1.0.2"
 script_namespace = "kite.KiriShot"
 
 package.preload["Yutils"] = package.preload["Yutils"] or function() return require("tstools.Yutils") end
@@ -13,12 +13,12 @@ local depctrl = DependencyControl {
     {
         {"tstools.Yutils", version="1.0.0", feed="https://raw.githubusercontent.com/TypesettingTools/Yutils/master/DependencyControl.json"},
         {"a-mo.LineCollection", version="1.3.0", feed="https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json"},
-        {"kite.UI", version="2.0.5", feed=feed},
+        {"kite.UI", version="2.0.6", feed=feed},
         {"l0.ASSFoundation", version="0.5.0", feed="https://raw.githubusercontent.com/TypesettingTools/ASSFoundation/master/DependencyControl.json"},
-        {"kite.Core", version="2.1.0", feed=feed},
-        {"kite.PyBridge", version="2.0.5", feed=feed},
-        {"kite.ShapeOptimizer", version="2.0.2", feed=feed},
-        {"kite.AssContext", version="2.1.0", feed=feed},
+        {"kite.Core", version="2.1.2", feed=feed},
+        {"kite.PyBridge", version="2.0.6", feed=feed},
+        {"kite.ShapeOptimizer", version="2.0.3", feed=feed},
+        {"kite.AssContext", version="2.1.1", feed=feed},
         {"myaa.ASSParser", version="0.0.4", feed="https://raw.githubusercontent.com/TypesettingTools/Myaamori-Aegisub-Scripts/master/DependencyControl.json"},
     }
 }
@@ -32,7 +32,7 @@ local function choiceOrDefault(value, items, fallback)
 end
 
 local function baseName(path)
-    local name = tostring(path or ""):match("([^\\/]+)$") or tostring(path or "")
+    local name = tostring(path or ""):match(PyBridge.isWindows and "([^\\/]+)$" or "([^/]+)$") or tostring(path or "")
     return (name:gsub("%.[^%.]*$", ""))
 end
 
@@ -68,9 +68,7 @@ local function videoSize()
     if not ok then return 0, 0 end
     return tonumber(w) or 0, tonumber(h) or 0
 end
-local function filterPathQuote(value)
-    return Media.filterPath(Media.filterPath(tostring(value or ''):gsub('\\', '/')))
-end
+local filterPathQuote = Media.filterFileName
 local function ffmpegExecutable(value)
     local executable = trim(value)
     if executable:match('^".*"$') or executable:match("^'.*'$") then executable = executable:sub(2, -2) end
@@ -160,13 +158,15 @@ local function dirName(path)
 end
 
 local function replaceExtension(path, extension)
-    local stem = tostring(path or ""):gsub("%.[^%.\\/]+$", "")
+    local stem = tostring(path or ""):gsub(isWindows and "%.[^%.\\/]+$" or "%.[^%./]+$", "")
     return stem .. extension
 end
 
 local function comparablePath(path)
     path = trim(path)
-    if not isWindows then return path:gsub("/+$", "") end
+    if not isWindows then
+        return PyBridge.realPath(path) or (path:match("^/+$") and "/" or (path:gsub("/+$", "")))
+    end
     path = path:gsub("/", "\\"):gsub("^\\\\%?\\", "")
     local prefix, rest = "", path
     if path:match("^%a:\\") then
@@ -1793,6 +1793,10 @@ local function exportVideo(subs, plan, cfg, outW, outH, playX, playY, video, tem
     local tempBase = nextTempBase(folder, baseName(outputPath))
 
     local audio = sourceAudioPath(video)
+    if audio and samePath(outputPath, audio) then
+        showMessage("La salida no puede sobrescribir el audio de origen.", "Kiri-Shot")
+        return
+    end
     local audioInput
     local hasAudio, probeError = probeAudioStream(audio, cfg, tempBase)
     if hasAudio == nil then
@@ -3125,6 +3129,8 @@ captureCommand = function(video, ffmpeg, job, outPath)
     "-an",
     "-frames:v",
     "1",
+    "-update",
+    "1",
     "-fps_mode",
     "passthrough"
   }
@@ -3161,6 +3167,8 @@ alphaCaptureCommand = function(video, ffmpeg, job, outPath, maskPath, _videoW, _
       "[out]",
       "-frames:v",
       "1",
+      "-update",
+      "1",
       outPath
     }
   }
@@ -3174,6 +3182,10 @@ alphaBoundsCommand = function(ffmpeg, imagePath)
       "-loglevel",
       "info",
       "-y",
+      "-f",
+      "image2",
+      "-pattern_type",
+      "none",
       "-i",
       imagePath,
       "-vf",
@@ -3224,11 +3236,17 @@ cropPngCommand = function(ffmpeg, imagePath, crop, outPath)
       "-loglevel",
       "error",
       "-y",
+      "-f",
+      "image2",
+      "-pattern_type",
+      "none",
       "-i",
       imagePath,
       "-vf",
       cropFilter(crop),
       "-frames:v",
+      "1",
+      "-update",
       "1",
       outPath
     }
@@ -3524,7 +3542,7 @@ sequenceCommand = function(video, ffmpeg, range, filter, pattern)
       tostring(range.startFrame),
       "-fps_mode",
       "passthrough",
-      pattern
+      Media.imageSequencePattern(pattern)
     }
   }
 end
@@ -3548,7 +3566,7 @@ sequenceOutputPattern = function(dir, item, _range, flatten, sequenceName)
 end
 local sequenceFramePath
 sequenceFramePath = function(pattern, frame)
-  local path, count = tostring(pattern or ""):gsub("%%06d", string.format("%06d", frame), 1)
+  local path, count = tostring(pattern or ""):gsub("%%06d%.png$", string.format("%06d.png", frame))
   if count == 1 then
     return path
   else

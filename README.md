@@ -8,38 +8,47 @@ I develop these tools for typesetting, text editing, timing and media export in 
 
 | Script                               | Version | Purpose                                                                                                     |
 | ------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------- |
-| [Allure](docs/Allure.md)             | 1.2.9   | Sign library, movement and animation.                                                                       |
-| [Chrono Suite](docs/ChronoSuite.md)  | 1.8.3   | Audit, text utilities, Import Lines, Cleanup, Joinator and Final Data.                                      |
-| [Cliptomaniac](docs/Cliptomaniac.md) | 0.5.0   | Edit clips, complete quadrilaterals and follow moving text.                                                 |
-| [Gradient Row](docs/GradientRow.md)  | 2.0.0   | Apply gradients by color channel and refit strips after editing text.                                       |
-| [Hephaestus](docs/Hephaestus.md)     | 2.2.1   | Drawing, masking, tracking, perspective, timing, blur and Matroska muxing.                                  |
-| [Hotkeys](docs/Hotkeys.md)           | 2.0.5   | Shortcuts, favorites and shared preferences.                                                                |
-| [Kiri-Shot](docs/KiriShot.md)        | 1.0.1   | PNG captures, sequences, masks and social video.                                                            |
-| [Moka Motion](docs/MokaMotion.md)    | 3.8.3   | Apply Mocha tracking to subtitle position, scale, rotation and perspective.                                 |
-| [Obake](docs/Obake.md)               | 0.5.0   | Edit tags, build transitions and split animated lines.                                                      |
-| [Rhea Signs](docs/RheaSigns.md)      | 3.1.0   | Edit signs, adjust perspective, create masks and apply [textures](docs/AddTexture.md) to text and drawings. |
-| [Selesub](docs/Selesub.md)           | 2.2.1   | Filter, select and assign grouped field values with Fields.                                                 |
-| [Zheus Color](docs/Zheus.md)         | 1.0.1   | Actor palettes, gradients and color comparison.                                                             |
+| [Allure](docs/Allure.md)             | 1.2.10   | Sign library, movement and animation.                                                                       |
+| [Chrono Suite](docs/ChronoSuite.md)  | 1.8.5   | Audit, text utilities, Import Lines, Cleanup, Joinator and Final Data.                                      |
+| [Cliptomaniac](docs/Cliptomaniac.md) | 0.5.1   | Edit clips, complete quadrilaterals and follow moving text.                                                 |
+| [Gradient Row](docs/GradientRow.md)  | 2.0.1   | Apply gradients by color channel and refit strips after editing text.                                       |
+| [Hotkeys](docs/Hotkeys.md)           | 2.0.6   | Shortcuts, favorites and shared preferences.                                                                |
+| [Kiri-Shot](docs/KiriShot.md)        | 1.0.2   | PNG captures, sequences, masks and social video.                                                            |
+| [Moka Motion](docs/MokaMotion.md)    | 3.8.4   | Apply Mocha tracking to subtitle position, scale, rotation and perspective.                                 |
+| [Obake](docs/Obake.md)               | 0.5.1   | Edit tags, build transitions and split animated lines.                                                      |
+| [Rhea Signs](docs/RheaSigns.md)      | 3.1.1   | Edit signs, adjust perspective, create masks and apply [textures](docs/AddTexture.md) to text and drawings. |
+| [Selesub](docs/Selesub.md)           | 2.2.2   | Filter, select and assign grouped field values with Fields.                                                 |
+| [Zheus Color](docs/Zheus.md)         | 1.0.2   | Actor palettes, gradients and color comparison.                                                             |
 
 ### Hephaestus
 
-See the [seven Hephaestus tools](docs/Hephaestus.md) and [how to install them on Windows](docs/HephaestusInstall.md).
+Install and update the [seven Hephaestus tools](docs/Hephaestus.md) with the [separate offline package](docs/HephaestusInstall.md).
 
 ## Installation
 
-Install Aegisub and DependencyControl, then check the [dependencies for the scripts you need](docs/Dependencies.md#dependencies-by-script). You can install the scripts from the Kite feed or copy them into your Aegisub profile.
+**Universal ZIP**. Windows x64, Linux x64 and macOS arm64 use the same scripts. Install a recent 64-bit Aegisub with LuaJIT, Lua 5.2 compatibility and MoonScript 0.3.0 or later. With the editor closed, merge the contents of `dependencies/automation/include` into the profile's `automation/include`, then follow [manual installation](#manual-installation). Check for local changes first. The dependency folder contains separate binaries for the three platforms. Keep the folder structure. DependencyControl in this package provides `json` through `l0.dkjson` and includes compatibility modules for the timer, mutex and downloader. Hephaestus includes its own modules and runs without DependencyControl. Keep the Automation libraries supplied with Aegisub. Online installation from the GitHub feed is optional for the other scripts.
+
+To work offline, set only `config.updates.mode` to `"off"` in `?user/config/l0.DependencyControl.json`. If the file does not exist yet, create it with `{"config":{"updates":{"mode":"off"}}}`. This setting disables DependencyControl installations and updates for all scripts in that profile.
+
+Kiri-Shot and Moka Motion need a full FFmpeg build for some exports.
 
 ### 1. Aegisub and DependencyControl
 
-The recommended build is [arch1t3cht's Aegisub — Migration Release 04](https://github.com/arch1t3cht/Aegisub/releases/tag/migration04-01), based on [TypesettingTools/Aegisub](https://github.com/TypesettingTools/Aegisub). Hephaestus and Rhea's video analysis tools need access to frame pixels. Keep the Automation folders and libraries supplied with Aegisub.
+The recommended build is [arch1t3cht's Aegisub — Migration Release 06](https://github.com/arch1t3cht/Aegisub/releases/tag/migration06-01), based on [TypesettingTools/Aegisub](https://github.com/TypesettingTools/Aegisub). Rhea needs access to frame pixels for video analysis. Hephaestus can also read frames from a local file through FFmpeg. Keep the Automation folders and libraries supplied with Aegisub.
 
 If DependencyControl is missing or fails after installing Aegisub Migration, it can be repaired with [version 0.9.1](https://github.com/TypesettingTools/DependencyControl/releases/tag/v0.9.1):
 
 1. Download **[DependencyControl-v0.9.1.zip](https://github.com/TypesettingTools/DependencyControl/releases/download/v0.9.1/DependencyControl-v0.9.1.zip)** from the release assets. The **Source code** archives contain the repository, not the installation package.
-2. Close Aegisub and extract the package contents into `%APPDATA%\Aegisub\automation`, merging its `autoload` and `include` folders with the existing ones. Avoid an extra `automation\automation` level.
+2. Close Aegisub and extract the package contents into `?user/automation`, merging its `autoload` and `include` folders with the existing ones. Avoid an extra `automation/automation` level.
 3. Open Aegisub and check for **DependencyControl → Install Script** under Automation. Scripts can also be reloaded with **Automation → Rescan Autoload Dir**.
 
-Use the user-profile folder, not the installation folder under `Program Files`, where updates can fail because of permissions. Portable installations use their configured Automation paths. The usual Linux path is `~/.aegisub/automation`; on macOS it is `~/Library/Application Support/Aegisub/automation`.
+Use the profile selected in Aegisub. `?user` stands for this profile. Portable builds and custom paths may use another directory.
+
+| System | Usual Automation folder |
+| --- | --- |
+| Windows | `%APPDATA%\Aegisub\automation` |
+| Linux | `~/.aegisub/automation` |
+| macOS | `~/Library/Application Support/Aegisub/automation` |
 
 On Aegisub 3.4 or later, the Windows and macOS packages of DependencyControl 0.9.1 include DownloadManager, BadMutex and PreciseTimer. ZF installs **requireffi**. See the [DependencyControl installation guide](https://github.com/TypesettingTools/DependencyControl/blob/v0.9.1/README.md).
 
@@ -51,7 +60,7 @@ Check these components before installing the third-party modules listed below.
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `karaskel.lua`, `utils.lua`, `aegisub.re`, `aegisub.unicode`, `aegisub.clipboard` and the MoonScript loader | Part of Aegisub's Automation environment. Keep the files supplied with Aegisub; these are not entries to install from this module catalog.                                                                                                                                                                                                                                                                                                              |
 | [Yutils (tstools)](https://github.com/TypesettingTools/Yutils)                                              | Install **Yutils (tstools)** (`tstools.Yutils`) through DependencyControl for geometry macros and libraries that use Yutils. The scripts retain compatibility with `require("Yutils")`. It requires LuaJIT; libpng is only needed for its PNG reader.                                                                                                                                                                                                   |
-| [LuaJSON](https://github.com/harningt/luajson) (`json`)                                                     | Aegisub-Motion's **Line** module, Gradient Row and Chrono's Smart Split use LuaJSON. Hephaestus Timing uses it to read waveforms. If missing, copy `json.lua` and the `json` folder from the project's [lua directory](https://github.com/harningt/luajson/tree/master/lua) into `automation/include`. It needs LPeg (`lpeg`), supplied by the Lua environment of the recommended builds. Keep the complete `json` folder. dkjson uses a different API. |
+| [LuaJSON](https://github.com/harningt/luajson) (`json`)                                                     | The ZIP provides `json` through `l0.dkjson`. For manual installations without this alias, LuaJSON can supply it. Copy `json.lua` and the entire `json` folder from [lua](https://github.com/harningt/luajson/tree/master/lua) to `automation/include`. LuaJSON requires LPeg. |
 | Fonts                                                                                                       | Must be available to Aegisub and to the renderer used for exports.                                                                                                                                                                                                                                                                                                                                                                                      |
 | VSFilterMod                                                                                                 | Zheus four-corner gradients require a renderer that supports those extensions. Installing a Lua module does not add that support to libass.                                                                                                                                                                                                                                                                                                             |
 
@@ -103,21 +112,21 @@ Open **DependencyControl → Install Script** and choose a macro under **Automat
 
 #### Manual installation
 
-Download the [repository](https://github.com/Kiterowx/Kite-Aegisub-Scripts) and locate its `automation` folder.
+Locate the `automation` folder in the repository or the universal ZIP.
 
 ```text
 automation/
-├── autoload/           12 scripts (.lua and .moon)
+├── autoload/           11 scripts (.lua and .moon)
 └── include/
     └── kite/          shared modules
 ```
 
-Merge the contents of `automation` into `%APPDATA%\Aegisub\automation`. You can also copy the two folders separately.
+Merge the contents of `automation` into `?user/automation`. You can also copy the two folders separately.
 
 | Repository source          | Aegisub destination                          |
 | -------------------------- | -------------------------------------------- |
-| `automation/autoload/`     | `%APPDATA%\Aegisub\automation\autoload\`     |
-| `automation/include/kite/` | `%APPDATA%\Aegisub\automation\include\kite\` |
+| `automation/autoload/`     | `?user/automation/autoload/`     |
+| `automation/include/kite/` | `?user/automation/include/kite/` |
 
 For a partial installation, copy only the macros you need into `autoload` and keep the entire `include/kite` folder. Copy `.moon` files as supplied.
 
@@ -128,17 +137,17 @@ For a partial installation, copy only the macros you need into `autoload` and ke
 | FFmpeg and FFprobe | Media processing in Hephaestus and exports from Moka Motion and Kiri-Shot. FFprobe reads tracks and metadata. ASS rendering needs libass; H.264 export needs libx264. |
 | x264               | Optional alternative in **Moka Motion → Create Video Clip**.                                                                                                          |
 
-Download `hephaestus.exe` from the [Hephaestus releases](https://github.com/Kiterowx/Hephaestus/releases). Choose the version that matches the macro. Close Aegisub, run the installer and select the tools and profile. The package includes the Lua macro and its modules.
+Choose the [offline Hephaestus package](docs/HephaestusInstall.md) for your platform. Close Aegisub and select the same profile. The installer also includes the macro and its modules.
 
-Moka Motion and Kiri-Shot let you select FFmpeg in their settings. You can also add it to `PATH`; restart Aegisub after changing that variable. Windows uses PowerShell to supervise external processes. Hephaestus Drawing can convert images without FFmpeg.
+Select FFmpeg in Moka Motion and Kiri-Shot, or add it to the editor's `PATH`. Apps started from Finder may inherit a shorter search path. Use a full FFmpeg build with libass and libx264 for subtitled H.264 video. The Hephaestus media tools cover its own operations. Windows uses CreateProcessW for media exports. Linux and macOS start programs with separate arguments via POSIX.
 
 ### Updating scripts and modules
 
-Update each macro with its [modules](docs/Dependencies.md#included-modules). Kite and Hephaestus share eight modules in `include/kite`. Keep one copy of each file in the active profile and store backups outside the Automation folders.
+Update each macro with its [modules](docs/Dependencies.md#included-modules). Keep one copy of each file in `automation/include/kite` and store backups outside the Automation folders.
 
 If you use **AddTexture**, install or update **Rhea Signs** and reload Automation. Open [Shapes → AddTexture](docs/AddTexture.md). Once you have tried it, remove the standalone macro with **DependencyControl → Uninstall Script**. If you copied it manually and it is missing from the list, close Aegisub and move `kite.AddTexture.moon` out of `autoload`.
 
-To update **Hephaestus**, run the [Windows installer](docs/HephaestusInstall.md) for the same profile. The executable, macro and `kite.Automatons` must all be at version 2.2.1. DependencyControl supplies the Lua files. The installer also updates the engine and its components.
+To update **Hephaestus**, open the [full package for your platform](docs/HephaestusInstall.md) and select the same destination. Version 2.4.0 stores its private modules in `Hephaestus` and works with or without DependencyControl. The Hephaestus package supplies the launcher and all seven tools.
 
 ## Finding dependencies in the source
 
@@ -158,7 +167,7 @@ In [DependencyControl.json](DependencyControl.json), each script declares `requi
 | DLL, FFI or native-library load error                     | Check compatibility with the Aegisub version and architecture. Reinstall the appropriate complete package; renaming a DLL does not resolve an architecture mismatch.                                       |
 | Missing function in `kite.UI` or another Kite module      | Update the modules under `include/kite` too. Copying only the macro can mix incompatible versions.                                                                                                         |
 | Duplicate Automation entries                              | Check the configured autoload paths for copies of the same macro. Keep one active copy.                                                                                                                    |
-| `hephaestus.exe` works in a terminal but fails in Aegisub | Check the installation folder in **Hephaestus → Manage → Settings**, run **Manage → Check** and retain its diagnostics.                                                                                    |
+| Hephaestus works in a terminal but fails in Aegisub | Check the installation folder in **Hephaestus → Manage → Settings**, run **Manage → Check** and retain its diagnostics.                                                                                    |
 | FFmpeg or FFprobe cannot be found                         | For Hephaestus, rerun its installer and select the affected tool. For Moka Motion or Kiri-Shot, check the configured FFmpeg path.                                                                          |
 
 ## Startup, memory and cache
@@ -167,9 +176,9 @@ Each `autoload` macro loads when Aegisub starts or rescans Automation. Aegisub c
 
 To reduce loading, keep only the required macros in `autoload`. Others can be stored outside every configured autoload path. Keep the modules needed by active macros.
 
-With the default settings, DependencyControl caches downloaded catalogs under `%APPDATA%\Aegisub\cache\l0.DependencyControl\feeds`. This avoids repeated downloads; clearing it at every startup can cause more network activity. Initial feed discovery, an update or a slow connection can add waiting time. This cache is separate from Aegisub's audio/video cache and Mask's installed models.
+With the default settings, DependencyControl caches downloaded catalogs under `?user/cache/l0.DependencyControl/feeds`. This avoids repeated downloads; clearing it at every startup can cause more network activity. Initial feed discovery, an update or a slow connection can add waiting time. This cache is separate from Aegisub's audio/video cache and Mask's installed models.
 
-Update policy is stored in `%APPDATA%\Aegisub\config\l0.DependencyControl.json`. For `updates.mode`, `auto-update` allows automatic checks; `dependency-resolution` installs required dependencies without scheduled checks; `user-requested` limits activity to explicit Toolbox actions. The last mode requires missing dependencies to be installed manually. `off` prevents installation too. See [DependencyControl's configuration documentation](https://github.com/TypesettingTools/DependencyControl/blob/v0.9.1/README.md#configuration) for the settings and their effects.
+Update policy is stored in `?user/config/l0.DependencyControl.json`. For `updates.mode`, `auto-update` allows automatic checks; `dependency-resolution` installs required dependencies without scheduled checks; `user-requested` limits activity to explicit Toolbox actions. The last mode requires missing dependencies to be installed manually. `off` prevents installation too. See [DependencyControl's configuration documentation](https://github.com/TypesettingTools/DependencyControl/blob/v0.9.1/README.md#configuration) for the settings and their effects.
 
 ## Support
 

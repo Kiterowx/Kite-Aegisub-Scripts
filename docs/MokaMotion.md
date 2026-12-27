@@ -1,4 +1,4 @@
-# Moka Motion 3.8.3
+# Moka Motion 3.8.4
 
 English | [Español](es/MokaMotion.md) | [Index](../README.md#documentation)
 
@@ -145,7 +145,7 @@ Create Exact PNG Sequence asks for a base filename and creates a corresponding `
 
 Trim Settings saves FFmpeg and optional x264 executable paths in the shared `kite.MokaMotion` settings. Blank fields use PATH. File-picker cancellation preserves typed values; a save error keeps the form available. Motion/shape/reference forms are per-run drafts rather than persistent encoder settings.
 
-On Windows, paths can contain Unicode characters, spaces and apostrophes. If you cancel an export, Moka may wait for the encoder to stop before reporting exit code 130.
+On Windows, Linux and macOS, paths can contain Unicode characters, spaces and apostrophes. If you cancel an export, Moka may wait for the encoder to stop before reporting exit code 130.
 
 ## Shared engine
 

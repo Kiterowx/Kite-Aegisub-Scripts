@@ -1,4 +1,4 @@
-# Chrono Suite 1.8.3
+# Chrono Suite 1.8.5
 
 
 [English](../ChronoSuite.md) | Español | [Índice](../../README.es.md#documentación)
@@ -46,7 +46,7 @@ Los umbrales se definen en **Config > Audit Presets** y las marcas se escriben e
 | Both Gaps | Ambas comprobaciones; marca las dos líneas vecinas con el valor en milisegundos. |
 | Overtime | Duración por encima de su máximo específico. |
 
-Campos numéricos: **Short/Long** para duración; **Twin KF** para dos bordes próximos al mismo fotograma clave; **Miss KF** para fotogramas clave cercanos no alcanzados; **Overtime** para su preajuste; **Min/Max CPS** para lectura; **Short/Large gap** para huecos; **Max Width** para ancho visual en píxeles. Los tiempos se expresan en milisegundos.
+**Short/Long** miden la duración. Si un borde cae en un fotograma clave, **Twin KF** busca otro cercano. **Miss KF** detecta fotogramas clave cercanos que el borde no alcanzó. **Overtime** tiene su propio umbral. **Min/Max CPS** indican la velocidad de lectura y **Short/Large gap** miden los huecos. **Max Width** indica el ancho visual en píxeles. Los tiempos se expresan en milisegundos.
 
 ## Fotogramas clave
 
@@ -144,8 +144,8 @@ Cada sección tiene un desplegable independiente. Dejarlo vacío omite la secci�
 | Bidirectional Snapping | Ajusta inicio y fin al fotograma clave más próximo dentro del alcance configurado. |
 | Remove Honorifics | Encierra honoríficos japoneses en `{…}` para ocultarlos sin borrarlos de la fuente. |
 | Caption Clarifier | Normaliza corchetes e indicaciones. |
-| Complete Sentences | Une una oración incompleta con la siguiente si empieza en minúscula. Los solapes o continuaciones distintas se marcan `[POSSIBLE-JOIN]`. |
-| Erase Blank Lines | Elimina líneas vacías. |
+| Complete Sentences | Une filas seleccionadas compatibles si una oración incompleta continúa en minúscula. Revisa [POSSIBLE-JOIN] cuando haya un solape o cambie el formato. |
+| Erase Blank Lines | Elimina filas que solo contienen espacios o saltos de línea. Conserva espacios duros, etiquetas, comentarios y filas con Actor, Effect o datos adjuntos. |
 | Current Frame to Effect | Añade el fotograma actual del vídeo a Effect. |
 | Copy Fold | Muestra filas ASS del pliegue de la primera línea seleccionada para copiarlas y selecciona ese pliegue. |
 
@@ -158,7 +158,7 @@ Cuando Chrono reparte la duración según la longitud del texto, reserva al meno
 | Split by Sentence / Split by Comma | Divide por oración o por coma. |
 | Pivot `\N` | Desplaza el salto. |
 | Remove `\N` | Retira los saltos y consolida espacios. |
-| Join Same Text | Une filas seleccionadas adyacentes con texto idéntico y estilo compatible. |
+| Join Same Text | Une filas seleccionadas contiguas si coinciden el texto, el estilo, la capa, los márgenes, Actor, Effect y los datos adjuntos. |
 | Join Overlaps | Une grupos superpuestos, abarca sus límites y separa textos con `\N`. |
 | Join Overlap Sentences | Une grupos superpuestos como oración en orden de filas; conserva la primera como base y amplía el final. |
 | Divide by `\N` | Divide en cada salto existente. |
@@ -173,7 +173,7 @@ Cuando Chrono reparte la duración según la longitud del texto, reserva al meno
 | Sort Odd Even | Ordena según el valor numérico par o impar de Effect. |
 | Count CPS | Muestra CPS promedio. |
 | Import Text | Sustituye las filas seleccionadas por orden e inserta las que sobren. El texto simple conserva los tiempos de destino. Las filas ASS completas aportan sus tiempos. |
-| Kite Timing | Aplica márgenes adaptables, encadenado y protección de bordes con los valores de Config. |
+| Kite Timing | Ajusta márgenes y encadenado en las filas seleccionadas. Conserva los tiempos de las filas vecinas que quedan fuera de la selección. |
 | Align to First Start | Desplaza desde la segunda fila para alinear su inicio al de la primera, conservando las distancias relativas. |
 | Start Snap Back / Start Snap Forward | Ajusta el inicio al fotograma clave anterior o siguiente. |
 | End Snap Back / End Snap Forward | Ajusta el final al fotograma clave anterior o siguiente. |
@@ -187,7 +187,7 @@ Cuando Chrono reparte la duración según la longitud del texto, reserva al meno
 
 ## Data Import
 
-Usa el texto pegado en su cuadro. Vacío omite la sección.
+Pega filas ASS completas en Data Import. Si dejas el cuadro vacío, se omite la sección. Los cuatro modos por solapamiento omiten eventos comentados. Import Text omite dibujos. Import Tags combina dibujos con dibujos y texto con texto. Los identificadores de datos extra pertenecen al archivo de origen y no se copian.
 
 | Opción | Función |
 | --- | --- |
@@ -196,7 +196,7 @@ Usa el texto pegado en su cuadro. Vacío omite la sección.
 | Import Actor | Copia el actor de la línea con mayor solapamiento entre las que tienen actor. |
 | Import Tags | Combina las etiquetas iniciales con las de la línea de mayor solapamiento positivo. En caso de empate, usa la primera que se pegó. |
 | Import Lines | Sustituye cada diálogo seleccionado por una copia del grupo ASS completo. Cada copia toma los tiempos de su destino y conserva los campos de origen, incluidos comentarios, etiquetas y espacios. |
-| Song Sync | Usa una línea Comment de capa 50 como referencia de sincronización. Añade el Effect de la línea seleccionada a cada línea importada y conserva el de origen. |
+| Song Sync | Alinea el grupo con la referencia Comment de capa 50. Añade el Effect de la fila elegida a los efectos ordinarios y conserva efectos funcionales como Banner y Scroll. Si hay distintas referencias de tiempo o alguna fila empezaría antes de 0 ms, cancela la importación. |
 | Same Layers | Limita Import Effects, Import Text, Import Actor e Import Tags a las líneas de la misma capa. |
 | Text as {...} | En la interfaz en español se llama **Texto en {...}**. Encierra en un comentario cada texto que añade Import Text. |
 
@@ -208,7 +208,7 @@ Para **Import Lines** (**Importar líneas**), pega filas ASS completas. Las casi
 
 - Para exportar [After Effects Keyframes](RheaSigns.md#after-effects-keyframes), abre **Rhea Signs** y elige la acción en **Toolbox**.
 - **Text Replacer**: sustituye texto visible conservando etiquetas.
-- **mpv QC**: lee `[hh:mm:ss.ms] [Type] Observation {suggested text}`. Añade `[QC: …]` a Effect y la sugerencia como comentario en el texto. La tolerancia se expresa en milisegundos.
+- **mpv QC** lee `[hh:mm:ss.ms] [Tipo] Observación {sugerencia}`. Añade la nota a Effect y la sugerencia de texto como comentario. Con tolerancia cero incluye el instante inicial y excluye el final. Las sugerencias con etiquetas quedan en la nota.
 - **Text and Tag Cleanup**: elimina los signos, espacios, comentarios y etiquetas elegidos.
 - **Final Data**: edita título y créditos, con limpieza opcional de todo el archivo.
 
@@ -231,7 +231,9 @@ Pega ocho líneas en **Final Data** en el orden indicado. Deja una línea en bla
 
 **Añadir episodio desde el nombre del archivo** requiere un archivo guardado con número de episodio y un título que no esté vacío. Reconoce `SxxExx`, omite los sufijos de resolución y hash entre corchetes y conserva los números de episodio largos. **Guardar** aplica los cambios. **Cancelar** deja las propiedades intactas.
 
-**Limpiar todo el archivo de subtítulos** retira rutas del proyecto, datos extra, eventos comentados y comentarios internos; vacía Actor y Effect y elimina diálogos vacíos. Afecta a todos los eventos. Conserva una copia editable si esos campos contienen notas necesarias. La limpieza se puede cancelar y restaura el archivo si falla.
+**Limpiar todo el archivo de subtítulos** elimina eventos comentados, comentarios internos, diálogos vacíos y datos extra de los eventos. Vacía Actor y Effect, salvo los efectos Banner y Scroll. Conserva el texto que empieza transparente, los dibujos y los espacios duros.
+
+Trabaja en una copia si los comentarios contienen fuentes de karaoke o notas de sincronía. Aegisub puede volver a escribir las rutas de medios vinculados al guardar. Revisa el archivo guardado antes de compartirlo.
 
 ## Ejemplos y límites
 
@@ -253,11 +255,11 @@ Abre **Joinator** y elige qué texto conservar.
 - **No Inner ...:** une y retira los puntos suspensivos internos.
 - **One Phrase:** cambia puntos entre oraciones por comas y baja la inicial siguiente: `Hola. ¿Cómo estás?` → `Hola, ¿cómo estás?`. También acepta una sola fila. Conserva abreviaturas comunes, decimales, siglas y puntos suspensivos; revisa los nombres propios.
 
-Todos conservan los demás campos de la primera fila y abarcan el inicio mínimo y el final máximo. El orden del texto es el orden de filas.
+Todos conservan los demás campos de la primera fila y abarcan el inicio mínimo y el final máximo. El texto sigue el orden de las filas. Join, No Inner ... y One Phrase se detienen si encuentran un dibujo o si la unión descartaría texto oculto.
 
 **Smart → Smart Split** usa una forma de onda de Wave2json. Pulsa **Examinar...** para elegir el archivo JSON. Marca **Recargar onda** si cambiaste su contenido. **Continuo** conserva los extremos y corta en el centro de cada pausa. **Raw** ajusta cada frase a la voz. Pulsa **Dividir** y revisa las marcas `[CS-*]` en Effect para localizar cortes dudosos. Smart Split omite dibujos, karaoke y animaciones temporales. **Smart Break** equilibra el ancho visual y las pausas sin alterar los saltos existentes.
 
-**Karaoke → Shift Following Lines** desplaza en bloque los diálogos que están debajo de la línea activa, incluidos los comentarios. El primero empieza **100 ms** después del final de la línea activa. Se conservan el orden, las duraciones y la separación entre líneas. Si algún tiempo quedara en negativo, la operación se cancela.
+**Karaoke → Shift Following Lines** desplaza en bloque las filas que están debajo de la activa, incluidos los comentarios. La primera empieza **100 ms** después del final de la activa. Conserva el orden, las duraciones y la separación. Si algún tiempo quedara en negativo, cancela el desplazamiento. Incluye la fila activa en la selección. Ejecuta por separado las acciones que reordenen, dividan o borren filas.
 
 
 **Normalize Stutter** normaliza las iniciales repetidas y aplica tartamudeo a las líneas con `[TT]`; es una acción directa.

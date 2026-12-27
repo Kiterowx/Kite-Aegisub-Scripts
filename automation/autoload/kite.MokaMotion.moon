@@ -4,15 +4,15 @@ initializeScript = ->
   export script_name = "Moka Motion"
   export script_description = "Apply Mocha motion, masks and perspective to subtitles"
   export script_author = "Kiterow"
-  export script_version = "3.8.3"
+  export script_version = "3.8.4"
   export script_namespace = "kite.MokaMotion"
 
   DependencyControl = require "l0.DependencyControl"
   depctrl = DependencyControl{
     feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"
     {
-      {"kite.MotionEngine", version: "3.9.3", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-      {"kite.UI", version: "2.0.5", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+      {"kite.MotionEngine", version: "3.9.4", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+      {"kite.UI", version: "2.0.6", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
     }
   }
   Core, KiteUI = depctrl\requireModules!

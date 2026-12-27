@@ -1,4 +1,4 @@
-# Kiri-Shot 1.0.1
+# Kiri-Shot 1.0.2
 
 English | [Español](es/KiriShot.md) | [Index](../README.md#documentation)
 

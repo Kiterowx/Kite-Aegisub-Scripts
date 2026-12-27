@@ -1,8 +1,8 @@
-# Hotkeys 2.0.5
+# Hotkeys 2.0.6
 
 [English](../Hotkeys.md) | Español | [Índice](../../README.es.md#documentación)
 
-Hotkeys permite consultar acciones, gestionar favoritos, migrar atajos y editar preferencias compartidas. Sus entradas predeterminadas son **: Kite Hotkeys :/Sync** y **: Kite Hotkeys :/Config**. La raíz guardada o un menú personalizado de DependencyControl pueden cambiar su ubicación. Hotkeys requiere `kite.UI` 2.0.5 o posterior.
+Hotkeys permite consultar acciones, gestionar favoritos, migrar atajos y editar preferencias compartidas. Sus entradas predeterminadas son **: Kite Hotkeys :/Sync** y **: Kite Hotkeys :/Config**. La raíz guardada o un menú personalizado de DependencyControl pueden cambiar su ubicación. Hotkeys requiere `kite.UI` 2.0.6 o posterior.
 
 ## Sincronizar atajos existentes
 
@@ -28,4 +28,4 @@ Para activar el favorito, recarga Automation. Si falta el script de origen, el f
 
 **Settings** muestra los espacios de nombres y sus secciones. Selecciona una y pulsa Edit para cambiar sus valores JSON. Conserva claves y tipos: el JSON inválido o los cambios de estructura se rechazan sin perder el borrador. Save guarda la sección; Back vuelve sin guardarla. Puede ser necesario reabrir o recargar la macro propietaria para que lea los valores nuevos.
 
-Hotkeys guarda los ajustes y los favoritos en `kite.settings.json`. Hephaestus guarda su lista de comandos en una caché aparte. Puedes usar los demás scripts sin instalar Hotkeys.
+Hotkeys guarda los ajustes y los favoritos en `kite.settings.json`. Cuando Hotkeys está instalado, Hephaestus lee los favoritos del perfil de Aegisub y comparte su lista de comandos en `cache/kite.actions`. Cada herramienta de Hephaestus guarda sus preferencias en `Hephaestus/config`. Puedes usar los demás scripts sin instalar Hotkeys.

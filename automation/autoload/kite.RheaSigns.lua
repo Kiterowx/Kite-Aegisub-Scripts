@@ -4,7 +4,7 @@ package.preload["Yutils"] = package.preload["Yutils"] or function() return requi
 script_name        = "Rhea Signs"
 script_description = "Edit signs, masks, drawing paths and perspective planes"
 script_author      = "Kiterow"
-script_version     = "3.1.0"
+script_version     = "3.1.1"
 script_namespace   = "kite.RheaSigns"
 local rheaZeroEpsilon = 1e-9
 local rheaDimensionEpsilon = 0.0001
@@ -34,22 +34,22 @@ local depRec = DependencyControl{
         { "a-mo.Line", version = "1.5.3",
           url  = "https://github.com/TypesettingTools/Aegisub-Motion",
           feed = "https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json" },
-        { "kite.Core", version = "2.1.0",
+        { "kite.Core", version = "2.1.2",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.UI", version = "2.0.5",
+        { "kite.UI", version = "2.0.6",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.PyBridge", version = "2.0.5",
+        { "kite.PyBridge", version = "2.0.6",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.EventOps", version = "1.4.1",
+        { "kite.EventOps", version = "1.4.3",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.ShapeOptimizer", version = "2.0.2",
+        { "kite.ShapeOptimizer", version = "2.0.3",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.AssContext", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        { "kite.AssContext", version = "2.1.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
         { "arch.Util", version = "0.1.0", feed= "https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"},
         { "arch.Math", version = "0.1.10",
           url = "https://github.com/TypesettingTools/arch1t3cht-Aegisub-Scripts",
@@ -3058,17 +3058,24 @@ local function pngReader()
 
     local function native_reader()
         local hash = DependencyControl.Hash
-        if not hash or ffi.os ~= "Windows" or ffi.arch ~= "x64" then return end
+        if not hash then return end
+        local libraries = {
+            ["Windows-x64"]={"lodepng.dll","d4d4296926aa5cdce6302e53b584faa96061f236"},
+            ["Linux-x64"]={"liblodepng.so","22a58b4cce2f202c7e96d3518fa35868793aac43"},
+            ["OSX-arm64"]={"liblodepng.dylib","3d112ff2e7d5ff1b93c44415003800e6e701e07f"},
+        }
+        local build = libraries[ffi.os .. "-" .. ffi.arch]
+        if not build then return end
         local root = LineOps.decodedPath("?user")
         if not root then return end
         local png
         for _,item in ipairs({
-            {"zimg/main","d4d4296926aa5cdce6302e53b584faa96061f236"},
-            {"ILL/IMG","61a65e04b034ee094637e23720718791ca1865f5"}
+            {"zimg/main",build[2]},
+            {"ILL/IMG",ffi.os=="Windows" and "61a65e04b034ee094637e23720718791ca1865f5"}
         }) do
-            local path = root .. "/automation/include/" .. item[1] .. "/lodepng/lodepng/lodepng.dll"
+            local path = root .. "/automation/include/" .. item[1] .. "/lodepng/lodepng/" .. build[1]
             local file = PyBridge.readFile(path)
-            if file and hash.verify(hash.HashType.Sha1,file,item[2]) then
+            if file and item[2] and hash.verify(hash.HashType.Sha1,file,item[2]) then
                 local ok,lib = pcall(ffi.load,path)
                 if ok then png = lib break end
             end
@@ -3079,7 +3086,7 @@ local function pngReader()
                                            const unsigned char *, size_t, int, unsigned);
             void free(void *);
         ]]
-        local crt = ffi.load("msvcrt")
+        local crt = ffi.os=="Windows" and ffi.load("msvcrt") or ffi.C
         return function(bytes,w,h,shape)
             local data = ffi.new("unsigned char *[1]")
             local size = ffi.new("unsigned[2]")

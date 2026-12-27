@@ -21,11 +21,11 @@ La tabla incluye las dependencias declaradas directamente y las que llegan a tra
 | [Selesub](Selesub.md) | **aka.command**, **ASS Parser** |
 | [Kiri-Shot](KiriShot.md) | **LineCollection**, **aka.command**, **ASSFoundation**, **ASS Parser**, **Yutils (tstools)** |
 | [Zheus Color](Zheus.md) | **aka.command** |
-| [Hephaestus](Hephaestus.md) | **ZF main**, **LineCollection**, **Tags**, **aka.command**, **ArchMath**, **Perspective**, **Util**, **ASSFoundation**, **dkjson**, **Yutils (tstools)** |
+| [Hephaestus](Hephaestus.md) | El [paquete sin conexión](HephaestusInstall.md) incluye sus dependencias privadas. |
 
 Para [AddTexture](AddTexture.md), instala **Rhea Signs**. Rhea 3.1.0 requiere **ArchMath** 0.1.10 y **ZF main** 2.3.0 como mínimo.
 
-Aegisub incluye `karaskel`, `utils`, `aegisub.*`, LPeg y MoonScript. Conserva el paquete completo de LuaJSON (`json`) para Timing y Gradient Row. DependencyControl incluye `l0.dkjson`. El alias `Yutils` apunta a `tstools.Yutils` cuando ningún otro cargador lo ha registrado. **ASSFoundation** usa **SubInspector**. Gradient Row lo necesita para **Refit Gradient**.
+Aegisub incluye `karaskel`, `utils`, `aegisub.*`, LPeg y MoonScript. DependencyControl incluido en el ZIP resuelve `json` mediante `l0.dkjson`. Otra biblioteca JSON solo hace falta si falta ese alias. El alias `Yutils` apunta a `tstools.Yutils` cuando ningún otro cargador lo ha registrado. **ASSFoundation** usa **SubInspector**. Gradient Row lo necesita para **Refit Gradient**.
 
 ## Catálogos de terceros
 
@@ -61,15 +61,14 @@ En **DependencyControl → Install Script**, usa **Modules:** para las bibliotec
 
 | Módulo | Versión | Función |
 | --- | --- | --- |
-| `kite.Core` | 2.1.0 | Primitivas, texto ASS y `Core.LineOps`. |
-| `kite.UI` | 2.0.5 | Diálogos, acciones, atajos y `UI.Settings`. |
-| `kite.PyBridge` | 2.0.5 | Procesos, archivos y `PyBridge.Media`. |
-| `kite.AssContext` | 2.1.0 | Estado ASS, evaluación temporal y `AssContext.Color`. |
-| `kite.ShapeOptimizer` | 2.0.2 | Optimización geométrica y `ShapeOptimizer.AssDrawing`. |
-| `kite.EventOps` | 1.4.1 | Operaciones sobre eventos, limpieza y Final Data. |
-| `kite.Timing` | 1.5.4 | Detección de voz, análisis de ondas, reconstrucción de subtítulos y traducción de la interfaz para Chrono Suite y Audio de Hephaestus. |
-| `kite.Automatons` | 2.2.1 | Gestiona la instalación, los ajustes y el diagnóstico de Hephaestus. Proporciona fotogramas de Aegisub a los editores y registra los comandos de Warp. |
-| `kite.MotionEngine` | 3.9.3 | Motor común de Moka Motion y Motion de Hephaestus. |
+| `kite.Core` | 2.1.2 | Primitivas, texto ASS y `Core.LineOps`. |
+| `kite.UI` | 2.0.6 | Diálogos, acciones, atajos y `UI.Settings`. |
+| `kite.PyBridge` | 2.0.6 | Procesos, archivos y `PyBridge.Media`. |
+| `kite.AssContext` | 2.1.1 | Estado ASS, evaluación temporal y `AssContext.Color`. |
+| `kite.ShapeOptimizer` | 2.0.3 | Optimización geométrica y `ShapeOptimizer.AssDrawing`. |
+| `kite.EventOps` | 1.4.3 | Operaciones sobre eventos, limpieza y Final Data. |
+| `kite.Timing` | 1.5.5 | Detección de voz, análisis de ondas, reconstrucción de subtítulos y traducción de la interfaz para Chrono Suite y Audio de Hephaestus. |
+| `kite.MotionEngine` | 3.9.4 | Motor común de Moka Motion y Motion de Hephaestus. |
 
 ## API compartida
 
@@ -84,4 +83,4 @@ En **DependencyControl → Install Script**, usa **Modules:** para las bibliotec
 
 ## Hephaestus
 
-La [guía de instalación en Windows](HephaestusInstall.md) describe el ejecutable de Hephaestus y sus componentes.
+La [guía de instalación](HephaestusInstall.md) describe el ejecutable de Hephaestus y sus componentes.

@@ -1,4 +1,4 @@
-# Chrono Suite 1.8.3
+# Chrono Suite 1.8.5
 
 
 English | [Español](es/ChronoSuite.md) | [Index](../README.md#documentation)
@@ -56,7 +56,7 @@ Each preset applies the thresholds defined in Config → Audit Presets and write
 ## Audit numeric fields
 
 - **Short (ms) / Long (ms):** minimum and maximum duration thresholds.
-- **Twin KF (ms):** distance for identifying two lines touching the same keyframe.
+- **Twin KF (ms)** looks for a second keyframe within this distance when a line edge already falls on a keyframe.
 - **Miss KF (ms):** distance for identifying a missed keyframe.
 - **Overtime (ms):** threshold exclusive to the Overtime preset.
 - **Min CPS / Max CPS:** reading speed range.
@@ -176,8 +176,8 @@ Each section offers an independent dropdown. An empty value skips that section d
 - Bidirectional Snapping: snaps both start and end to the nearest keyframe within the configured frame range.
 - Remove Honorifics: wraps Japanese honorifics in {…} comment blocks so they stay in the source but disappear from the visual render.
 - Caption Clarifier: standardizes caption brackets and indications.
-- Complete Sentences: joins an incomplete line with the next line when the next text starts lowercase. Overlaps or non-lowercase continuations are marked as [POSSIBLE-JOIN] instead.
-- Erase Blank Lines: deletes blank lines.
+- **Complete Sentences** joins compatible selected rows when an unfinished sentence continues in lowercase. Review [POSSIBLE-JOIN] when an overlap or a change of formatting prevents the join.
+- **Erase Blank Lines** removes rows with only spaces or line breaks. It keeps hard spaces, tags, comments and rows with Actor, Effect or attached data.
 - Current Frame to Effect: appends the current video-frame number to Effect.
 - Copy Fold: displays ASS event rows from the fold containing the first selected line for copying, then selects that fold.
 
@@ -189,7 +189,7 @@ When Chrono divides the duration by text length, it reserves at least one ASS ce
 - Split by Comma: splits the line by comma.
 - Pivot \N: shifts the \N break within the line.
 - Remove \N: removes every \N from the line, collapsing whitespace.
-- Join Same Text: joins adjacent lines with identical text.
+- **Join Same Text** joins adjacent selected rows whose text, style, layer, margins, Actor, Effect and attached data match.
 - Join Overlaps: joins selected groups whose times overlap, expands the kept line to the group bounds, and preserves each source text separated by \N.
 - Join Overlap Sentences: joins selected overlapping groups in grid order as one sentence, keeps the first grid line as base, and extends the end time to the group end.
 - Divide by \N: splits the line on every existing \N break.
@@ -203,7 +203,7 @@ When Chrono divides the duration by text length, it reserves at least one ASS ce
 - Sort Odd Even: sorts by the numeric value of the Effect field (odd and even).
 - Count CPS: shows the average CPS across the selection.
 - **Import Text** replaces selected rows in order and inserts any extra rows after the selection. Plain text keeps the destination times. Complete ASS rows carry their own times.
-- Kite Timing: applies the Kite Timing algorithm (adaptive lead-in and lead-out, chaining, and edge protection) using the values from Config.
+- **Kite Timing** adjusts lead-in, lead-out and chaining on selected rows. It keeps neighboring rows outside the selection in place.
 - Align to First Start: shifts from the second selected row to align its start to the first row, retaining relative spacing.
 - Start Snap Back: snaps the start to the previous keyframe.
 - Start Snap Forward: snaps the start to the next keyframe.
@@ -222,7 +222,7 @@ When Chrono divides the duration by text length, it reserves at least one ASS ce
 
 ## Data Import
 
-The import source is the text pasted into the Data Import box. An empty box skips this section.
+Paste complete ASS event rows into Data Import. An empty box skips this section. The four overlap modes skip comment events. Import Text skips drawings. Import Tags matches drawings to drawings and text to text. Extradata IDs refer to the original file and are not copied.
 
 | Option | Result |
 | --- | --- |
@@ -231,7 +231,7 @@ The import source is the text pasted into the Data Import box. An empty box skip
 | Import Actor | Copy the nonempty actor with the greatest time overlap. |
 | Import Tags | Merge the initial tags from the source with the greatest positive overlap. The first pasted source wins a tie. |
 | Import Lines | Replace each selected dialogue with a copy of the entire pasted ASS group. Every copy takes its destination times and keeps the source fields, including comments, tags and spaces. |
-| Song Sync | Use a Comment event on layer 50 as the synchronization point. Add the selected line’s Effect to each imported event and keep its existing Effect. |
+| Song Sync | Align each group to one sync time marked by a layer 50 Comment. The selected Effect is added to ordinary effects. Functional effects such as Banner and Scroll stay intact. Conflicting sync times or a negative start cancel the import. |
 | Same Layers | Restrict Import Effects, Import Text, Import Actor and Import Tags to matching layers. |
 | Text as {...} | Wrap each addition from Import Text in a comment block. The checkbox reads **Texto en {...}** in Spanish and **Texto em {...}** in Portuguese. |
 
@@ -243,9 +243,9 @@ The import source is the text pasted into the Data Import box. An empty box skip
 
 - To export [After Effects Keyframes](RheaSigns.md#after-effects-keyframes), open **Rhea Signs** and choose the action under **Toolbox**.
 - **Text Replacer:** replaces visible text while preserving override tags.
-- **mpv QC:** reads notes exported from mpvQC in the format [hh:mm:ss.ms] [Type] Observation {suggested text}. The observation is written as [QC: …] in Effect and the suggestion is inserted as a comment block in the dialogue. Tolerance is defined in milliseconds.
+- **mpv QC** reads `[hh:mm:ss.ms] [Type] Observation {suggested text}`. It puts the note in Effect and plain suggestions in inline comments. With zero tolerance the timestamp must fall at or after the start and before the end. Suggestions containing tags stay in the note.
 - **Text and Tag Cleanup:** removes selected visible signs, spacing tokens, comments, and known override tags without toggling them back on when absent.
-- **Final Data:** edits script credits and title. The optional cleanup affects the whole file, removing project paths, extradata, comments, Actor, Effect and empty dialogue lines.
+- **Final Data** edits the title and credits. Optional cleanup applies to the entire file.
 
 ## Config
 
@@ -276,7 +276,9 @@ Paste eight lines into **Final Data** in this order. Leave a blank line for any 
 
 **Add episode from filename** needs a saved subtitle file with an episode number and a nonempty title. It recognizes `SxxExx`, ignores bracketed resolution and hash suffixes and keeps long episode numbers. **Save** applies the changes. **Cancel** leaves the properties unchanged.
 
-With **Clean the whole subtitle file**, the shared EventOps operation also removes project path metadata, extradata, comment events and inline comments, clears Actor and Effect, and removes empty dialogue. This affects all events. Keep an editable working copy if those fields carry timing notes or workflow metadata.
+**Clean the whole subtitle file** removes comment events, inline comments, empty dialogue and event extradata. It clears Actor and Effect but retains Banner and Scroll. Text that starts transparent, drawings and hard spaces remain in place.
+
+Use a copy when comments contain karaoke sources or timing notes. Aegisub may write linked media paths again when you save. Check the saved file before sharing it.
 
 ## Worked examples and boundaries
 
@@ -298,11 +300,11 @@ Open **Joinator** and choose the text to keep.
 - **No Inner ...:** joins and removes internal ellipses.
 - **One Phrase:** changes sentence periods to commas and lowers the next initial: `Hola. ¿Cómo estás?` → `Hola, ¿cómo estás?`. Also accepts one row. Protects common abbreviations, decimals, acronyms and ellipses; review proper names.
 
-All modes keep the first row's other fields and span the earliest start and latest end. Text follows subtitle row order.
+All modes keep the first row's other fields and span the earliest start and latest end. Text follows grid order. Join, No Inner ... and One Phrase stop if a row contains a drawing or if the join would discard hidden text.
 
 **Smart → Smart Split** uses a Wave2json waveform. Choose **Examinar...** to select the JSON file. Check **Recargar onda** if you replaced its contents. **Continuo** keeps the outer times and splits at the midpoint of each pause. **Raw** trims each phrase to speech. Choose **Dividir** and review `[CS-*]` markers in Effect for uncertain cuts. Smart Split skips drawings, karaoke and timed animation. **Smart Break** balances line width and pauses while preserving existing line breaks.
 
-**Karaoke → Shift Following Lines** shifts all dialogue events below the active row, including comments, as a group. The first starts **100 ms** after the active line ends. Row order, durations and spacing are preserved. If a time would become negative, the operation stops without changing any lines.
+**Karaoke → Shift Following Lines** shifts the rows below the active row as a group, including comments. The first starts **100 ms** after the active row ends. The shift preserves order, durations and spacing and stops if a time would become negative. Include the active row in the selection. Run actions that reorder, split or delete rows separately.
 
 
 **Normalize Stutter** normalizes repeated initials and applies stutter to `[TT]` lines. It is a direct action.

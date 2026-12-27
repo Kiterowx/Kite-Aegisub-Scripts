@@ -14,7 +14,7 @@ Abre una tarea de **Capturas** o **Recorte** en [Kiri-Shot](KiriShot.md).
 4. En **Ajustes**, selecciona FFmpeg o deja `ffmpeg` para buscarlo en `PATH`. Al regresar se conserva el borrador, incluida la lista de fotogramas.
 5. Pulsa **Capturar PNG**. El informe muestra ubicación de salida, errores y líneas omitidas.
 
-En Windows, PyBridge supervisa FFmpeg sin consola visible y permite cancelar. Se comprueban tanto su resultado como los PNG generados.
+PyBridge supervisa FFmpeg y permite cancelar durante la captura. La macro comprueba el resultado del proceso y los PNG generados.
 
 ## Modos de captura
 
@@ -98,7 +98,7 @@ Las opciones y FFmpeg se guardan en los [ajustes compartidos de Kiri-Shot](KiriS
 
 Las máscaras temporales y PNG alfa intermedios se eliminan después de cada captura, también si hay error. Una captura fallida retira su PNG parcial, pero las ya completadas se conservan. Una secuencia interrumpida puede dejar archivos completos o parciales y no se informa como terminada. Los ASS temporales se retiran en las rutas de error y cancelación previstas.
 
-La supervisión de Windows conserva rutas Unicode y patrones literales como `%06d`. Fuera de Windows, el ejecutor alternativo puede responder a la cancelación solo entre llamadas a procesos.
+El supervisor conserva las rutas Unicode y los patrones literales como `%06d`. En Linux y macOS entrega cada argumento por separado mediante `posix_spawn`.
 
 ## Requisitos
 

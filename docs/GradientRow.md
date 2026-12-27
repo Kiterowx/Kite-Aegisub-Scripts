@@ -1,4 +1,4 @@
-# Gradient Row 2.0.0
+# Gradient Row 2.0.1
 
 English | [Español](es/GradientRow.md) | [Index](../README.md#documentation)
 

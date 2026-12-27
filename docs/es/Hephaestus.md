@@ -1,4 +1,4 @@
-# Hephaestus 2.2.1
+# Hephaestus 2.4.0
 
 [English](../Hephaestus.md) | Español | [Índice](../../README.es.md#documentación)
 
@@ -18,7 +18,7 @@ Hephaestus reúne siete herramientas en **Automation → Hephaestus → Automata
 
 ## Instalación
 
-Usa el [instalador para Windows x64](HephaestusInstall.md) que corresponda a la versión de la macro. Elige **Install all** para instalar las siete herramientas, sus modelos y la macro.
+Usa el [instalador de tu plataforma](HephaestusInstall.md) para la versión 2.4.0. **Install all** instala las siete herramientas y el perfil Fast. Quality admite la importación de pesos locales.
 
 ## Warp
 

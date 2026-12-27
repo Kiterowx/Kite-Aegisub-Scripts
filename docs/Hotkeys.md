@@ -1,8 +1,8 @@
-# Hotkeys 2.0.5
+# Hotkeys 2.0.6
 
 English | [Español](es/Hotkeys.md) | [Index](../README.md#documentation)
 
-Use Hotkeys to browse actions, manage favorites, migrate shortcuts and edit shared settings. The default entries are **: Kite Hotkeys :/Sync** and **: Kite Hotkeys :/Config**. A saved menu root or a custom DependencyControl menu can change where these entries appear. Hotkeys requires `kite.UI` 2.0.5 or later.
+Use Hotkeys to browse actions, manage favorites, migrate shortcuts and edit shared settings. The default entries are **: Kite Hotkeys :/Sync** and **: Kite Hotkeys :/Config**. A saved menu root or a custom DependencyControl menu can change where these entries appear. Hotkeys requires `kite.UI` 2.0.6 or later.
 
 ## Sync existing assignments
 
@@ -28,4 +28,4 @@ Reload Automation to activate the favorite. If the source script is missing, the
 
 **Settings** opens the shared store's section list. Select a namespace/section and Edit its JSON values. Keep the existing keys and value types; invalid JSON or structural changes are rejected while the draft stays available for correction. Save writes the selected section; Back returns without saving that draft. The owning script reads the updated values when its settings flow reloads them, so a script may need to be reopened/reloaded.
 
-Hotkeys saves settings and favorites in `kite.settings.json`. Hephaestus keeps its command list in a separate cache. You can use the other scripts without installing Hotkeys.
+Hotkeys saves settings and favorites in `kite.settings.json`. When Hotkeys is installed, Hephaestus reads favorites from the Aegisub profile and shares its command list through `cache/kite.actions`. Each Hephaestus tool keeps its preferences in `Hephaestus/config`. You can use the other scripts without installing Hotkeys.

@@ -1,4 +1,4 @@
-# Obake 0.5.0
+# Obake 0.5.1
 
 [English](../Obake.md) | Español | [Índice](../../README.es.md#documentación)
 

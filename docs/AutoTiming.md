@@ -27,7 +27,7 @@ Choose a task, select the input file and track, then choose **Output folder** an
 | Task | Output and options |
 | --- | --- |
 | Waveform | Export the full track with **Full audio**, one interval with **Selected span**, or a file for each selected event with **Each line**. |
-| Separate vocals | Choose **Fast** or **Quality** and save as **Opus** or **WAV**. Install the corresponding vocal profile first. |
+| Separate vocals | Choose **Fast** or **Quality** and save as **Opus** or **WAV**. Fast is included. For Quality, use **Settings → Import model** with the original BS-RoFormer 317 checkpoint. |
 | Signals | Generate voice and energy data for Busy. Audio includes Silero VAD. |
 | Keyframes | Select the video track open in Aegisub and export a v1 log of scene cuts. |
 | All files | Include waveforms, signals, vocals and keyframes. Select both the audio and video sources and a vocal profile. |

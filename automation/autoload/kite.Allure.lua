@@ -2,7 +2,7 @@ local function initializeScript()
 script_name = "Allure"
 script_description = "Reusable ASS styling and pivot-aware sign posing"
 script_author = "Kiterow"
-script_version = "1.2.9"
+script_version = "1.2.10"
 script_namespace = "kite.Allure"
 
 local DependencyControl = require("l0.DependencyControl")
@@ -15,20 +15,20 @@ local depRec = DependencyControl({
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        { "kite.Core", version = "2.1.0",
+        { "kite.Core", version = "2.1.2",
           url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.PyBridge", version = "2.0.5",
+        { "kite.PyBridge", version = "2.0.6",
           url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
         { "l0.dkjson", version = "0.8.0",
           url = "https://github.com/TypesettingTools/DependencyControl",
-          feed = "https://raw.githubusercontent.com/TypesettingTools/DependencyControl/master/DependencyControl.json" },
+          feed = "https://raw.githubusercontent.com/TypesettingTools/DependencyControl/publish/DependencyControl.json" },
         { "aegisub.re" },
-        { "kite.UI", version = "2.0.5",
+        { "kite.UI", version = "2.0.6",
           url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.AssContext", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        { "kite.AssContext", version = "2.1.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
     },
 })
 local KiteCore, PyBridge, json, Re, KiteUI, AssContext = depRec:requireModules()

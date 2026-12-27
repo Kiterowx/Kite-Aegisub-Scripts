@@ -1,4 +1,4 @@
-# Cliptomaniac 0.5.0
+# Cliptomaniac 0.5.1
 
 English | [Español](es/Cliptomaniac.md) | [Index](../README.md#documentation)
 

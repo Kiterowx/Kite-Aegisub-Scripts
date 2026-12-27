@@ -1,4 +1,4 @@
-# Allure 1.2.9
+# Allure 1.2.10
 
 English | [Español](es/Allure.md) | [Index](../README.md#documentation)
 

@@ -5,7 +5,7 @@ initializeScript = ->
   export script_description = "Clip toolbox for measuring, transforming, reshaping, fitting, and projecting ASS clips."
   export script_author = "Kiterow"
   export script_namespace = "kite.Cliptomaniac"
-  export script_version = "0.5.0"
+  export script_version = "0.5.1"
 
   local ZF, ASS, ArchPerspective, KiteCore, Util, AMLine, LineOps, depctrl, logger
   Core = {}
@@ -22,16 +22,16 @@ initializeScript = ->
           feed: "https://raw.githubusercontent.com/TypesettingTools/ASSFoundation/master/DependencyControl.json"}
         {"arch.Perspective", version: "1.2.1", url: "https://github.com/TypesettingTools/arch1t3cht-Aegisub-Scripts",
           feed: "https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"}
-        {"kite.Core", version: "2.1.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+        {"kite.Core", version: "2.1.2", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-        {"kite.UI", version: "2.0.5", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+        {"kite.UI", version: "2.0.6", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
         {"arch.Util", version: "0.1.0", url: "https://github.com/TypesettingTools/arch1t3cht-Aegisub-Scripts",
           feed: "https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"}
         {"a-mo.Line", version: "1.5.3", url: "https://github.com/TypesettingTools/Aegisub-Motion",
           feed: "https://raw.githubusercontent.com/TypesettingTools/Aegisub-Motion/DepCtrl/DependencyControl.json"}
-        {"kite.AssContext", version: "2.1.0", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-        {"kite.PyBridge", version: "2.0.5", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+        {"kite.AssContext", version: "2.1.1", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+        {"kite.PyBridge", version: "2.0.6", feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
       }
   }
   _, ZF, ASS, ArchPerspective, KiteCore, Core.UI, Util, AMLine, AssContext, PyBridge = depctrl\requireModules!

@@ -1,20 +1,20 @@
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
     name = "kite.EventOps",
-    version = "1.4.1",
+    version = "1.4.3",
     description = "Shared dialogue-event transformations for Kite macros",
     author = "Kiterow",
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     moduleName = "kite.EventOps",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        {"kite.Core", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.Core", version = "2.1.2", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.UI", version = "2.0.6", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
     },
 })
 local Core, KiteUI = depctrl:requireModules()
 
-local moduleVersion = "1.4.1"
+local moduleVersion = "1.4.3"
 local EventOps = { VERSION = moduleVersion, version = moduleVersion }
 
 local LineOps = Core.LineOps
@@ -299,12 +299,14 @@ EventOps.shuffleLineText = shuffleLineText
 
 EventOps.properties = (function()
 local fields={"Title","Original Script","Original Translation","Original Editing","Original Timing","Synch Point","Script Updated By","Update Details"}
+local fieldNames={}
+for _,field in ipairs(fields) do fieldNames[field:lower()]=field end
 local projectKeys={}
-for _,key in ipairs({"Last Style Storage","Audio File","Video File","Video AR Mode","Video AR Value","Video Zoom Percent","Video Position","Scroll Position","Active Line","Automation Scripts","Keyframes File","Timecodes File","Audio URI","Video URI"}) do projectKeys[key]=true end
+for _,key in ipairs({"Last Style Storage","Audio File","Video File","Video AR Mode","Video AR Value","Video Zoom Percent","Video Position","Scroll Position","Active Line","Automation Scripts","Keyframes File","Timecodes File","Audio URI","Video URI"}) do projectKeys[key:lower()]=true end
 local labels={
-    en={title="Final Data",save="Save",cancel="Cancel",episode="Add episode from filename",clean="Clean the whole subtitle file",hint="Cleanup removes project paths, extradata, comments, Actor, Effect and empty dialogue lines.",missing="Save the subtitle with an episode number in its filename first.",empty="Enter a title before adding an episode.",fields={"Title","Original script","Translation","Editing","Timing","Sync point","Updated by","Update details"}},
-    es={title="Final Data",save="Guardar",cancel="Cancelar",episode="Añadir episodio desde el nombre del archivo",clean="Limpiar todo el archivo de subtítulos",hint="La limpieza quita rutas del proyecto, extradata, comentarios, Actor, Effect y líneas de diálogo vacías.",missing="Guarda el subtítulo con un número de episodio en su nombre.",empty="Escribe un título antes de añadir el episodio.",fields={"Título","Guion original","Traducción","Edición","Tiempos","Punto de sincronía","Actualizado por","Detalles de actualización"}},
-    pt={title="Final Data",save="Salvar",cancel="Cancelar",episode="Adicionar episódio pelo nome do arquivo",clean="Limpar todo o arquivo de legendas",hint="A limpeza remove caminhos do projeto, extradata, comentários, Actor, Effect e linhas de diálogo vazias.",missing="Salve a legenda com um número de episódio no nome.",empty="Preencha o título antes de adicionar o episódio.",fields={"Título","Roteiro original","Tradução","Edição","Tempos","Ponto de sincronia","Atualizado por","Detalhes da atualização"}},
+    en={title="Final Data",save="Save",cancel="Cancel",episode="Add episode from filename",clean="Clean the whole subtitle file",hint="Cleanup removes comments, empty lines and event data.\nIt clears Actor and Effect, keeping Banner and Scroll.",missing="Save the subtitle with an episode number in its filename first.",empty="Enter a title before adding an episode.",fields={"Title","Original script","Translation","Editing","Timing","Sync point","Updated by","Update details"}},
+    es={title="Final Data",save="Guardar",cancel="Cancelar",episode="Añadir episodio desde el nombre del archivo",clean="Limpiar todo el archivo de subtítulos",hint="La limpieza quita comentarios, líneas vacías y datos extra de los eventos.\nVacía Actor y Effect, salvo los efectos Banner y Scroll.",missing="Guarda el subtítulo con un número de episodio en su nombre.",empty="Escribe un título antes de añadir el episodio.",fields={"Título","Guion original","Traducción","Edición","Tiempos","Punto de sincronía","Actualizado por","Detalles de actualización"}},
+    pt={title="Final Data",save="Salvar",cancel="Cancelar",episode="Adicionar episódio pelo nome do arquivo",clean="Limpar todo o arquivo de legendas",hint="A limpeza remove comentários, linhas vazias e dados extras dos eventos.\nLimpa Actor e Effect, exceto os efeitos Banner e Scroll.",missing="Salve a legenda com um número de episódio no nome.",empty="Preencha o título antes de adicionar o episódio.",fields={"Título","Roteiro original","Tradução","Edição","Tempos","Ponto de sincronia","Atualizado por","Detalhes da atualização"}},
 }
 local function section(line)
     return (trim(line.section):lower():gsub("^%[", ""):gsub("%]$", ""))
@@ -319,7 +321,8 @@ local function read(subs)
     local seen={}
     for index=1,#subs do
         local line=subs[index]
-        if scriptInfo(line) and values[line.key]~=nil and not seen[line.key] then values[line.key]=tostring(line.value or "");seen[line.key]=true end
+        local key=scriptInfo(line) and fieldNames[trim(line.key):lower()]
+        if key and not seen[key] then values[key]=tostring(line.value or "");seen[key]=true end
     end
     return values
 end
@@ -345,16 +348,18 @@ local function apply(subs,selection,values,clean)
                 LineOps.checkCancelled()
                 local line=subs[index]
                 local name=section(line)
-                if name=="aegisub project garbage" or name=="aegisub extradata" or line.class=="extradata" or (line.class=="info" and projectKeys[line.key]) then remove(index)
+                if name=="aegisub project garbage" or name=="aegisub extradata" or line.class=="extradata" or (line.class=="info" and projectKeys[trim(line.key):lower()]) then remove(index)
                 elseif line.class=="dialogue" then
                     if line.comment then remove(index)
                     else
                         local nextLine=Core.copy(line)
                         nextLine.text=cleanText(line.text)
-                        nextLine.actor,nextLine.effect,nextLine.extra="","",nil
+                        nextLine.actor,nextLine.extra="",nil
+                        local effect=trim(line.effect):lower()
+                        if not (effect:match("^banner%s*;") or effect:match("^scroll up%s*;") or effect:match("^scroll down%s*;")) then nextLine.effect="" end
                         local analysis=LineOps.analyzeText(nextLine.text)
-                        if analysis.visible:gsub("%s+","")=="" and not analysis.has_drawing then remove(index)
-                        elseif nextLine.text~=line.text or line.actor~="" or line.effect~="" or line.extra~=nil then subs[index]=nextLine;changes=changes+1 end
+                        if analysis.plain=="" and not analysis.has_drawing and not nextLine.text:find("\\h",1,true) then remove(index)
+                        elseif nextLine.text~=line.text or line.actor~="" or line.effect~=nextLine.effect or (line.extra and next(line.extra)) then subs[index]=nextLine;changes=changes+1 end
                     end
                 end
             end
@@ -364,10 +369,11 @@ local function apply(subs,selection,values,clean)
         for index=1,#subs do
             LineOps.checkCancelled()
             local line=subs[index]
-            if scriptInfo(line) and values[line.key]~=nil then
-                if first[line.key] then duplicates[#duplicates+1]=index
-                else first[line.key]=true
-                    if tostring(line.value or "")~=values[line.key] then line.value=values[line.key];subs[index]=line;changes=changes+1 end
+            local key=scriptInfo(line) and fieldNames[trim(line.key):lower()]
+            if key and values[key]~=nil then
+                if first[key] then duplicates[#duplicates+1]=index
+                else first[key]=true
+                    if tostring(line.value or "")~=values[key] then line.value=values[key];subs[index]=line;changes=changes+1 end
                 end
             end
         end

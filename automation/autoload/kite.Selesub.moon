@@ -2,7 +2,7 @@ initializeScript = ->
   export script_name = "Selesub"
   export script_description = "Filters, imports, exports, and manages subtitle events"
   export script_author = "Kiterow"
-  export script_version = "2.2.1"
+  export script_version = "2.2.2"
   export script_namespace = "kite.Selesub"
 
   HotkeyMenuRoot = ": Kite Hotkeys :"
@@ -12,15 +12,15 @@ initializeScript = ->
   depctrl = DependencyControl{
     feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"
     {
-      {"kite.UI", version: "2.0.5", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      {"kite.UI", version: "2.0.6", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
       {"aegisub.re"}
       {"aegisub.unicode"}
       {"myaa.ASSParser", version: "0.0.4", url: "https://github.com/TypesettingTools/Myaamori-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/TypesettingTools/Myaamori-Aegisub-Scripts/master/DependencyControl.json"}
-      {"kite.Core", version: "2.1.0", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      {"kite.Core", version: "2.1.2", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
-      {"kite.PyBridge", version: "2.0.5", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
+      {"kite.PyBridge", version: "2.0.6", url: "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
         feed: "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
     }
   }

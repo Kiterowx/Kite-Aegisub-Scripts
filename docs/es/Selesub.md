@@ -1,4 +1,4 @@
-# Selesub 2.2.1
+# Selesub 2.2.2
 
 [English](../Selesub.md) | Español | [Índice](../../README.es.md#documentación)
 

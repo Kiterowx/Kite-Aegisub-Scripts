@@ -1,4 +1,4 @@
-# Moka Motion 3.8.3
+# Moka Motion 3.8.4
 
 [English](../MokaMotion.md) | Español | [Índice](../../README.es.md#documentación)
 
@@ -143,7 +143,7 @@ El intermedio codificado y el MP4 final se decodifican para verificar su cantida
 
 **Trim Settings** guarda rutas de FFmpeg y x264 en `kite.MokaMotion`. Vacías usan `PATH`. Cancelar el selector conserva lo escrito; un fallo de guardado mantiene el formulario. Las opciones de movimiento y formas son borradores de cada ejecución.
 
-En Windows, las rutas admiten caracteres Unicode, espacios y apóstrofos. Si cancelas una exportación, Moka puede esperar a que el codificador se detenga antes de mostrar el código de salida 130.
+En Windows, Linux y macOS, las rutas admiten caracteres Unicode, espacios y apóstrofos. Si cancelas una exportación, Moka puede esperar a que el codificador se detenga antes de mostrar el código de salida 130.
 
 ## Motor compartido
 

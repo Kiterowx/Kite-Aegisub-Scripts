@@ -2,7 +2,7 @@ local function initializeScript()
 script_name        = "Chrono Suite"
 script_description = "Subtitle timing, quality checks and text editing"
 script_author      = "Kiterow"
-script_version     = "1.8.3"
+script_version     = "1.8.5"
 script_namespace   = "kite.ChronoSuite"
 
 include("karaskel.lua")
@@ -78,19 +78,19 @@ local DependencyControl = require("l0.DependencyControl")
 local depRec = DependencyControl({
     feed        = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        { "kite.UI", version = "2.0.5",
+        { "kite.UI", version = "2.0.6",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.Timing", version = "1.5.4",
+        { "kite.Timing", version = "1.5.5",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.PyBridge", version = "2.0.5",
+        { "kite.PyBridge", version = "2.0.6",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.Core", version = "2.1.0",
+        { "kite.Core", version = "2.1.2",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
-        { "kite.EventOps", version = "1.4.1",
+        { "kite.EventOps", version = "1.4.3",
           url  = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
           feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json" },
     },
@@ -146,9 +146,15 @@ local function loadConfig()
     currentLang = currentConfig.language or "en"
 end
 
-local function saveConfig()
-    chronoSettings:update("main", currentConfig)
-    return chronoSettings:write()
+local function saveConfig(values)
+    chronoSettings:update("main", values)
+    local saved, message = chronoSettings:write()
+    if saved then
+        for k, v in pairs(values) do currentConfig[k] = v end
+    else
+        chronoSettings:update("main", currentConfig)
+    end
+    return saved, message
 end
 
 loadConfig()
@@ -157,6 +163,21 @@ local L, UI = Timing.Locale.new(function() return currentLang end)
 UI.labels.en["Import Lines"] = "Import lines"
 UI.labels.es["Import Lines"] = "Importar líneas"
 UI.labels.pt["Import Lines"] = "Importar linhas"
+UI.labels.en.invalid_ass_row = "Invalid ASS row %d. Copy complete subtitle rows."
+UI.labels.es.invalid_ass_row = "La fila ASS %d no es válida. Copia filas completas."
+UI.labels.pt.invalid_ass_row = "A linha ASS %d é inválida. Copie linhas completas."
+UI.labels.en.unsupported_comment = "Cannot turn this row into a text comment."
+UI.labels.es.unsupported_comment = "Esta fila no se puede convertir en un comentario de texto."
+UI.labels.pt.unsupported_comment = "Não é possível converter esta linha em um comentário de texto."
+UI.labels.en.song_anchor = "Song Sync requires a single sync point on layer 50."
+UI.labels.es.song_anchor = "Song Sync requiere un único punto de sincronía en la capa 50."
+UI.labels.pt.song_anchor = "Song Sync exige um único ponto de sincronização na camada 50."
+UI.labels.en.song_negative = "Song Sync would place a row before 0 ms."
+UI.labels.es.song_negative = "Song Sync dejaría una fila antes de 0 ms."
+UI.labels.pt.song_negative = "Song Sync deixaria uma linha antes de 0 ms."
+UI.labels.en.shift_active = "Run Shift Following Lines separately with the active line selected."
+UI.labels.es.shift_active = "Ejecuta Shift Following Lines por separado con la línea activa seleccionada."
+UI.labels.pt.shift_active = "Execute Shift Following Lines separadamente com a linha ativa selecionada."
 
 local function resolveConfig()
     currentLang = currentConfig.language or currentLang or "en"
@@ -253,8 +274,8 @@ _______________________
 
    4.1. Short (ms) / Long (ms): minimum and maximum duration
         thresholds.
-   4.2. Twin KF (ms): distance for identifying two lines touching the
-        same keyframe.
+   4.2. Twin KF (ms): when an edge falls on a keyframe, look for a
+        second keyframe within this distance.
    4.3. Miss KF (ms): distance for identifying a missed keyframe.
    4.4. Overtime (ms): threshold exclusive to the Overtime preset.
    4.5. Min CPS / Max CPS: reading speed range.
@@ -400,7 +421,8 @@ section during execution.
     - Complete Sentences: joins an incomplete line with the next line
       when the next text starts lowercase. Overlaps or non-lowercase
       continuations are marked as [POSSIBLE-JOIN] instead.
-    - Erase Blank Lines: deletes blank lines.
+    - Erase Blank Lines skips tags, comments, hard spaces and rows
+      with Actor, Effect or attached data.
     - Current Frame to Effect: appends the current video-frame number to Effect.
     - Copy Fold: displays ASS event rows from the fold containing the
       first selected line for copying, then selects that fold.
@@ -410,7 +432,8 @@ section during execution.
     - Split by Comma: splits the line by comma.
     - Pivot \N: shifts the \N break within the line.
     - Remove \N: removes every \N from the line, collapsing whitespace.
-    - Join Same Text: joins adjacent lines with identical text.
+    - Join Same Text joins adjacent rows with matching text, style,
+      layer, margins, Actor, Effect and attached data.
     - Join Overlaps: joins selected groups whose times overlap,
       expands the kept line to the group bounds, and preserves each
       source text separated by \N.
@@ -481,8 +504,8 @@ empty box skips this section.
         pasted ASS group. Each copy takes its destination times and
         preserves the source fields, including comments and spaces.
    8.6. Song Sync uses a Comment row on layer 50 as the sync point.
-        The imported lines keep their Effect and gain the selected
-        line's Effect.
+        Use one sync time. The group must start at or after 0 ms.
+        Functional effects such as Banner and Scroll stay intact.
    8.7. Same Layers limits the first four actions to matching layers.
    8.8. Text as {...} wraps each addition from Import Text in a comment.
 
@@ -505,8 +528,10 @@ ___________________________
    9.5. Final Data takes eight lines in the order shown. Leave a blank
         line for an empty field. Add episode from filename needs a saved
         file with an episode number and a nonempty title.
-        Clean the whole subtitle file removes project paths, extradata,
-        comments and empty dialogue, and clears Actor and Effect.
+        Cleanup removes comments, empty dialogue and event data.
+        It clears Actor and Effect except for Banner and Scroll.
+        Initially transparent text, hard spaces and drawings stay.
+        Aegisub may save linked file paths again. Work on a copy.
 
 
 10. SPLITTING AND SHIFTING
@@ -630,8 +655,8 @@ auditoría e inscribe sus marcadores en el campo Effect.
 ________________________________
 
    4.1. Corto (ms) / Largo (ms): umbrales mínimo y máximo de duración.
-   4.2. Twin KF (ms): distancia para identificar dos líneas que tocan
-        el mismo keyframe.
+   4.2. Twin KF (ms): si un borde cae en un fotograma clave, busca
+        otro fotograma clave a esta distancia o menos.
    4.3. Miss KF (ms): distancia para identificar omisión de keyframe.
    4.4. Sobretiempo (ms): umbral exclusivo del preset Sobretiempo.
    4.5. CPS mín / CPS máx: rangos de velocidad de lectura.
@@ -744,8 +769,8 @@ la sección durante la ejecución.
     - Remove Duplicate Letters: elimina letras consecutivas repetidas.
     - Add Stutter: inserta tartamudeo.
     - Add Ah Prefix: añade el prefijo "ah" al inicio del diálogo.
-    - Normalize Stutter: diálogo interactivo para la gestión de
-      tartamudeos.
+    - Normalize Stutter normaliza las iniciales repetidas y aplica
+      tartamudeo a las líneas con [TT].
 
 7.3. TAGS / COMENTARIOS
     - Fold by Identifier: agrupa en folds las líneas que comparten un
@@ -784,7 +809,8 @@ la sección durante la ejecución.
     - Complete Sentences: une una línea incompleta con la siguiente
       cuando el texto posterior empieza en minúscula. Los solapes o
       continuaciones sin minúscula se marcan como [POSSIBLE-JOIN].
-    - Erase Blank Lines: elimina las líneas vacías.
+    - Erase Blank Lines conserva etiquetas, comentarios, espacios
+      duros y filas con Actor, Effect o datos adjuntos.
     - Current Frame to Effect: inscribe en Effect el número de frame
       actual del vídeo, sin borrar el contenido previo.
     - Copy Fold: muestra las filas ASS del fold de la primera línea
@@ -795,7 +821,8 @@ la sección durante la ejecución.
     - Split by Comma: divide la línea por comas.
     - Pivot \N: desplaza el salto \N dentro de la línea.
     - Remove \N: elimina todos los \N de la línea y compacta espacios.
-    - Join Same Text: une las líneas adyacentes con texto idéntico.
+    - Join Same Text une filas contiguas si coinciden texto, estilo,
+      capa, márgenes, Actor, Effect y datos adjuntos.
     - Join Overlaps: une grupos seleccionados cuyos tiempos se solapan,
       expande la línea conservada a los límites del grupo y mantiene
       cada texto separado por \N.
@@ -874,8 +901,8 @@ vacía omite esta sección.
         ASS completo. Cada copia toma los tiempos de su destino y conserva
         los campos de origen, incluidos los comentarios y los espacios.
    8.6. Song Sync usa una línea Comment de capa 50 como referencia.
-        Añade el Effect de la línea seleccionada a cada línea importada
-        y conserva el de origen.
+        Usa un único tiempo de sincronía. El grupo debe empezar en
+        0 ms o después. Conserva efectos como Banner y Scroll.
    8.7. Same Layers limita las cuatro primeras acciones a la misma capa.
    8.8. Texto en {...} encierra en un comentario cada texto que añade
         Import Text.
@@ -901,8 +928,11 @@ __________________________________
         línea en blanco por cada campo vacío. Añadir episodio desde
         el nombre del archivo requiere un título y un archivo guardado
         con número de episodio. Limpiar todo el archivo de subtítulos
-        elimina rutas del proyecto, datos extra, comentarios y diálogos
-        vacíos. También vacía los campos Actor y Effect.
+        quita comentarios, diálogos vacíos y datos de los eventos.
+        Vacía Actor y Effect, salvo los efectos Banner y Scroll.
+        Conserva texto inicialmente transparente, espacios duros
+        y dibujos. Aegisub puede volver a guardar las rutas de los
+        archivos vinculados. Trabaja en una copia.
 
 
 10. DIVISIÓN Y DESPLAZAMIENTO
@@ -1031,8 +1061,8 @@ auditoria e inscreve seus marcadores no campo Effect.
 ________________________________
 
    4.1. Curto (ms) / Longo (ms): limites mínimo e máximo de duração.
-   4.2. Twin KF (ms): distância para identificar duas linhas que
-        tocam o mesmo keyframe.
+   4.2. Twin KF (ms): se uma borda coincide com um quadro-chave,
+        procura outro quadro-chave dentro dessa distância.
    4.3. Miss KF (ms): distância para identificar omissão de keyframe.
    4.4. Sobretempo (ms): limite exclusivo do preset Sobretempo.
    4.5. Min CPS / Max CPS: faixa de velocidade de leitura.
@@ -1180,7 +1210,8 @@ seção durante a execução.
     - Complete Sentences: une uma linha incompleta com a seguinte
       quando o texto posterior começa em minúscula. Sobreposições ou
       continuações sem minúscula são marcadas como [POSSIBLE-JOIN].
-    - Erase Blank Lines: apaga linhas em branco.
+    - Erase Blank Lines preserva tags, comentários, espaços fixos e
+      linhas com Actor, Effect ou dados anexos.
     - Current Frame to Effect: inscreve em Effect o número de frame
       atual do vídeo, sem apagar o conteúdo anterior.
     - Copy Fold: mostra as linhas ASS do fold da primeira linha
@@ -1191,7 +1222,8 @@ seção durante a execução.
     - Split by Comma: divide a linha por vírgula.
     - Pivot \N: desloca a quebra \N dentro da linha.
     - Remove \N: remove todos os \N da linha e compacta espaços.
-    - Join Same Text: une as linhas adjacentes com texto idêntico.
+    - Join Same Text une linhas vizinhas com texto, estilo, camada,
+      margens, Actor, Effect e dados anexos iguais.
     - Join Overlaps: une grupos selecionados cujos tempos se sobrepõem,
       expande a linha preservada aos limites do grupo e mantém cada
       texto separado por \N.
@@ -1266,8 +1298,8 @@ Dados. A caixa vazia salta esta seção.
         ASS completo. Cada cópia usa os tempos de destino e preserva
         os campos de origem, inclusive comentários e espaços.
    8.6. Song Sync usa uma linha Comment na camada 50 como referência.
-        Acrescenta o Effect da linha selecionada a cada linha importada
-        e mantém o Effect de origem.
+        Use um único tempo de sincronia. O grupo deve começar em
+        0 ms ou depois. Preserva efeitos como Banner e Scroll.
    8.7. Same Layers limita as quatro primeiras ações à mesma camada.
    8.8. Texto em {...} coloca cada texto acrescentado por Import Text
         em um bloco de comentário.
@@ -1291,9 +1323,11 @@ _______________________________
    9.5. Final Data aceita oito linhas na ordem indicada. Deixe uma linha
         em branco para cada campo vazio. Adicionar episódio pelo nome do
         arquivo exige um título e um arquivo salvo com número de episódio.
-        Limpar todo o arquivo de legendas remove caminhos do projeto,
-        dados extras, comentários e diálogos vazios. Também limpa os
-        campos Actor e Effect.
+        A limpeza remove comentários, diálogos vazios e dados extras
+        dos eventos. Limpa Actor e Effect, exceto Banner e Scroll.
+        Preserva texto inicialmente transparente, espaços fixos e
+        desenhos. O Aegisub pode voltar a salvar os caminhos dos
+        arquivos vinculados. Trabalhe em uma cópia.
 
 
 10. DIVISÃO E DESLOCAMENTO
@@ -1402,14 +1436,12 @@ local function showConfigDialog()
         { class="label", label=L("cfg_lbl_preset_gaps"), x=4, y=11, width=2, height=1 },
         { class="intedit", name="preset_gap_short_ms", value=currentConfig.preset_gap_short_ms, x=6, y=11, width=1, min=0 },
         { class="intedit", name="preset_gap_large_ms", value=currentConfig.preset_gap_large_ms, x=7, y=11, width=1, min=0 },
-        { class="label", label=L("lbl_apply_to"), x=4, y=19, width=3, height=1 },
     }
     local pressed, result = aegisub.dialog.display(dlg, {L("btn_save"), L("btn_cancel")}, {ok=L("btn_save"), close=L("btn_cancel")})
     if pressed == L("btn_save") then
         local oldLang = currentConfig.language
         result.language = UI.from(cfgUi.language, result.language)
-        for k, v in pairs(result) do currentConfig[k] = v end
-        local saved, message = saveConfig()
+        local saved, message = saveConfig(result)
         resolveConfig()
         showMsg(saved and L("cfg_msg_saved") or tostring(message or "Could not save configuration."))
         if oldLang ~= currentConfig.language then showMsg(L("cfg_msg_lang_changed")) end
@@ -1615,19 +1647,33 @@ local function extractLeadingTagBlocks(text)
     return table.concat(chunks, "")
 end
 
+local function extractEffectParts(effect, pattern, accept)
+    effect = normalizeString(effect)
+    local removed, kept, cursor = {}, {}, 1
+    for first, block, after in effect:gmatch(pattern) do
+        if accept(block, first, after) then
+            removed[#removed+1] = block
+            if first > cursor then kept[#kept+1] = effect:sub(cursor, first-1) end
+            if after > #effect and #kept > 0 then
+                kept[#kept] = kept[#kept]:gsub(" $", "")
+            elseif effect:sub(after, after) == " " and (#kept == 0 or kept[#kept]:sub(-1) == " ") then
+                after = after + 1
+            end
+            cursor = after
+        end
+    end
+    kept[#kept+1] = effect:sub(cursor)
+    return table.concat(removed), table.concat(kept)
+end
+
 local function extractEffectTagBlocks(effect)
-    local tags = {}
-    local rest = normalizeString(effect):gsub("%b{}", function(b)
-        if b:match("^%{%s*\\") then tags[#tags+1] = b; return " " end
-        return b
-    end)
-    return table.concat(tags, ""), trimText(rest:gsub("%s+", " "))
+    return extractEffectParts(effect, "()(%b{})()", isOverrideBlock)
 end
 
 local function splitTrailingTagBlocks(text)
     text = trimText(text); local tags = {}
     while true do
-        local s, e = text:find("%{%s*\\[^}]*%}%s*$"); if not s then break end
+        local s, e = text:find("%b{}%s*$"); if not s then break end
         table.insert(tags, 1, trimText(text:sub(s, e)))
         text = trimText(text:sub(1, s - 1))
     end
@@ -1652,8 +1698,8 @@ local function isDialogue(l) return type(l) == "table" and l.class == "dialogue"
 local function isEditableDialogue(l) return isDialogue(l) and not l.comment end
 local function isVectorDrawing(line)
     local text = normalizeString(line and line.text or "")
-    if hasOverridePattern(text, "\\p[1-9]") then return true end
-    return false
+    return hasOverridePattern(text, "\\p%s*%+?0*[1-9]")
+        or (text:find("\\p", 1, true) ~= nil and Kite.LineOps.hasDrawing(text))
 end
 
 local collectSelection = Kite.LineOps.normalizeIndices
@@ -1685,30 +1731,18 @@ local function getTargetedSelection(subs, sel, c)
     return f
 end
 
-local function remapSelectionAfterDeletion(subs, originalSel, deleteSet)
+local function remapSelectionAfterDeletion(_, originalSel, deleteSet)
     local delSorted = {}
     for k in pairs(deleteSet or {}) do delSorted[#delSorted+1] = k end
     table.sort(delSorted)
     local sortedSel = {}
     for _, v in ipairs(originalSel or {}) do sortedSel[#sortedSel+1] = v end
     table.sort(sortedSel)
-    local newSel = {}
+    local newSel, shift = {}, 0
     for _, i in ipairs(sortedSel) do
         if not (deleteSet and deleteSet[i]) then
-            local shift = 0
-            for _, d in ipairs(delSorted) do
-                if d < i then shift = shift + 1 else break end
-            end
+            while delSorted[shift+1] and delSorted[shift+1] < i do shift = shift + 1 end
             newSel[#newSel+1] = i - shift
-        end
-    end
-    if #newSel == 0 and #sortedSel > 0 then
-        local first = math.min(sortedSel[1], #subs)
-        for i = first, #subs do
-            if isDialogue(subs[i]) then return { i } end
-        end
-        for i = first - 1, 1, -1 do
-            if isDialogue(subs[i]) then return { i } end
         end
     end
     return newSel
@@ -1739,24 +1773,24 @@ end
 local function joinTextParts(parts)
     local clean = {}
     for _, p in ipairs(parts) do
-        local v = trimText(normalizeString(p):gsub("%s+", " "))
+        local v = trimText(normalizeString(p):gsub("[ \t-\r]+", " "))
         if v ~= "" then clean[#clean+1] = v end
     end
     local t = table.concat(clean, " ")
-    t = t:gsub("%s+", " ")
-    t = t:gsub("%s+([,;:%)%.%!%?])", "%1")
-    t = t:gsub("([%(])%s+", "%1")
-    t = t:gsub("(" .. invExclamation .. ")%s+", "%1")
-    t = t:gsub("(" .. invQuestion .. ")%s+", "%1")
+    t = t:gsub("[ \t-\r]+", " ")
+    t = t:gsub("[ \t-\r]+([,;:%)%.%!%?])", "%1")
+    t = t:gsub("([%(])[ \t-\r]+", "%1")
+    t = t:gsub("(" .. invExclamation .. ")[ \t-\r]+", "%1")
+    t = t:gsub("(" .. invQuestion .. ")[ \t-\r]+", "%1")
     return trimText(t)
 end
 
 local function normalizeRepeatedLetters(value)
-    local chars = splitUtf8Chars(value); if #chars < 3 then return value end
+    local chars = Kite.LineOps.graphemes(value); if #chars < 3 then return value end
     local out, i = {}, 1
     while i <= #chars do
         local cur = chars[i]
-        if isLetter(cur) then
+        if cur:sub(1,1) ~= "\\" and isLetter(cur) then
             local j = i + 1
             while j <= #chars and chars[j] == cur do j = j + 1 end
             local run = j - i
@@ -1771,22 +1805,18 @@ local function normalizeRepeatedLetters(value)
 end
 local function stripLeadingEllipsisText(value)
     value = normalizeString(value)
-    local prefix, rest = "", trimText(value)
+    local prefix, rest = value:match("^(%s*)(.*)$")
     while startsWith(rest, invQuestion) or startsWith(rest, invExclamation) do
         local c = unicodeSub(rest, 1, 1)
         prefix = prefix .. c
-        rest = trimText(unicodeSub(rest, 2))
+        rest = rest:sub(#c+1):gsub("^%s+", "")
     end
-    local stripping = true
-    while stripping do
-        stripping = false
-        local r = rest:gsub("^%.%.%.+%s*", "")
-        if r ~= rest then rest = r; stripping = true end
-        if startsWith(rest, horizontalEllipsis) or startsWith(rest, twoDotLeader) then
-            rest = trimText(unicodeSub(rest, 2)); stripping = true
-        end
-    end
-    return prefix .. rest
+    local original = rest
+    repeat
+        local before = rest
+        rest = rest:gsub("^%.%.%.+[ \t-\r]*", ""):gsub("^"..horizontalEllipsis.."[ \t-\r]*", ""):gsub("^"..twoDotLeader.."[ \t-\r]*", "")
+    until rest == before
+    return rest == original and value or prefix .. rest
 end
 
 local auditLines, applyPreset, singleMarkerItems
@@ -1802,31 +1832,24 @@ end
 
 local msToFrame, frameToMs = Kite.Media.frameFromMs, Kite.Media.msFromFrame
 
-local function isOnKeyframe(ms, kfs)
-    if not kfs then return false end
-    local f = msToFrame(ms); if not f then return false end
-    for _, k in ipairs(kfs) do if k == f then return true end; if k > f then break end end
-    return false
+local function keyframeNeighbors(ms, kfs)
+    local frame = msToFrame(ms)
+    if not frame then return false end
+    local lo, hi = 1, #kfs + 1
+    while lo < hi do
+        local mid = math.floor((lo + hi) / 2)
+        if kfs[mid] < frame then lo = mid + 1 else hi = mid end
+    end
+    local prev, hit = kfs[lo-1], kfs[lo] == frame
+    while kfs[lo] == frame do lo = lo + 1 end
+    return hit, prev, kfs[lo]
 end
 
-local function hasKeyframeNearEdge(ms, kfs, rangeMs, direction, excludeEdgeFrame)
-    if not kfs or rangeMs <= 0 then return false end
-    local edgeFrame = msToFrame(ms)
-    if not edgeFrame then return false end
-    for _, k in ipairs(kfs) do
-        if not (excludeEdgeFrame and k == edgeFrame) then
-            local kMs = frameToMs(k)
-            if kMs then
-                local dist = math.abs(kMs - ms)
-                if dist <= rangeMs then
-                    if direction == "KF Both" or (direction == "KF Back" and k < edgeFrame) or (direction == "KF Forward" and k > edgeFrame) then
-                        return true
-                    end
-                end
-            end
-        end
-    end
-    return false
+local function reservedEffect(effect)
+    effect = trimText(effect):lower()
+    local command = effect:match("^%S+")
+    return command == "code" or command == "template" or effect == "karaoke" or effect == "kfx" or effect == "fx"
+        or effect:match("^banner%s*;") or effect:match("^scroll up%s*;") or effect:match("^scroll down%s*;")
 end
 
 do
@@ -1844,9 +1867,8 @@ local auditMarkers = {
     ["LINE-BREAK"]=true,["POSITION-TAG"]=true,["CLIP-TAG"]=true,["FADE-TAG"]=true,
     ["TRANSFORM-TAG"]=true,["KARAOKE-TAG"]=true,["COMMENT-BLOCK"]=true,["HAS-DIGITS"]=true,["HAS-CJK"]=true,
     ["FULL-ITALIC"]=true,["DOUBLE-SPACE"]=true,["EDGE-SPACE"]=true,
-    ["REPLACED"]=true,["COMPLETE-SENTENCE"]=true,["POSSIBLE-JOIN"]=true,
     ["STRONG-EXCL"]=true,["STRONG-QUEST"]=true,["MIXED-EMPHASIS"]=true,["SEMICOLON"]=true,
-    ["STUTTER"]=true,["SCREAM"]=true,
+    ["STUTTER"]=true,
 }
 
 local function hasTerminalPunctuation(text)
@@ -1867,7 +1889,7 @@ local function hasFinalComma(text)
         local c = chars[i]
         if isWhitespaceChar(c) or closingPunctuation[c] then
         else
-            return c == ","
+            return c == "," or c == fullwidthComma or c == cjkComma
         end
     end
     return false
@@ -1905,37 +1927,42 @@ SmartOperations.completeSentences = function(subs, sel)
         table.sort(all, itemSort); table.sort(picked, itemSort)
         return all, picked
     end
-    local function blockers(all, first, second)
-        local out, spanStart, spanEnd = {}, first.line.start_time, second.line.end_time
+    local function hasBlocker(all, first, second)
+        local spanStart, spanEnd = first.line.start_time, second.line.end_time
         if second.line.start_time < spanStart then spanStart = second.line.start_time end
         if first.line.end_time > spanEnd then spanEnd = first.line.end_time end
         for _, item in ipairs(all) do
             if item.index ~= first.index and item.index ~= second.index then
                 local s, e = item.line.start_time or 0, item.line.end_time or 0
-                if s < spanEnd and e > spanStart then out[#out+1] = item.index end
+                if s < spanEnd and e > spanStart then return true end
             end
         end
-        return out
+        return false
     end
-    local function markSuspect(first, second, extra)
-        local marked = {}
-        local function mark(index)
-            if marked[index] or not isDialogue(subs[index]) then return end
-            marked[index] = true
-            local line = cloneLine(subs[index])
-            addEffectMarker(line, "[POSSIBLE-JOIN]")
-            subs[index] = line
+    local function compatible(a, b)
+        if not validateDuration(a) or not validateDuration(b) or reservedEffect(a.effect) then return false end
+        for _, key in ipairs({"style","actor","effect","layer","margin_l","margin_r","margin_t","margin_b","margin_v"}) do
+            if a[key] ~= b[key] then return false end
         end
-        mark(first.index); mark(second.index)
-        for _, idx in ipairs(extra or {}) do mark(idx) end
+        if (a.extra and next(a.extra)) or (b.extra and next(b.extra)) then return false end
+        local tags, left = splitLeadingTagBlocks(a.text)
+        local other, right = splitLeadingTagBlocks(b.text)
+        return tags == other and not left:find("[{}]") and not right:find("[{}]")
+            and not tags:find("\\[kK]") and not tags:find("\\move") and not tags:find("\\fad") and not tags:find("\\t%(")
+    end
+    local function markSuspect(index)
+        local line = subs[index]
+        if reservedEffect(line.effect) then return end
+        addEffectMarker(line, "[POSSIBLE-JOIN]")
+        subs[index] = line
     end
     local function applyJoin(action)
         local first, second = subs[action.first], subs[action.second]
         local merged = cloneLine(first)
-        local p1 = stripComments(stripTags(first.text))
-        local p2 = stripComments(stripTags(second.text))
+        local tags, p1 = splitLeadingTagBlocks(first.text)
+        local _, p2 = splitLeadingTagBlocks(second.text)
         merged.end_time = math.max(first.end_time or 0, second.end_time or 0)
-        merged.text = extractLeadingTagBlocks(first.text) .. joinTextParts({ p1, p2 })
+        merged.text = tags .. joinTextParts({ p1, p2 })
         addEffectMarker(merged, "[COMPLETE-SENTENCE]")
         subs[action.first] = merged
         subs.delete(action.second)
@@ -1947,14 +1974,14 @@ SmartOperations.completeSentences = function(subs, sel)
     for pos = 1, #picked - 1 do
         local first, second = picked[pos], picked[pos + 1]
         if not used[first.index] and not used[second.index] and incomplete(first.line.text) then
-            local extra = blockers(all, first, second)
             local overlaps = (second.line.start_time or 0) < (first.line.end_time or 0)
-            local canJoin = #extra == 0 and not overlaps and first.index < second.index and startsLower(second.line.text)
+            local canJoin = not overlaps and first.index < second.index and startsLower(second.line.text)
+                and compatible(first.line, second.line) and not hasBlocker(all, first, second)
             if canJoin then
                 actions[#actions+1] = { first = first.index, second = second.index }
                 used[first.index], used[second.index] = true, true
             else
-                markSuspect(first, second, extra)
+                markSuspect(first.index); markSuspect(second.index)
             end
         end
     end
@@ -1963,21 +1990,38 @@ SmartOperations.completeSentences = function(subs, sel)
     return #actions > 0 and remapSelectionAfterDeletion(subs, sel, deleteSet) or sel
 end
 
+local function hasUnpaired(text, pairsToCheck)
+    local depth = {}
+    for _, close in pairs(pairsToCheck) do depth[close] = 0 end
+    for c in text:gmatch(utf8CharPattern) do
+        local close = pairsToCheck[c]
+        if close then
+            depth[close] = (depth[close] or 0) + 1
+        elseif depth[c] then
+            depth[c] = depth[c] - 1
+            if depth[c] < 0 then return true end
+        end
+    end
+    for _, n in pairs(depth) do if n ~= 0 then return true end end
+    return false
+end
 local function hasPunctuationBalanceIssue(text)
-    local v = visibleText(text)
-    if countChar(v, invQuestion)        ~= countChar(v, "?")             then return true end
-    if countChar(v, invExclamation)     ~= countChar(v, "!")             then return true end
-    if countChar(v, "(")                 ~= countChar(v, ")")             then return true end
-    if countChar(v, "[")                 ~= countChar(v, "]")             then return true end
-    if countChar(v, "\"") % 2 ~= 0 then return true end
-    if countChar(v, leftDoubleQuote)   ~= countChar(v, rightDoubleQuote) then return true end
-    if countChar(v, leftSingleQuote)   ~= countChar(v, rightSingleQuote) then return true end
-    return countChar(v, leftGuillemet)  ~= countChar(v, rightGuillemet)
+    local v = visibleText(text):gsub(fullwidthQuestion, "?"):gsub(fullwidthExclamation, "!")
+    return countChar(v, '"') % 2 ~= 0 or hasUnpaired(v, {
+        [invQuestion]="?", [invExclamation]="!", ["("]=")", ["["]="]",
+        [leftDoubleQuote]=rightDoubleQuote, [leftSingleQuote]=rightSingleQuote, [leftGuillemet]=rightGuillemet,
+    })
 end
 
 local function hasOrphanTag(text)
     text = normalizeString(text)
-    if text:find("{}", 1, true) ~= nil or text:find("{\\}", 1, true) ~= nil or text:match("{%s*}") ~= nil then return true end
+    if text:match("{%s*}") or text:match("{%s*\\%s*}") then return true end
+    if text:find("\\", 1, true) then
+        local grouped = {pos=true,move=true,org=true,clip=true,iclip=true,fad=true,fade=true,t=true}
+        for _, call in ipairs(Kite.LineOps.tagCalls(text, grouped)) do
+            if not call.value:match("^%s*%b()") then return true end
+        end
+    end
     local depth = 0
     for c in text:gmatch("[{}]") do
         if c == "{" then
@@ -2000,21 +2044,30 @@ local function getLineWidth(text, style)
     return unicodeLenSafe(clean) * 15
 end
 
-local function hasDoubleItalics(text)
-    text = normalizeString(text)
-    local hasI1, hasI0 = false, false
-    for block in text:gmatch("{([^}]*)}") do
-        if block:sub(1, 1) == "\\" or block:find("^%s*\\") then
-            if block:find("\\i1%f[%D]") then hasI1 = true end
-            if block:find("\\i0%f[%D]") then hasI0 = true end
+local function italicStatus(text, style, styles)
+    local base = style and style.italic or false
+    local active, previous, pending = base, nil, false
+    local repeated, full, hasText = false, true, false
+    for _, part in ipairs(Kite.LineOps.scanSections(text)) do
+        if part.type == "override" then
+            for _, call in ipairs(Kite.LineOps.tagCalls("{" .. part.text .. "}", {i=true,r=true})) do
+                if call.top_level then
+                    if call.name == "r" then
+                        local reset = styles[trimText(call.value)] or style
+                        active, previous, pending = reset and reset.italic or false, nil, false
+                    else
+                        local n = tonumber(call.value)
+                        active = (n == 1 or n == -1) or (n == nil and base)
+                        if pending or previous == active then repeated = true end
+                        previous, pending = active, true
+                    end
+                end
+            end
+        elseif part.type == "text" and part.text:gsub("\\[Nnh]", ""):find("%S") then
+            full, hasText, pending = full and active, true, false
         end
     end
-    return hasI1 and hasI0
-end
-
-local function hasParenthesesPair(text)
-    local clean = visibleText(text)
-    return clean:find("%(") ~= nil and clean:find("%)") ~= nil
+    return repeated, full and hasText
 end
 
 local function hasNamePrefix(text)
@@ -2026,7 +2079,7 @@ local function hasPosTag(text)        return hasOverridePattern(text, "\\pos%(")
 local function hasClipTag(text)       return hasOverridePattern(text, "\\i?clip%(") end
 local function hasFadeTag(text)       return hasOverridePattern(text, "\\fade?%(") end
 local function hasTransformTag(text)  return hasOverridePattern(text, "\\t%(") end
-local function hasKaraokeTag(text)    return hasOverridePattern(text, "\\[kK][fo]?%d") end
+local function hasKaraokeTag(text)    return hasOverridePattern(text, "\\[kK][fot]?%s*%d") end
 local function hasCommentBlock(text)
     text = normalizeString(text)
     for block in text:gmatch("{([^}]*)}") do
@@ -2041,7 +2094,16 @@ local function hasEdgeSpace(text)
     local s = stripComments(stripTags(text)); if s == "" then return false end
     return s:match("^[ \t]") ~= nil or s:match("[ \t]$") ~= nil
 end
-local function hasCJKChars(text) return visibleText(text):find("[\227-\237]") ~= nil end
+local function hasCJKChars(text)
+    for c in visibleText(text):gmatch(utf8CharPattern) do
+        local n = Kite.LineOps.firstCodepoint(c)
+        if (n >= 0x3040 and n <= 0x30FF) or (n >= 0x31F0 and n <= 0x31FF)
+            or (n >= 0x3400 and n <= 0x4DBF) or (n >= 0x4E00 and n <= 0x9FFF)
+            or (n >= 0xAC00 and n <= 0xD7A3) or (n >= 0xF900 and n <= 0xFAFF)
+            or (n >= 0xFF66 and n <= 0xFF9F) or (n >= 0x20000 and n <= 0x323AF) then return true end
+    end
+    return false
+end
 
 local function wordHasAny(word, needles)
     for _, n in ipairs(needles) do if word:find(n, 1, true) then return true end end
@@ -2049,13 +2111,7 @@ local function wordHasAny(word, needles)
 end
 
 local function hasStrongExclamation(text)
-    local clean = visibleText(text)
-    for word in clean:gmatch("%S+") do
-        if wordHasAny(word, { invExclamation }) and wordHasAny(word, { "!", fullwidthExclamation }) then
-            return true
-        end
-    end
-    return false
+    return wordHasAny(visibleText(text), { invExclamation, "!", fullwidthExclamation })
 end
 
 local function hasStrongQuestion(text)
@@ -2069,15 +2125,8 @@ local function hasStrongQuestion(text)
 end
 
 local function hasMixedEmphasis(text)
-    local clean = visibleText(text)
-    for word in clean:gmatch("%S+") do
-        local hasOpenE = wordHasAny(word, { invExclamation })
-        local hasOpenQ = wordHasAny(word, { invQuestion })
-        local hasCloseE = wordHasAny(word, { "!", fullwidthExclamation })
-        local hasCloseQ = wordHasAny(word, { "?", fullwidthQuestion })
-        if (hasOpenE and hasOpenQ) or (hasCloseE and hasCloseQ) then return true end
-    end
-    return false
+    local clean = visibleText(text):gsub(fullwidthQuestion, "?"):gsub(fullwidthExclamation, "!")
+    return wordHasAny(clean, { invExclamation .. invQuestion, invQuestion .. invExclamation, "?!", "!?" })
 end
 
 local function hasSemicolon(text)
@@ -2087,7 +2136,7 @@ end
 
 local function hasStutter(text)
     local clean = visibleText(text)
-    for word in clean:gmatch("%S+") do
+    for word in clean:gmatch("[^ \t-\r]+") do
         local chars = splitUtf8Chars(word)
         for i = 1, #chars - 2 do
             if chars[i+1] == "-" and isLetter(chars[i]) and isLetter(chars[i+2])
@@ -2099,36 +2148,18 @@ local function hasStutter(text)
     return false
 end
 
-local function isFullItalic(text)
-    text = normalizeString(text)
-    local first = text:match("^{([^}]*)}")
-    if not first or not first:find("\\i1") then return false end
-    for block in text:gmatch("{([^}]*)}") do
-        if block:find("\\i0") then return false end
-    end
-    return true
-end
-
 local function countSentences(text)
     local clean = visibleText(text)
-    local chars = splitUtf8Chars(clean)
-    local count, i = 0, 1
-    while i <= #chars do
-        local c = chars[i]
-        local isEnd = (c == "." or c == "?" or c == "!" or c == horizontalEllipsis)
-        if isEnd then
-            count = count + 1
-            while i + 1 <= #chars do
-                local nx = chars[i + 1]
-                if nx == "." or nx == "?" or nx == "!" or nx == horizontalEllipsis or closingPunctuation[nx] then
-                    i = i + 1
-                else break end
-            end
+    local chars, count, content = splitUtf8Chars(clean), 0, false
+    for i,c in ipairs(chars) do
+        if sentenceSplitChars[c] then
+            local decimal = c == "." and (chars[i-1] or ""):match("%d") and (chars[i+1] or ""):match("%d")
+            if content and not decimal then count, content = count + 1, false end
+        elseif not isWhitespaceChar(c) and not isPunctuationChar(c) then
+            content = true
         end
-        i = i + 1
     end
-    if count == 0 and #chars > 0 then count = 1 end
-    return count
+    return count + (content and 1 or 0)
 end
 
 local function isUppercaseText(text)
@@ -2144,51 +2175,32 @@ end
 
 local function cleanAuditMarkers(effect)
     effect = normalizeString(effect)
-    effect = effect:gsub("%[([^%]]+)%]", function(key)
-        local base = key:match("^(%S+)") or key
-        if auditMarkers[base] or key:match("^%d+%-SENTENCES$") then return " " end
-        return "[" .. key .. "]"
+    local _, rest = extractEffectParts(effect, "()(%b[])()", function(marker, first, after)
+        if first > 1 and effect:sub(first-1,first-1):match("%S") then return false end
+        if after <= #effect and effect:sub(after,after):match("%S") then return false end
+        local key = marker:sub(2,-2)
+        return auditMarkers[key] or key:match("^%d+%-SENTENCES$")
+            or key:match("^SHORT%-GAP %d+ms$") or key:match("^LARGE%-GAP %d+ms$")
     end)
-    return trimText(effect:gsub("%s+", " "))
-end
-
-local function auditMarkerKey(marker)
-    marker = normalizeString(marker)
-    local key = marker:match("^%[([^%]]+)%]$") or marker
-    return key:match("^(%S+)") or key
+    return rest
 end
 
 local function gapMarker(kind, gap)
     return string.format("[%s %dms]", kind, math.floor((tonumber(gap) or 0) + 0.5))
 end
 
-local function applyIssues(line, issues, clearOld, allowDuplicate)
+local function applyIssues(line, issues, clearOld)
     local effect = clearOld and cleanAuditMarkers(line.effect) or normalizeString(line.effect)
-    local seen, existingCounts = {}, {}
-    effect:gsub("%[([^%]]+)%]", function(k)
-        local key = auditMarkerKey(k)
-        seen[key] = true
-        existingCounts[key] = (existingCounts[key] or 0) + 1
-    end)
-    local issueCounts = {}
-    for _, marker in ipairs(issues) do
-        local key = auditMarkerKey(marker)
-        if key ~= "" then issueCounts[key] = (issueCounts[key] or 0) + 1 end
+    if reservedEffect(effect) then line.effect = effect; return end
+    local markers, counts = {}, {}
+    for marker in effect:gmatch("%b[]") do
+        counts[marker] = (counts[marker] or 0) + 1
     end
-    local markers = {}
     for _, marker in ipairs(issues) do
-        local key = auditMarkerKey(marker)
-        if key ~= "" then
-            if allowDuplicate and allowDuplicate[key] then
-                local existing = existingCounts[key] or 0
-                if issueCounts[key] > existing then
-                    markers[#markers+1] = marker
-                    existingCounts[key] = existing + 1
-                end
-            elseif not seen[key] then
-                markers[#markers+1] = marker
-                seen[key] = true
-            end
+        if (counts[marker] or 0) > 0 then
+            counts[marker] = counts[marker] - 1
+        else
+            markers[#markers+1] = marker
         end
     end
     local prefix = table.concat(markers, " ")
@@ -2218,7 +2230,7 @@ local function buildAdjacentSelection(subs, sel)
     local items = {}
     for i = 1, #subs do
         local l = subs[i]
-        if isEditableDialogue(l) and l.start_time and l.end_time then
+        if isEditableDialogue(l) and validateDuration(l) then
             items[#items+1] = { index = i, line = l, selected = selected[i] == true }
         end
     end
@@ -2277,6 +2289,7 @@ local function applySingleMarkerOverride(config)
     config.min_cps = 0
     config.gap_ms = 0
     config.large_gap_ms = 0
+    config.gap_mark_continuous = false
     config.kf_seal = false
     config.twin_kf_ms = 0
     config.miss_kf_ms = 0
@@ -2290,10 +2303,12 @@ local function presetNumber(key)
 end
 
 function applyPreset(result, preset)
+    if result.single_marker and result.single_marker ~= "" then return result end
+    result.keyframes_only = preset == "Ends Only" or preset == "Start Only"
     result.short_ms = 0; result.long_ms = 0; result.overtime_ms = 0
     result.min_cps = 0; result.max_cps = 0; result.gap_ms = 0; result.large_gap_ms = 0
     result.max_width = 0
-    result.kf_seal = false; result.twin_kf_ms = 0; result.miss_kf_ms = 0; result.kf_mode = ""; result.kf_dir = ""
+    result.twin_kf_ms = 0; result.miss_kf_ms = 0
     result.check_uppercase=false; result.check_3liner=false; result.check_missing_punct=false; result.check_final_comma=false
     result.check_punct_balance=false; result.check_orphan_word=false; result.check_orphan_tag=false
     result.check_overlap=false; result.check_unstyled=false; result.check_double_italics=false
@@ -2302,11 +2317,11 @@ function applyPreset(result, preset)
     result.check_strong_excl=false; result.check_strong_quest=false; result.check_mixed_emphasis=false; result.check_semicolon=false
     result.check_stutter=false
     if preset == "Ends Only" then
-        result.twin_kf_ms = presetNumber("preset_end_twin_ms"); result.miss_kf_ms = presetNumber("preset_end_miss_ms"); result.kf_mode = "End Only"; result.kf_dir = "KF Back"
+        result.twin_kf_ms = presetNumber("preset_end_twin_ms"); result.miss_kf_ms = presetNumber("preset_end_miss_ms"); result.kf_mode = "End Only"
     elseif preset == "Start Only" then
-        result.twin_kf_ms = presetNumber("preset_start_twin_ms"); result.miss_kf_ms = presetNumber("preset_start_miss_ms"); result.kf_mode = "Start Only"; result.kf_dir = "KF Back"
+        result.twin_kf_ms = presetNumber("preset_start_twin_ms"); result.miss_kf_ms = presetNumber("preset_start_miss_ms"); result.kf_mode = "Start Only"
     elseif preset == "Full Audit" then
-        result.twin_kf_ms = presetNumber("preset_full_twin_ms"); result.miss_kf_ms = presetNumber("preset_full_miss_ms"); result.kf_mode = "Both"; result.kf_dir = "KF Back"
+        result.twin_kf_ms = presetNumber("preset_full_twin_ms"); result.miss_kf_ms = presetNumber("preset_full_miss_ms")
         result.short_ms = presetNumber("preset_full_short_ms"); result.long_ms = presetNumber("preset_full_long_ms"); result.max_cps = presetNumber("preset_full_max_cps"); result.gap_ms = presetNumber("preset_full_short_gap_ms"); result.large_gap_ms = presetNumber("preset_full_large_gap_ms"); result.max_width = presetNumber("preset_full_max_width")
         result.check_uppercase = true;     result.check_3liner = true
         result.check_missing_punct = true; result.check_punct_balance = true
@@ -2359,17 +2374,34 @@ function auditLines(subs, sel, config)
     config.gap_ignore_kf       = config.gap_ignore_kf       or false
 
     applySingleMarkerOverride(config)
+    if config.single_marker == "TOO-WIDE" and config.max_width <= 0 then
+        config.max_width = presetNumber("preset_full_max_width")
+    end
 
     local meta, styles = collectHead(subs)
-    local kfs = getKeyframes()
     local activeKfMode = config.kf_mode ~= "" and config.kf_mode or ((config.kf_seal or config.twin_kf_ms > 0 or config.miss_kf_ms > 0) and "Both" or "")
+    local kfs = (activeKfMode ~= "" or config.gap_ignore_kf) and getKeyframes()
+    if config.keyframes_only and (not kfs or #kfs == 0 or not msToFrame(0)) then
+        showMsg(L("err_no_keyframes"))
+        return
+    end
     local activeKfDir = config.kf_dir ~= "" and config.kf_dir or "KF Back"
     local checkEnd   = (activeKfMode == "End Only"   or activeKfMode == "Both")
     local checkStart = (activeKfMode == "Start Only" or activeKfMode == "Both")
     local stats, linesWithIssues = {}, 0
     local selectedSet, issueMap = {}, {}
     for _, index in ipairs(sel) do selectedSet[index] = true; issueMap[index] = {} end
-    local relationalMarkers = { ["OVERLAP"]=true, ["SHORT-GAP"]=true, ["LARGE-GAP"]=true }
+    local function auditEdge(ms, enabled)
+        if not enabled then return false end
+        local hit, prev, following = keyframeNeighbors(ms, kfs)
+        local range = hit and config.twin_kf_ms or config.miss_kf_ms
+        if range <= 0 then return hit end
+        local function near(frame)
+            local value = frame and frameToMs(frame)
+            return value and math.abs(value - ms) <= range
+        end
+        return hit, (activeKfDir ~= "KF Forward" and near(prev)) or (activeKfDir ~= "KF Back" and near(following))
+    end
     local function queueIssue(index, marker)
         if selectedSet[index] then
             issueMap[index] = issueMap[index] or {}
@@ -2383,51 +2415,41 @@ function auditLines(subs, sel, config)
     for _, index in ipairs(sel) do
         local line = subs[index]
         if isDialogue(line) then
-            preprocLine(subs, meta, styles, line)
             local issues = {}
             local duration = (tonumber(line.end_time) or 0) - (tonumber(line.start_time) or 0)
 
             if line.comment then
-                addIssue(issues, "[COMMENT]")
+                if config.check_empty ~= false then addIssue(issues, "[COMMENT]") end
                 queueIssues(index, issues)
             else
                 local drawing = isVectorDrawing(line)
-                local clean = visibleText(line.text)
+                local analysis = not drawing and Kite.LineOps.analyzeText(line.text)
+                local clean = analysis and analysis.visible
 
                 if duration <= 0 then
-                    addIssue(issues, "[ZERO-LENGTH]")
+                    if config.check_empty ~= false or config.short_ms > 0 or config.long_ms > 0 then addIssue(issues, "[ZERO-LENGTH]") end
                 elseif not drawing then
                     if config.short_ms > 0 and duration < config.short_ms then addIssue(issues, "[TOO-SHORT]") end
                     if config.long_ms > 0 and duration > config.long_ms  then addIssue(issues, "[TOO-LONG]")  end
                     if config.overtime_ms > 0 and duration > config.overtime_ms then
                         addIssue(issues, "[TOO-LONG-TIME]")
                     end
-                    local cps = countCharacters(line.text) / (duration / 1000)
-                    if config.max_cps > 0 and cps > config.max_cps then addIssue(issues, "[FAST-CPS]") end
-                    if config.min_cps > 0 and cps < config.min_cps then addIssue(issues, "[SLOW-CPS]") end
+                    if config.max_cps > 0 or config.min_cps > 0 then
+                        local cps = countCharacters(line.text) / (duration / 1000)
+                        if config.max_cps > 0 and cps > config.max_cps then addIssue(issues, "[FAST-CPS]") end
+                        if config.min_cps > 0 and cps < config.min_cps then addIssue(issues, "[SLOW-CPS]") end
+                    end
                 end
 
                 if kfs then
-                    if config.kf_seal then
-                        if checkEnd   and isOnKeyframe(line.end_time,   kfs) then addIssue(issues, "[END-ON-KF]") end
-                        if checkStart and isOnKeyframe(line.start_time, kfs) then addIssue(issues, "[START-ON-KF]") end
-                    end
-                    if config.twin_kf_ms > 0 then
-                        if checkEnd and isOnKeyframe(line.end_time, kfs) then
-                            if hasKeyframeNearEdge(line.end_time, kfs, config.twin_kf_ms, activeKfDir, true) then addIssue(issues, "[NEAR-END-KF]") end
-                        end
-                        if checkStart and isOnKeyframe(line.start_time, kfs) then
-                            if hasKeyframeNearEdge(line.start_time, kfs, config.twin_kf_ms, activeKfDir, true) then addIssue(issues, "[NEAR-START-KF]") end
-                        end
-                    end
-                    if config.miss_kf_ms > 0 then
-                        if checkEnd and not isOnKeyframe(line.end_time, kfs) then
-                            if hasKeyframeNearEdge(line.end_time, kfs, config.miss_kf_ms, activeKfDir, false) then addIssue(issues, "[MISSED-END-KF]") end
-                        end
-                        if checkStart and not isOnKeyframe(line.start_time, kfs) then
-                            if hasKeyframeNearEdge(line.start_time, kfs, config.miss_kf_ms, activeKfDir, false) then addIssue(issues, "[MISSED-START-KF]") end
-                        end
-                    end
+                    local endHit, endNear = auditEdge(line.end_time, checkEnd)
+                    local startHit, startNear = auditEdge(line.start_time, checkStart)
+                    if endHit and config.kf_seal then addIssue(issues, "[END-ON-KF]") end
+                    if startHit and config.kf_seal then addIssue(issues, "[START-ON-KF]") end
+                    if endHit and endNear then addIssue(issues, "[NEAR-END-KF]") end
+                    if startHit and startNear then addIssue(issues, "[NEAR-START-KF]") end
+                    if not endHit and endNear then addIssue(issues, "[MISSED-END-KF]") end
+                    if not startHit and startNear then addIssue(issues, "[MISSED-START-KF]") end
                 end
 
                 if not drawing and normalizeString(line.style) == "Default" then
@@ -2435,18 +2457,20 @@ function auditLines(subs, sel, config)
                 end
 
                 if drawing then
-                    addIssue(issues, "[DRAWING]")
+                    if config.check_empty ~= false then addIssue(issues, "[DRAWING]") end
                     if config.check_draw_clip and hasClipTag(line.text) then addIssue(issues, "[DRAWING-CLIP]") end
                 else
                     if trimText(clean) == "" then
-                        if config.check_empty ~= false then addIssue(issues, "[EMPTY]") end
+                        if config.check_empty ~= false and analysis.plain == "" and not line.text:find("\\h", 1, true) then
+                            addIssue(issues, "[EMPTY]")
+                        end
                     else
                         if config.check_uppercase ~= false and isUppercaseText(clean) then addIssue(issues, "[UPPERCASE]") end
                         if config.check_missing_punct ~= false and not hasTerminalPunctuation(clean) then addIssue(issues, "[NO-END-PUNCT]") end
                         if config.check_final_comma == true and hasFinalComma(clean) then addIssue(issues, "[FINAL-COMMA]") end
                     end
 
-                    local parts = splitTextAtLinebreaks(line.text)
+                    local parts = Kite.LineOps.visibleLines(line.text)
                     if #parts >= 3 then
                         if config.check_3liner ~= false then addIssue(issues, "[THREE-LINES]") end
                     elseif #parts == 2 then
@@ -2454,17 +2478,29 @@ function auditLines(subs, sel, config)
                         if config.check_orphan_word ~= false and (countWords(lastPart) <= 1 or countCharacters(lastPart) < 4) then
                             addIssue(issues, "[SHORT-LAST-LINE]")
                         end
-                    else
-                        local style = line.styleref or styles[normalizeString(line.style)] or line.style
-                        if config.max_width > 0 and getLineWidth(line.text, style) > config.max_width then
-                            if config.check_needs_split ~= false then addIssue(issues, "[TOO-WIDE]") end
+                    end
+                    local style = line.styleref or styles[normalizeString(line.style)]
+                    if config.check_needs_split ~= false and config.max_width > 0 then
+                        if not style then
+                            preprocLine(subs, meta, styles, line)
+                            style = line.styleref
+                        end
+                        for _, part in ipairs(parts) do
+                            if getLineWidth(part, style) > config.max_width then
+                                addIssue(issues, "[TOO-WIDE]")
+                                break
+                            end
                         end
                     end
 
                     if config.check_orphan_tag    ~= false and hasOrphanTag(line.text)         then addIssue(issues, "[BROKEN-TAG]") end
                     if config.check_punct_balance ~= false and hasPunctuationBalanceIssue(line.text) then addIssue(issues, "[UNPAIRED-PUNCT]") end
-                    if config.check_double_italics ~= false and hasDoubleItalics(line.text)    then addIssue(issues, "[ITALIC-ERROR]") end
-                    if config.check_parentheses    ~= false and hasParenthesesPair(line.text)  then addIssue(issues, "[PARENTHESES]") end
+                    if config.check_double_italics ~= false or config.check_full_italic then
+                        local repeated, full = italicStatus(line.text, style, styles)
+                        if config.check_double_italics ~= false and repeated then addIssue(issues, "[ITALIC-ERROR]") end
+                        if config.check_full_italic and full then addIssue(issues, "[FULL-ITALIC]") end
+                    end
+                    if config.check_parentheses ~= false and hasUnpaired(clean, {["("]=")"}) then addIssue(issues, "[PARENTHESES]") end
                     if config.check_name_prefix    ~= false and hasNamePrefix(line.text)       then addIssue(issues, "[NAME-PREFIX]") end
                     if config.check_sentences      ~= false then
                         local sc = countSentences(clean)
@@ -2480,7 +2516,6 @@ function auditLines(subs, sel, config)
                     if config.check_has_comment and hasCommentBlock(line.text) then addIssue(issues, "[COMMENT-BLOCK]") end
                     if config.check_has_num   and hasNumeric(line.text)      then addIssue(issues, "[HAS-DIGITS]") end
                     if config.check_has_cjk   and hasCJKChars(line.text)     then addIssue(issues, "[HAS-CJK]") end
-                    if config.check_full_italic and isFullItalic(line.text)  then addIssue(issues, "[FULL-ITALIC]") end
 
                     if config.check_dbl_space  ~= false and hasDoubleSpaceText(line.text) then addIssue(issues, "[DOUBLE-SPACE]") end
                     if config.check_edge_space ~= false and hasEdgeSpace(line.text)       then addIssue(issues, "[EDGE-SPACE]") end
@@ -2497,40 +2532,29 @@ function auditLines(subs, sel, config)
         end
     end
 
-    local adjacent = buildAdjacentSelection(subs, sel)
+    local checkGaps = config.gap_ms > 0 or config.large_gap_ms > 0 or config.gap_mark_continuous
+    local adjacent = (checkGaps or config.check_overlap ~= false) and buildAdjacentSelection(subs, sel) or {}
     if config.check_overlap ~= false then
-        local selectedTiming, overlapSet = {}, {}
+        local latest, overlapSet = nil, {}
         for _, item in ipairs(adjacent) do
-            if item.selected and validateDuration(item.line) then selectedTiming[#selectedTiming+1] = item end
-        end
-        for i = 1, #selectedTiming - 1 do
-            local prev = selectedTiming[i]
-            local prevEnd = tonumber(prev.line.end_time) or 0
-            for j = i + 1, #selectedTiming do
-                local line = selectedTiming[j]
-                if (tonumber(line.line.start_time) or 0) >= prevEnd then break end
-                overlapSet[prev.index] = true
-                overlapSet[line.index] = true
+            if item.selected then
+                if latest and item.line.start_time < latest.line.end_time then
+                    overlapSet[latest.index], overlapSet[item.index] = true, true
+                end
+                if not latest or item.line.end_time > latest.line.end_time then latest = item end
             end
         end
         for index in pairs(overlapSet) do queueIssue(index, "[OVERLAP]") end
     end
-    for i = 1, #adjacent - 1 do
+    for i = 1, checkGaps and #adjacent - 1 or 0 do
         local prev, line = adjacent[i], adjacent[i + 1]
         if prev.selected or line.selected then
-            local gap = (tonumber(line.line.start_time) or 0) - (tonumber(prev.line.end_time) or 0)
-            if gap == 0 and config.gap_mark_continuous then
-                local marker = gapMarker("SHORT-GAP", gap)
-                queueIssue(prev.index, marker)
-                queueIssue(line.index, marker)
-            elseif config.gap_ms > 0 and gap > 0 and gap <= config.gap_ms then
-                if not (config.gap_ignore_kf and kfs and isOnKeyframe(prev.line.end_time, kfs)) then
-                    local marker = gapMarker("SHORT-GAP", gap)
-                    queueIssue(prev.index, marker)
-                    queueIssue(line.index, marker)
-                end
-            elseif config.large_gap_ms > 0 and gap > config.large_gap_ms then
-                local marker = gapMarker("LARGE-GAP", gap)
+            local gap = line.line.start_time - prev.line.end_time
+            local short = (gap == 0 and config.gap_mark_continuous) or (gap > 0 and gap <= config.gap_ms)
+            local large = config.large_gap_ms > 0 and gap > config.large_gap_ms
+            if (short or large) and not (config.gap_ignore_kf and kfs
+                and (keyframeNeighbors(prev.line.end_time, kfs) or keyframeNeighbors(line.line.start_time, kfs))) then
+                local marker = gapMarker(short and "SHORT-GAP" or "LARGE-GAP", gap)
                 queueIssue(prev.index, marker)
                 queueIssue(line.index, marker)
             end
@@ -2539,12 +2563,13 @@ function auditLines(subs, sel, config)
 
     for _, index in ipairs(sel) do
         local issues = issueMap[index] or {}
-        if #issues > 0 and isDialogue(subs[index]) then
-            linesWithIssues = linesWithIssues + 1
+        local line = subs[index]
+        if (#issues > 0 or config.clear_old) and isDialogue(line) and not reservedEffect(line.effect) then
+            if #issues > 0 then linesWithIssues = linesWithIssues + 1 end
             for _, iss in ipairs(issues) do stats[iss] = (stats[iss] or 0) + 1 end
-            local line = subs[index]
-            applyIssues(line, issues, config.clear_old, relationalMarkers)
-            subs[index] = line
+            local before = line.effect
+            applyIssues(line, issues, config.clear_old)
+            if line.effect ~= before then subs[index] = line end
         end
     end
 
@@ -2558,6 +2583,7 @@ end
 
 end
 
+local DataImportOps = {}
 do
 TextOperations   = {}
 TagOperations    = {}
@@ -2580,12 +2606,12 @@ end
 function MarkerOperations.appendEffectText(line, value)
     value = trimText(value)
     if value == "" then return end
-    local effect = trimText(line.effect)
+    local effect = normalizeString(line.effect)
     line.effect = effect == "" and value or effect .. " " .. value
 end
 
 function MarkerOperations.effectNumber(line)
-    local effect = normalizeString(line and line.effect or "")
+    local effect = stripTags(line and line.effect or "")
     for sign, num in effect:gmatch("(%-?)(%d+)") do
         if #num ~= 14 then return tonumber(sign .. num) end
     end
@@ -2593,7 +2619,18 @@ function MarkerOperations.effectNumber(line)
 end
 
 function MarkerOperations.effectRandomNumber(line)
-    return normalizeString(line and line.effect or ""):match("%f[%d](%d%d%d%d%d%d%d%d%d%d%d%d%d%d)%f[%D]")
+    return stripTags(line and line.effect or ""):match("%f[%d](%d%d%d%d%d%d%d%d%d%d%d%d%d%d)%f[%D]")
+end
+
+function MarkerOperations.retainFoldEdge(line, pos, count)
+    local extra = line.extra
+    local fold = extra and extra._aegi_folddata
+    if not fold then return end
+    local side = fold:match("^([01]);")
+    if (side == "0" and pos > 1) or (side == "1" and pos < count) then
+        line.extra = Kite.LineOps.copy(extra)
+        line.extra._aegi_folddata = nil
+    end
 end
 
 function MarkerOperations.normalizeEffectTagSeparators(tags)
@@ -2604,7 +2641,7 @@ function MarkerOperations.normalizeEffectTagSeparators(tags)
 end
 
 local function hasVisibleSegmentText(text)
-    local clean = stripComments(stripTags(text)):gsub("\\N", " ")
+    local clean = stripComments(stripTags(text)):gsub("\\[Nnh]", " ")
     for _, c in ipairs(splitUtf8Chars(clean)) do
         if not isWhitespaceChar(c) then return true end
     end
@@ -2663,7 +2700,7 @@ local function changeFirstLetter(value, upper)
 end
 
 local function addEndingEllipsisText(value)
-    local tags, body = splitLeadingTagBlocks(value)
+    local tags, body = splitLeadingBraceBlocks(value)
     body = trimText(body)
     local trailingTags
     body, trailingTags = splitTrailingTagBlocks(body)
@@ -2680,7 +2717,7 @@ local function addEndingEllipsisText(value)
     local stripping = true
     while stripping do
         stripping = false
-        local b = body:gsub("%s*%.+%s*$", "")
+        local b = body:gsub("[ \t-\r]*%.+[ \t-\r]*$", "")
         if b ~= body then body = b; stripping = true end
         if endsWith(body, horizontalEllipsis) or endsWith(body, twoDotLeader) then
             body = trimText(unicodeSub(body, 1, -2)); stripping = true
@@ -2699,10 +2736,9 @@ local function normalizeQuotesText(v)
         :gsub(singleLowQuote,"'"):gsub(singleHighReversedQuote,"'")
 end
 
-local function toLatinQuotesText(value)
+local function toLatinQuotesText(value, state)
     local chars = splitUtf8Chars(normalizeString(value))
     local out = {}
-    local doubleOpen, singleOpen = false, false
     for i, ch in ipairs(chars) do
         local prev, nxt = chars[i-1], chars[i+1]
         local letterContext = prev and nxt and isLetter(prev) and isLetter(nxt)
@@ -2719,12 +2755,12 @@ local function toLatinQuotesText(value)
         elseif ch == rightSingleQuote or ch == singleHighReversedQuote then
             if letterContext then out[#out+1] = "'" else out[#out+1] = rightGuillemet end
         elseif ch == "\"" then
-            if doubleOpen then out[#out+1] = rightGuillemet; doubleOpen = false
-            else out[#out+1] = leftGuillemet; doubleOpen = true end
+            if state.double then out[#out+1] = rightGuillemet; state.double = false
+            else out[#out+1] = leftGuillemet; state.double = true end
         elseif ch == "'" then
             if letterContext then out[#out+1] = "'"
-            elseif singleOpen then out[#out+1] = rightGuillemet; singleOpen = false
-            else out[#out+1] = leftGuillemet; singleOpen = true end
+            elseif state.single then out[#out+1] = rightGuillemet; state.single = false
+            else out[#out+1] = leftGuillemet; state.single = true end
         else
             out[#out+1] = ch
         end
@@ -2734,12 +2770,12 @@ end
 
 local function normalizeDashesText(v)
     v = normalizeString(v):gsub(enDash,"-"):gsub(emDash,"-"):gsub(horizontalBar,"-"):gsub(minusSign,"-")
-    v = v:gsub("%s+%-%s+", " - "):gsub("%s+%-%-", "--")
+    v = v:gsub("[ \t-\r]+%-[ \t-\r]+", " - "):gsub("[ \t-\r]+%-%-", "--")
     return v
 end
 
 local function toggleWrappedPunctuation(text, opening, closing)
-    local tags, body = splitLeadingTagBlocks(text)
+    local tags, body = splitLeadingBraceBlocks(text)
     body = trimText(body)
     if body == "" then return text end
     local trailingTags
@@ -2769,8 +2805,8 @@ local function toggleWrappedPunctuation(text, opening, closing)
         if not paired then return tags .. opening .. trimText(body) .. trailingTags end
         return text
     end
-    if not body:match("%.%.%s*$") and not endsWith(trimText(body), horizontalEllipsis) then
-        body = body:gsub("%.%s*$", "")
+    if not body:match("%.%.[ \t-\r]*$") and not endsWith(trimText(body), horizontalEllipsis) then
+        body = body:gsub("%.[ \t-\r]*$", "")
     end
     return tags .. opening .. trimText(body) .. closing .. trailingTags
 end
@@ -2782,12 +2818,13 @@ function TextOperations.toggleAlignment(subs, sel)
             text = removeOverridePattern(text, "\\an8")
         else
             text = removeOverridePattern(text, "\\an%d")
+            local leading, body = splitLeadingBraceBlocks(text)
             local applied = false
-            text = mutateOverrideBlocks(text, function(block)
+            text = mutateOverrideBlocks(leading, function(block)
                 if applied then return block end
                 local inner = block:sub(2, -2); inner = "\\an8" .. inner
                 applied = true; return "{" .. inner .. "}"
-            end)
+            end) .. body
             if not applied then text = insertOverrideAfterLeadingComments(text, "{\\an8}") end
         end
         line.text = text; subs[i] = line
@@ -2800,14 +2837,15 @@ function TextOperations.toggleItalics(subs, sel)
         if hasOverridePattern(text, "\\i1") then
             text = removeOverridePattern(text, "\\i[01]")
         else
+            local leading, body = splitLeadingBraceBlocks(text)
             local applied = false
-            text = mutateOverrideBlocks(text, function(block)
+            text = mutateOverrideBlocks(leading, function(block)
                 if applied then return block end
                 local inner = block:sub(2, -2)
                 if inner:match("\\i%d") then inner = inner:gsub("\\i%d", "\\i1", 1)
                 else inner = inner .. "\\i1" end
                 applied = true; return "{" .. inner .. "}"
-            end)
+            end) .. body
             if not applied then text = insertOverrideAfterLeadingComments(text, "{\\i1}") end
         end
         line.text = text; subs[i] = line
@@ -2828,7 +2866,7 @@ function TextOperations.formatEllipsis(subs, sel)
             t = t:gsub(horizontalEllipsis, "...")
             t = t:gsub(twoDotLeader, "...")
             t = t:gsub("%.%.+", "...")
-            t = t:gsub("%s+%.%.%.", "...")
+            t = t:gsub("[ \t-\r]+%.%.%.", "...")
             return t
         end)
         subs[i] = l
@@ -2837,7 +2875,7 @@ end
 function TextOperations.eraseLeadingEllipsis(subs, sel)
     for _, i in ipairs(sel) do
         local l = subs[i]
-        local tags, body = splitLeadingTagBlocks(l.text)
+        local tags, body = splitLeadingBraceBlocks(l.text)
         l.text = tags .. stripLeadingEllipsisText(body)
         subs[i] = l
     end
@@ -2848,7 +2886,7 @@ local function splitTrailingTextSuffix(value)
     local peeling = true
     while peeling and text ~= "" do
         peeling = false
-        local trailingSpace = text:match("(%s+)$")
+        local trailingSpace = text:match("([ \t-\r]+)$")
         if trailingSpace then
             text = text:sub(1, #text - #trailingSpace)
             suffix = trailingSpace .. suffix
@@ -2873,6 +2911,8 @@ local function splitTrailingTextSuffix(value)
 end
 local function eraseInnerEllipsisText(value)
     local text, suffix = splitTrailingTextSuffix(value)
+    local punctuation = text:match("[!?]+$")
+    if punctuation then text, suffix = text:sub(1, -#punctuation - 1), punctuation .. suffix end
     local ending = ""
     local dots = text:match("(%.%.%.+)$")
     if dots then
@@ -2883,14 +2923,20 @@ local function eraseInnerEllipsisText(value)
         ending = chars[#chars]
         text = joinRange(chars, 1, #chars - 1)
     end
+    local function normalizeDots(part)
+        return part:gsub(horizontalEllipsis, "..."):gsub(twoDotLeader, "...")
+    end
+    local plain, offset = normalizeDots(stripComments(stripTags(text))), 0
     text = mutateTextOutsideBlocks(text, function(part)
-        part = part:gsub("%.%.%.+([,;:%.%!%?])", "%1")
-        part = part:gsub(horizontalEllipsis .. "([,;:%.%!%?])", "%1")
-        part = part:gsub(twoDotLeader .. "([,;:%.%!%?])", "%1")
-        part = part:gsub("([^%s])%.%.%.+([^%s])", "%1 %2")
-        part = part:gsub("([^%s])" .. horizontalEllipsis .. "([^%s])", "%1 %2")
-        part = part:gsub("([^%s])" .. twoDotLeader .. "([^%s])", "%1 %2")
-        return part:gsub(horizontalEllipsis, ""):gsub(twoDotLeader, ""):gsub("%.%.%.+", "")
+        part = normalizeDots(part)
+        local changed = part:gsub("()%.%.%.+()", function(first, last)
+            local left, right = plain:sub(1, offset + first - 1), plain:sub(offset + last)
+            if left == "" or right == "" or left:match("%s$") or right:match("^[%s,;:.!?]")
+               or left:match("\\[Nnh]$") or right:match("^\\[Nnh]") then return "" end
+            return " "
+        end)
+        offset = offset + #part
+        return changed
     end)
     return text .. ending .. suffix
 end
@@ -2926,7 +2972,11 @@ function TextOperations.normalizeQuotes(subs, sel)
     for _, i in ipairs(sel) do local l = subs[i]; mutateTextSections(l, normalizeQuotesText); subs[i] = l end
 end
 function TextOperations.toLatinQuotes(subs, sel)
-    for _, i in ipairs(sel) do local l = subs[i]; mutateTextSections(l, toLatinQuotesText); subs[i] = l end
+    for _, i in ipairs(sel) do
+        local line, state = subs[i], {}
+        mutateTextSections(line, function(value) return toLatinQuotesText(value, state) end)
+        subs[i] = line
+    end
 end
 function TextOperations.normalizeDashes(subs, sel)
     for _, i in ipairs(sel) do local l = subs[i]; mutateTextSections(l, normalizeDashesText); subs[i] = l end
@@ -2934,7 +2984,15 @@ end
 function TextOperations.trimTrailingSpaces(subs, sel)
     for _, i in ipairs(sel) do
         local l = subs[i]
-        l.text = normalizeString(l.text):gsub("[ \t]+\\N", "\\N"):gsub("\\N[ \t]+", "\\N"):gsub("[ \t]+$", "")
+        mutateTextSections(l, function(value) return value:gsub("[ \t]*\\([Nn])[ \t]*", "\\%1") end)
+        local sections = Kite.LineOps.scanSections(l.text)
+        for pos = #sections, 1, -1 do
+            local part = sections[pos]
+            if part.type == "text" then
+                l.text = l.text:sub(1, part.start - 1) .. part.text:gsub("[ \t]+$", "") .. l.text:sub(part.finish + 1)
+                if part.text:find("%S") then break end
+            end
+        end
         subs[i] = l
     end
 end
@@ -2954,10 +3012,11 @@ function TagOperations.extractTags(subs, sel)
     for _, i in ipairs(sel) do
         local l = subs[i]
         local initialTags, rest = splitLeadingTagBlocks(l.text)
-        if initialTags ~= "" then
+        if initialTags ~= "" and not reservedEffect(l.effect) then
             local cur = normalizeString(l.effect)
+            initialTags = initialTags:gsub(",", ";")
             l.effect = (cur ~= "" and (initialTags .. " " .. cur) or initialTags)
-            l.text = trimText(rest)
+            l.text = rest
             subs[i] = l
         end
     end
@@ -2967,7 +3026,7 @@ function TagOperations.reinsertTags(subs, sel)
     for _, i in ipairs(sel) do
         local l = subs[i]
         local saved, rest = extractEffectTagBlocks(l.effect)
-        if saved ~= "" then
+        if saved ~= "" and not reservedEffect(l.effect) then
             l.text = MarkerOperations.normalizeEffectTagSeparators(saved) .. normalizeString(l.text)
             l.effect = rest
             subs[i] = l
@@ -2982,7 +3041,7 @@ function MarkerOperations.numberEffects(subs, sel)
     local n = 1
     for _, i in ipairs(sorted) do
         local l = subs[i]
-        if isDialogue(l) then
+        if isDialogue(l) and not reservedEffect(l.effect) then
             MarkerOperations.appendEffectText(l, tostring(n))
             subs[i] = l
             n = n + 1
@@ -2993,7 +3052,8 @@ end
 function MarkerOperations.collectRandomNumbers(subs)
     local used = {}
     for i = 1, #subs do
-        local effect = normalizeString(subs[i] and subs[i].effect or "")
+        local line = subs[i]
+        local effect = normalizeString(line and line.effect or "")
         for n in effect:gmatch("%f[%d](%d%d%d%d%d%d%d%d%d%d%d%d%d%d)%f[%D]") do used[n] = true end
     end
     return used
@@ -3016,7 +3076,7 @@ function MarkerOperations.randomEffects(subs, sel)
     local used = MarkerOperations.collectRandomNumbers(subs)
     for _, i in ipairs(sel) do
         local l = subs[i]
-        if isDialogue(l) then
+        if isDialogue(l) and not reservedEffect(l.effect) then
             MarkerOperations.appendEffectText(l, MarkerOperations.makeRandomNumber(used))
             subs[i] = l
         end
@@ -3024,14 +3084,19 @@ function MarkerOperations.randomEffects(subs, sel)
 end
 
 function MarkerOperations.collectFoldIds(subs)
-    local used = {}
+    local used, grouped = {}, {}
     for i = 1, #subs do
-        local extra = subs[i] and subs[i].extra
+        local line = subs[i]
+        local extra = line and line.extra
         local data = type(extra) == "table" and extra["_aegi_folddata"] or nil
         local id = data and data:match("^%d+;%d+;(%d+)$")
-        if id then used[tonumber(id)] = true end
+        if id then
+            used[tonumber(id)] = true
+            local key = MarkerOperations.effectRandomNumber(line)
+            if key then grouped[key] = true end
+        end
     end
-    return used
+    return used, grouped
 end
 
 function MarkerOperations.nextFoldId(used)
@@ -3042,63 +3107,46 @@ function MarkerOperations.nextFoldId(used)
     return id
 end
 
-function MarkerOperations.clearFoldData(line)
-    if type(line.extra) == "table" then line.extra["_aegi_folddata"] = nil end
-end
-
 function MarkerOperations.setFoldData(line, side, id)
     if type(line.extra) ~= "table" then line.extra = {} end
     line.extra["_aegi_folddata"] = tostring(side) .. ";0;" .. tostring(id)
 end
 
 function MarkerOperations.randomFolds(subs, sel)
-    local sorted = {}
-    for _, i in ipairs(sel) do sorted[#sorted+1] = i end
-    table.sort(sorted)
-    local entries, groups, order = {}, {}, {}
-    for _, i in ipairs(sorted) do
-        local line = cloneLine(subs[i])
-        MarkerOperations.clearFoldData(line)
-        local id = MarkerOperations.effectRandomNumber(line)
-        local entry = { line = line, random = id }
-        entries[#entries+1] = entry
-        if id then
-            if not groups[id] then groups[id] = {}; order[#order+1] = id end
-            groups[id][#groups[id]+1] = entry
-        end
-    end
-    local groupedIds = {}
-    for _, id in ipairs(order) do if #groups[id] > 1 then groupedIds[id] = true end end
-    local out, emitted = {}, {}
-    for _, entry in ipairs(entries) do
-        local id = entry.random
-        if id and groupedIds[id] then
-            if not emitted[id] then
-                for _, grouped in ipairs(groups[id]) do out[#out+1] = grouped end
-                emitted[id] = true
+    local used, grouped = MarkerOperations.collectFoldIds(subs)
+    local groups, order, first, last = {}, {}
+    local function flush()
+        local index = first
+        for _, group in ipairs(order) do
+            if #group > 1 then
+                local foldId = MarkerOperations.nextFoldId(used)
+                MarkerOperations.setFoldData(group[1].line, 0, foldId)
+                MarkerOperations.setFoldData(group[#group].line, 1, foldId)
             end
+            for _, entry in ipairs(group) do
+                if index ~= entry.index or #group > 1 then subs[index] = entry.line end
+                index = index + 1
+            end
+        end
+        groups, order, first, last = {}, {}, nil, nil
+    end
+    for _, i in ipairs(collectDialogueSelection(subs, sel)) do
+        local line = subs[i]
+        local id = MarkerOperations.effectRandomNumber(line) or i
+        if grouped[id] or (line.extra and line.extra._aegi_folddata) then
+            flush()
         else
-            out[#out+1] = entry
+            if last and i ~= last + 1 then flush() end
+            first, last = first or i, i
+            if not groups[id] then
+                groups[id] = {}
+                order[#order+1] = groups[id]
+            end
+            local group = groups[id]
+            group[#group+1] = { index = i, line = cloneLine(line) }
         end
     end
-    local usedFoldIds = MarkerOperations.collectFoldIds(subs)
-    local firstById, lastById = {}, {}
-    for pos, entry in ipairs(out) do
-        local id = entry.random
-        if id and groupedIds[id] then
-            firstById[id] = firstById[id] or pos
-            lastById[id] = pos
-        end
-    end
-    for id, first in pairs(firstById) do
-        local last = lastById[id]
-        if first and last and first ~= last then
-            local foldId = MarkerOperations.nextFoldId(usedFoldIds)
-            MarkerOperations.setFoldData(out[first].line, 0, foldId)
-            MarkerOperations.setFoldData(out[last].line, 1, foldId)
-        end
-    end
-    for pos, i in ipairs(sorted) do subs[i] = out[pos].line end
+    flush()
     return sel
 end
 
@@ -3156,13 +3204,13 @@ end
 function TagOperations.parseActor(subs, sel)
     local function allocDur(seg, T)
         T = math.floor(tonumber(T) or 0)
-        if #seg == 0 or T < #seg then return nil end
+        if #seg == 0 or T < #seg * 10 then return nil end
         local c = 0
         for _, s in ipairs(seg) do
-            local txt = visibleText(s.text):gsub("%s+", "")
+            local txt = visibleText(s.text):gsub("[ \t-\r]+", "")
             c = c + unicodeLenSafe(txt)
         end
-        local remaining = T - #seg
+        local remaining = math.floor(T / 10) - #seg
         local d, r = {}, remaining
         if c == 0 then
             local share = math.floor(remaining / #seg)
@@ -3170,12 +3218,14 @@ function TagOperations.parseActor(subs, sel)
             d[#seg] = d[#seg] + remaining - share * #seg
         else
             for i, s in ipairs(seg) do
-                local txt = visibleText(s.text):gsub("%s+", "")
+                local txt = visibleText(s.text):gsub("[ \t-\r]+", "")
                 local len = unicodeLenSafe(txt)
                 if i == #seg then d[i] = 1 + r
                 else local v = math.floor(remaining * len / c); d[i] = 1 + v; r = r - v end
             end
         end
+        for i = 1, #d do d[i] = d[i] * 10 end
+        d[#d] = d[#d] + T % 10
         return d
     end
     local function parseActorsAndSplit(text)
@@ -3201,11 +3251,17 @@ function TagOperations.parseActor(subs, sel)
                     if s then actorMatch = cap; matchLen = e - s + 1; break end
                 end
                 if actorMatch then
+                    local colon = sub:sub(matchLen + 1):match("^%s*:%s*")
+                    matchLen = matchLen + #(colon or "")
+                end
+                if actorMatch and (not currentActor or hasVisibleSegmentText(currentText))
+                   and trimText(actorMatch) ~= "" and not actorMatch:find("[,{}]")
+                   and hasVisibleSegmentText(sub:sub(matchLen + 1)) then
                     if hasVisibleSegmentText(currentText) then
                         table.insert(segments, { actor = currentActor, text = currentText })
                         currentText = ""
                     end
-                    i = i + matchLen; currentActor = actorMatch
+                    i = i + matchLen; currentActor = trimText(actorMatch)
                 else
                     local b = text:byte(i)
                     local cl = (b >= 240) and 4 or (b >= 224) and 3 or (b >= 192) and 2 or 1
@@ -3221,23 +3277,28 @@ function TagOperations.parseActor(subs, sel)
     table.sort(sel)
     local shifts = 0
     local inserted = {}
-    for _, ix in ipairs(sel) do
+    for pos, ix in ipairs(sel) do
+        if pos > 1 and ix ~= sel[pos-1] + 1 then lastActor = nil end
         local i = ix + shifts
         local l = subs[i]
+        if trimText(l.actor) ~= "" then lastActor = l.actor end
         local text = normalizeString(l.text)
         text = mutateTextOutsideBlocks(text, function(value)
             return value:gsub("<([^>]+)>", "{\\i1}%1{\\i0}"):gsub("＜(.-)＞", "{\\i1}%1{\\i0}")
         end)
-        local simpleActor, simpleRest = text:match("^%s*%[([^%]]+)%]%s*:%s*(.+)$")
+        local prefix, payload = splitLeadingBraceBlocks(text)
+        local simpleActor, simpleRest = payload:match("^%s*%[([^%]]+)%]%s*:%s*(.+)$")
         if not simpleActor then
-            simpleActor, simpleRest = text:match("^%s*([^:%[%(]+):%s*(.+)$")
-            if simpleActor and (text:match("^%s*[%a][%w+%.%-]*://") or simpleActor:find("\\") or #trimText(simpleActor) > 24) then
+            simpleActor, simpleRest = payload:match("^%s*([^:%[%(]+):%s*(.+)$")
+            if simpleActor and (payload:match("^%s*[%a][%w+%.%-]*://") or simpleActor:match("^%s*%d+%s*$")
+               or unicodeLenSafe(trimText(simpleActor)) > 24) then
                 simpleActor, simpleRest = nil, nil
             end
         end
-        if simpleActor and simpleRest and not simpleRest:match("[%[%(（]") then
+        if simpleActor and hasVisibleSegmentText(simpleRest) and not simpleActor:find("[\\{},]")
+           and not simpleRest:find("[%[%(]") and not simpleRest:find("（", 1, true) then
             l.actor = trimText(simpleActor)
-            l.text = simpleRest
+            l.text = prefix .. simpleRest
             lastActor = l.actor
             subs[i] = l
         else
@@ -3249,12 +3310,12 @@ function TagOperations.parseActor(subs, sel)
                 if position > 1 then part.text = ensureInheritedTags(part.text, inherited) end
             end
             if #parts == 0 then
-                if lastActor then l.actor = lastActor; subs[i] = l end
+                if lastActor and trimText(l.actor) == "" then l.actor = lastActor; subs[i] = l end
             elseif #parts == 1 then
                 local p = parts[1]
                 if p.actor then l.actor = p.actor; lastActor = p.actor
-                elseif lastActor then l.actor = lastActor end
-                l.text = p.text:gsub("^%s+", ""):gsub("%s+$", "")
+                elseif lastActor and trimText(l.actor) == "" then l.actor = lastActor end
+                l.text = p.text:gsub("^[ \t-\r]+", ""):gsub("[ \t-\r]+$", "")
                 subs[i] = l
             else
                 local dur = allocDur(parts, l.end_time - l.start_time)
@@ -3262,10 +3323,11 @@ function TagOperations.parseActor(subs, sel)
                     local t = l.start_time
                     for j, p in ipairs(parts) do
                         local nl = cloneLine(l)
+                        MarkerOperations.retainFoldEdge(nl, j, #parts)
                         nl.start_time = t; nl.end_time = t + dur[j]; t = nl.end_time
                         if p.actor then nl.actor = p.actor; lastActor = p.actor
-                        elseif lastActor then nl.actor = lastActor end
-                        nl.text = p.text:gsub("^%s+", ""):gsub("%s+$", "")
+                        elseif lastActor and trimText(nl.actor) == "" then nl.actor = lastActor end
+                        nl.text = p.text:gsub("^[ \t-\r]+", ""):gsub("[ \t-\r]+$", "")
                         if j == 1 then subs[i] = nl else subs.insert(i + j - 1, nl); shifts = shifts + 1 end
                     end
                     inserted[ix] = #parts - 1
@@ -3303,7 +3365,7 @@ local function addStutterToText(value)
     for idx, ch in ipairs(chars) do
         if ch == "{" then depth = depth + 1
         elseif ch == "}" then depth = math.max(0, depth - 1)
-        elseif depth == 0 and isLetter(ch) then target = idx; break end
+        elseif depth == 0 and isLetter(ch) and not (chars[idx-1] == "\\" and ch:match("[Nnh]")) then target = idx; break end
     end
     if not target then return value, false end
     if chars[target+1] == "-" and chars[target+2] and unicodeLower(chars[target+2]) == unicodeLower(chars[target]) then
@@ -3325,7 +3387,10 @@ local function addAhPrefixToText(value)
     local prefix, idx = {}, 1
     while idx <= #chars do
         local ch = chars[idx]
-        if ch == invQuestion or ch == invExclamation then prefix[#prefix+1] = ch; idx = idx + 1
+        if ch == "\\" and chars[idx+1] and chars[idx+1]:match("[Nnh]") then
+            prefix[#prefix+1] = ch .. chars[idx+1]
+            idx = idx + 2
+        elseif ch == invQuestion or ch == invExclamation then prefix[#prefix+1] = ch; idx = idx + 1
         elseif ch == "." then
             local dots, j = 0, idx
             while j <= #chars and chars[j] == "." do dots = dots + 1; j = j + 1 end
@@ -3401,7 +3466,7 @@ function SmartOperations.removeHonorifics(subs, sel)
             :gsub("%-oneechan%f[%A]", "{-oneechan}")
             :gsub("%-neesama%f[%A]",  "{-neesama}")
             :gsub("%-sensei%f[%A]",   "{-sensei}")
-            :gsub("%-se[mn]pai%f[%A]","{-senpai}")
+            :gsub("%-se[mn]pai%f[%A]","{%0}")
             :gsub("%-dono%f[%A]",     "{-dono}")
             :gsub("{{", "{")
             :gsub("}}", "}")
@@ -3427,7 +3492,7 @@ function SmartOperations.clarifyCaption(subs, sel)
     for _, i in ipairs(sel) do
         local line, first = subs[i], true
         mutateTextSections(line, function(value)
-            local clean = value:gsub("%b[]", ""):gsub("%s+", " ")
+            local clean = value:gsub("%b[]", ""):gsub("[ \t-\r]+", " ")
             if first then clean = clean:gsub("^%s+", ""); first = clean == "" end
             return clean
         end)
@@ -3440,8 +3505,11 @@ function SmartOperations.eraseBlankLines(subs, sel)
     local toDelete, deleteSet = {}, {}
     for _, i in ipairs(sel) do
         local l = subs[i]
-        local clean = visibleText(l.text):gsub("%s+", ""):gsub(NBSP, "")
-        if clean == "" then toDelete[#toDelete+1] = i; deleteSet[i] = true end
+        local clean = normalizeString(l.text):gsub("\\[Nn]", ""):gsub("[ \t-\r]+", "")
+        if clean == "" and trimText(l.effect) == "" and trimText(l.actor) == "" and not next(l.extra or {}) then
+            toDelete[#toDelete+1] = i
+            deleteSet[i] = true
+        end
     end
     table.sort(toDelete, function(a, b) return a > b end)
     for _, i in ipairs(toDelete) do subs.delete(i) end
@@ -3481,33 +3549,32 @@ function TagOperations.effectsToTop(subs, sel)
     moveMatchingLines(subs, sel, function(line) return isDialogue(line) and trimText(line.effect) ~= "" end, true)
 end
 
-local function nearestKeyframe(frame, kfs, range)
-    local best, bestDist = nil, nil
-    for _, kf in ipairs(kfs or {}) do
-        local dist = math.abs(kf - frame)
-        if dist <= range and (not bestDist or dist < bestDist) then
-            best, bestDist = kf, dist
-        end
-        if kf > frame + range then break end
+function TimingOperations.keyframeIndex(kfs, frame)
+    local lo, hi = 1, #kfs + 1
+    while lo < hi do
+        local mid = math.floor((lo + hi) / 2)
+        if kfs[mid] < frame then lo = mid + 1 else hi = mid end
     end
-    return best, bestDist
+    return lo
 end
 
-local function directionalKeyframeMs(targetMs, kfs, limitMs, direction)
+local function nearestKeyframe(frame, kfs, range)
+    local pos = TimingOperations.keyframeIndex(kfs, frame)
+    local left, right = kfs[pos-1], kfs[pos]
+    local best = left and (not right or frame-left <= right-frame) and left or right
+    if best and math.abs(best-frame) <= range then return best, math.abs(best-frame) end
+end
+
+function TimingOperations.directionalKeyframeMs(targetMs, kfs, limitMs, direction)
     local frame = msToFrame(targetMs)
     if not frame then return nil end
-    local bestMs, bestDist = nil, nil
-    for _, kf in ipairs(kfs or {}) do
-        local kfMs = frameToMs(kf)
-        local ok = kfMs and ((direction == "back" and kf < frame) or (direction == "forward" and kf > frame))
-        if ok then
-            local dist = math.abs(kfMs - targetMs)
-            if dist <= limitMs and (not bestDist or dist < bestDist) then
-                bestMs, bestDist = kfMs, dist
-            end
-        end
+    local pos = direction == "back" and TimingOperations.keyframeIndex(kfs, frame) - 1 or TimingOperations.keyframeIndex(kfs, frame+1)
+    local kfMs = kfs[pos] and frameToMs(kfs[pos])
+    if kfMs then
+        kfMs = math.max(0, kfMs)
+        local dist = math.abs(kfMs - targetMs)
+        if dist <= limitMs then return kfMs, dist end
     end
-    return bestMs, bestDist
 end
 
 function SmartOperations.bidirectionalSnapping(subs, sel)
@@ -3526,6 +3593,7 @@ function SmartOperations.bidirectionalSnapping(subs, sel)
             local oldStart, oldEnd = line.start_time, line.end_time
             local snapStart = skf and frameToMs(skf) or nil
             local snapEnd = ekf and frameToMs(ekf) or nil
+            if snapStart then snapStart = math.max(0, snapStart) end
             local newStart = snapStart or oldStart
             local newEnd = snapEnd or oldEnd
             if snapStart or snapEnd then
@@ -3562,7 +3630,7 @@ local function directionalSnap(subs, sel, edge, direction)
         if isDialogue(line) and validateDuration(line) then
             local oldStart, oldEnd = line.start_time, line.end_time
             local target = edge == "start" and oldStart or oldEnd
-            local snapped = directionalKeyframeMs(target, kfs, limit, direction)
+            local snapped = TimingOperations.directionalKeyframeMs(target, kfs, limit, direction)
             if snapped then
                 if edge == "start" then
                     if snapped < oldEnd and snapped ~= oldStart then
@@ -3583,7 +3651,7 @@ function SmartOperations.startSnapForward(subs, sel) directionalSnap(subs, sel, 
 function SmartOperations.endSnapBack(subs, sel) directionalSnap(subs, sel, "end", "back") end
 function SmartOperations.endSnapForward(subs, sel) directionalSnap(subs, sel, "end", "forward") end
 
-local function timelineSnapshot(subs)
+function TimingOperations.timelineSnapshot(subs)
     local arr = {}
     for i = 1, #subs do
         local l = subs[i]
@@ -3618,7 +3686,7 @@ local minNeighborDuration = 10
 local function nudgeLead(subs, sel, edge)
     local step = normalizeNumber(currentConfig.lead_step_ms, defaultConfig.lead_step_ms)
     if step <= 0 then step = defaultConfig.lead_step_ms end
-    local all = timelineSnapshot(subs)
+    local all = TimingOperations.timelineSnapshot(subs)
     for _, rec in ipairs(selectionByStart(all, sel)) do
         local bound, chained = nil, {}
         if edge == "in" then
@@ -3632,7 +3700,7 @@ local function nudgeLead(subs, sel, edge)
             if #chained > 0 then
                 move = step
                 for _, r in ipairs(chained) do move = math.min(move, r.e - r.s - minNeighborDuration) end
-                move = math.min(move, rec.s)
+                move = math.min(move, rec.s - (bound or 0))
                 if move > 0 then
                     for _, r in ipairs(chained) do applySnapshotTime(subs, r, r.s, r.e - move) end
                 end
@@ -3649,7 +3717,7 @@ local function nudgeLead(subs, sel, edge)
             end
             local move
             if #chained > 0 then
-                move = step
+                move = bound and math.min(step, bound - rec.e) or step
                 for _, r in ipairs(chained) do move = math.min(move, r.e - r.s - minNeighborDuration) end
                 if move > 0 then
                     for _, r in ipairs(chained) do applySnapshotTime(subs, r, r.s + move, r.e) end
@@ -3665,7 +3733,7 @@ end
 local function nudgeLeadInward(subs, sel, edge)
     local step = normalizeNumber(currentConfig.lead_step_ms, defaultConfig.lead_step_ms)
     if step <= 0 then step = defaultConfig.lead_step_ms end
-    local all = timelineSnapshot(subs)
+    local all = TimingOperations.timelineSnapshot(subs)
     for _, rec in ipairs(selectionByStart(all, sel)) do
         local move = math.min(step, rec.e - rec.s - minNeighborDuration)
         if move > 0 then
@@ -3694,7 +3762,7 @@ local function chainToNeighbor(subs, sel, side)
     local cap = normalizeNumber(currentConfig.chain_max_ms, defaultConfig.chain_max_ms)
     cap = math.max(0, cap)
     if cap == 0 then return end
-    local all = timelineSnapshot(subs)
+    local all = TimingOperations.timelineSnapshot(subs)
     for _, rec in ipairs(selectionByStart(all, sel)) do
         if side == "left" then
             local bound
@@ -3744,8 +3812,12 @@ local function allocateTimeDuration(segments, totalDuration)
     return allocateDurationsByWeights(w, totalDuration)
 end
 
-local function lineTextKey(line)
-    return trimText(normalizeString(line.text):gsub("[ \t]+$", ""))
+local function canJoinSameText(a, b)
+    if trimText(a.text) == "" or a.text ~= b.text then return false end
+    for _, key in ipairs({"style","layer","actor","effect","margin_l","margin_r","margin_t","margin_b"}) do
+        if a[key] ~= b[key] then return false end
+    end
+    return Kite.Core.shallowEqual(a.extra, b.extra)
 end
 
 function TimingOperations.copyTimes(subs, sel)
@@ -3761,26 +3833,36 @@ end
 function TimingOperations.joinSameText(subs, sel)
     local selected, deleteSet = {}, {}
     for _, i in ipairs(sel) do selected[i] = true end
-    table.sort(sel, function(a, b) return a > b end)
-    for _, i in ipairs(sel) do
-        if i > 1 and selected[i-1] and isEditableDialogue(subs[i]) and isEditableDialogue(subs[i-1]) then
-            local l = subs[i]; local prev = subs[i-1]
-            if lineTextKey(l) ~= "" and lineTextKey(l) == lineTextKey(prev)
-               and normalizeString(l.style) == normalizeString(prev.style) then
-                prev.start_time = math.min(prev.start_time, l.start_time)
-                prev.end_time   = math.max(prev.end_time,   l.end_time)
-                subs[i-1] = prev; subs.delete(i); deleteSet[i] = true
+    table.sort(sel)
+    Kite.LineOps.transaction(subs, function()
+        for pos = #sel, 1, -1 do
+            Kite.LineOps.checkCancelled()
+            local i = sel[pos]
+            if selected[i-1] then
+                local l, prev = subs[i], subs[i-1]
+                if isEditableDialogue(l) and isEditableDialogue(prev) and canJoinSameText(l, prev) then
+                    prev.start_time = math.min(prev.start_time, l.start_time)
+                    prev.end_time   = math.max(prev.end_time,   l.end_time)
+                    subs[i-1] = prev; subs.delete(i); deleteSet[i] = true
+                end
             end
         end
-    end
+    end)
     return remapSelectionAfterDeletion(subs, sel, deleteSet)
+end
+
+local function joinableText(text)
+    local content = Kite.LineOps.analyzeText(text)
+    if content.has_drawing or content.visible == "" or content.visible ~= content.plain then return nil end
+    return content.visible
 end
 
 local function joinOverlapSentenceParts(lines)
     local parts = {}
     for pos, entry in ipairs(lines) do
-        local text = stripComments(stripTags(entry.line.text or ""))
-        text = trimText(text:gsub("%s+", " "))
+        local text = joinableText(entry.line.text)
+        if not text then return "" end
+        text = trimText(text:gsub("[ \t-\r]+", " "))
         if text ~= "" then
             if pos < #lines then text = replaceFinalEllipsisText(text, ",") end
             if pos > 1 then text = changeFirstLetter(text, false) end
@@ -3828,6 +3910,7 @@ local function joinOverlapGroups(subs, sel, sentences)
     local replacements, deleteSet, deleted = {}, {}, {}
     for _, group in ipairs(groups) do
         if #group.lines > 1 then
+            if sentences then table.sort(group.lines, function(a, b) return a.index < b.index end) end
             local base = group.lines[1]
             local joined = cloneLine(base.line)
             local text
@@ -3869,9 +3952,10 @@ function TimingOperations.sortByLength(subs, sel)
     table.sort(sel)
     local items = {}
     for _, i in ipairs(sel) do
-        items[#items+1] = { line = cloneLine(subs[i]), count = countCharacters(subs[i].text) }
+        items[#items+1] = { index = i, line = cloneLine(subs[i]), count = countCharacters(subs[i].text) }
     end
     table.sort(items, function(a, b)
+        if a.count == b.count and a.line.text == b.line.text then return a.index < b.index end
         if a.count == b.count then return normalizeString(a.line.text) < normalizeString(b.line.text) end
         return a.count > b.count
     end)
@@ -3888,9 +3972,10 @@ function TimingOperations.sortByCPS(subs, sel)
     table.sort(sel)
     local items = {}
     for _, i in ipairs(sel) do
-        items[#items+1] = { line = cloneLine(subs[i]), cps = calcCPS(subs[i]) }
+        items[#items+1] = { index = i, line = cloneLine(subs[i]), cps = calcCPS(subs[i]) }
     end
     table.sort(items, function(a, b)
+        if a.cps == b.cps and a.line.text == b.line.text then return a.index < b.index end
         if a.cps == b.cps then return normalizeString(a.line.text) < normalizeString(b.line.text) end
         return a.cps > b.cps
     end)
@@ -3923,9 +4008,11 @@ end
 
 function TimingOperations.showCPS(subs, sel)
     local totalChars, totalMs, maxCps, maxIdx = 0, 0, 0, nil
+    local measured = 0
     for _, i in ipairs(sel) do
         local l = subs[i]
         if validateDuration(l) then
+            measured = measured + 1
             local c = countCharacters(l.text)
             local cps = calcCPS(l)
             totalChars = totalChars + c
@@ -3934,7 +4021,7 @@ function TimingOperations.showCPS(subs, sel)
         end
     end
     local avg = totalMs > 0 and totalChars / (totalMs / 1000) or 0
-    showMsg(string.format(L("msg_avg_cps"), #sel, avg) .. string.format("\nMax CPS: %.2f%s", maxCps,
+    showMsg(string.format(L("msg_avg_cps"), measured, avg) .. string.format("\nMax CPS: %.2f%s", maxCps,
         maxIdx and (" on line " .. tostring(maxIdx)) or ""))
 end
 
@@ -3982,38 +4069,51 @@ function TimingOperations.timePicker(subs, sel)
 end
 
 local function parseDialogueRaw(line)
-    line = trimText(line)
-    local prefix, fields = splitEventLine(line)
+    local prefix, fields = splitEventLine(line:gsub("^\239\187\191", ""):gsub("^%s+", ""))
     if not prefix then return nil end
-    local startTime = assTimeToMs(fields[2])
-    local endTime = assTimeToMs(fields[3])
-    if not startTime or not endTime or endTime <= startTime then return nil end
+    local function time(value)
+        value = trimText(value)
+        if value:match("^%d+:%d+:%d+$") then value = value .. ".00" end
+        return assTimeToMs(value)
+    end
+    local startTime, endTime = time(fields[2]), time(fields[3])
+    if not startTime or not endTime or endTime < startTime then return nil end
+    for _, index in ipairs({1,6,7,8}) do
+        local value = trimText(fields[index])
+        if value ~= "" and not value:match("^[+-]?%d+$") then return nil end
+    end
     return {
-        comment    = prefix == "Comment",
-        layer      = tonumber(fields[1]) or 0,
-        start_time = startTime,
-        end_time   = endTime,
-        style      = trimText(fields[4]),
-        actor      = trimText(fields[5]),
-        margin_l   = tonumber(fields[6]) or 0,
-        margin_r   = tonumber(fields[7]) or 0,
-        margin_t   = tonumber(fields[8]) or 0,
-        effect     = trimText(fields[9]),
-        text       = fields[10],
+        class="dialogue", comment=prefix=="Comment", layer=tonumber(fields[1]) or 0,
+        start_time=startTime, end_time=endTime, style=fields[4], actor=fields[5],
+        margin_l=tonumber(fields[6]) or 0, margin_r=tonumber(fields[7]) or 0,
+        margin_t=tonumber(fields[8]) or 0, effect=fields[9], text=fields[10]:gsub("^%{=%d+[=%d]*%}", ""),
     }
 end
 
-local function splitImportLines(content)
+function DataImportOps.splitImportLines(content, allowText)
     local lines = {}
-    content = normalizeString(content):gsub("\r\n", "\n"):gsub("\r", "\n")
-    for line in (content .. "\n"):gmatch("([^\n]*)\n") do
+    for line in normalizeString(content):gmatch("[^\r\n]+") do
+        Kite.LineOps.checkCancelled()
+        line = line:gsub("^\239\187\191", "")
         if trimText(line) ~= "" then
             local parsed = parseDialogueRaw(line)
-            if parsed then lines[#lines+1] = parsed
-            else lines[#lines+1] = { text = trimText(line) } end
+            if not parsed then
+                if not allowText or line:match("^%s*Dialogue:") or line:match("^%s*Comment:") then
+                    error(string.format(UI.text("invalid_ass_row"), #lines + 1), 0)
+                end
+                parsed = {text=trimText(line)}
+            end
+            lines[#lines+1] = parsed
         end
     end
     return lines
+end
+
+function DataImportOps.importComment(text)
+    if text:match("^%{[^{}\\]+%}$") then return text end
+    local plain = Kite.LineOps.analyzeText(text).plain
+    if plain == "" or plain:find("[{}\\]") then error(UI.text("unsupported_comment"), 0) end
+    return "{" .. plain .. "}"
 end
 
 function TimingOperations.importText(subs, sel)
@@ -4021,74 +4121,67 @@ function TimingOperations.importText(subs, sel)
     local btn, res = aegisub.dialog.display({
         { class="label",    label=L("lbl_paste_dialogue"), x=0, y=0, width=8, height=1 },
         { class="textbox",  name="content", text="", x=0, y=1, width=80, height=16 },
-        { class="checkbox", name="as_comment", label=L("lbl_import_as_comments"), value=false, x=0, y=13, width=8, height=1 }
+        { class="checkbox", name="as_comment", label=L("lbl_import_as_comments"), value=false, x=0, y=17, width=8, height=1 }
     }, { L("btn_import"), L("btn_cancel") })
     if btn ~= L("btn_import") then return end
-    local entries = splitImportLines(res.content)
+    local entries = DataImportOps.splitImportLines(res.content, true)
     if #entries == 0 then return end
     local insertAfter = sel[#sel]
-    local function applyEntry(base, entry)
-        local nl = cloneLine(base)
-        if entry.style then
-            nl.layer    = entry.layer
-            nl.style    = entry.style
-            nl.actor    = entry.actor
-            nl.margin_l = entry.margin_l
-            nl.margin_r = entry.margin_r
-            nl.margin_t = entry.margin_t
-            nl.effect   = entry.effect
-            nl.comment  = entry.comment
-        end
-        nl.text = res.as_comment and not entry.style and ("{" .. entry.text .. "}") or entry.text
-        return nl
-    end
-    if #sel == #entries then
-        for idx, i in ipairs(sel) do
-            local entry = entries[idx]
-            local l = applyEntry(subs[i], entry)
-            if entry.start_time and entry.end_time then
-                l.start_time, l.end_time = entry.start_time, entry.end_time
+    local source = subs[insertAfter]
+    return Kite.LineOps.transaction(subs, function()
+        local newSel = {}
+        for _, i in ipairs(sel) do newSel[#newSel+1] = i end
+        for idx, entry in ipairs(entries) do
+            Kite.LineOps.checkCancelled()
+            local line = cloneLine(sel[idx] and subs[sel[idx]] or source)
+            if entry.style then
+                for key, value in pairs(entry) do line[key] = value end
             else
-                l.start_time, l.end_time = subs[i].start_time, subs[i].end_time
+                line.text = res.as_comment and DataImportOps.importComment(entry.text) or entry.text
             end
-            subs[i] = l
+            if idx >= #sel and #entries > #sel then
+                if idx > #sel then line.extra = {_aegi_folddata=source.extra and source.extra._aegi_folddata} end
+                MarkerOperations.retainFoldEdge(line, idx - #sel + 1, #entries - #sel + 1)
+            end
+            if sel[idx] then subs[sel[idx]] = line
+            else
+                local index = insertAfter + idx - #sel
+                subs.insert(index, line)
+                newSel[#newSel+1] = index
+            end
         end
-        return
-    end
-    local source = subs[sel[#sel]]
-    for idx, entry in ipairs(entries) do
-        local base = (idx <= #sel and subs[sel[idx]]) or source
-        local l = applyEntry(base, entry)
-        if entry.start_time and entry.end_time then
-            l.start_time, l.end_time = entry.start_time, entry.end_time
-        else
-            l.start_time, l.end_time = base.start_time, base.end_time
-        end
-        if idx <= #sel then subs[sel[idx]] = l
-        else subs.insert(insertAfter + idx - #sel, l) end
-    end
-    local newSel = {}
-    for _, i in ipairs(sel) do newSel[#newSel+1] = i end
-    for k = 1, #entries - #sel do newSel[#newSel+1] = insertAfter + k end
-    return newSel
+        return newSel
+    end)
 end
 
 function TimingOperations.joinLines(subs, sel, mode)
     sel = collectEditableSelection(subs, sel)
-    if #sel < (mode == "phrase" and 1 or 2) then return sel end
+    if #sel < (mode == "phrase" and 1 or 2) or (mode == "second" and #sel ~= 2) then return sel end
     table.sort(sel)
     local first = subs[sel[1]]
-    local parts = {}
-    for _, i in ipairs(sel) do parts[#parts+1] = subs[i].text end
     local merged = cloneLine(first)
+    if mode == "second" or mode == "last" then
+        merged.text = subs[sel[#sel]].text
+    else
+        local parts = {}
+        for _, i in ipairs(sel) do
+            local text = joinableText(subs[i].text)
+            if not text then
+                showMsg(({en="Joinator cannot combine drawings, hidden text or rows without visible text.",
+                    es="Joinator no puede combinar dibujos, texto oculto ni filas sin texto visible.",
+                    pt="O Joinator não pode combinar desenhos, texto oculto ou linhas sem texto visível."})[currentLang])
+                return sel
+            end
+            parts[#parts+1] = text
+        end
+        local mergedText = TimingOperations.Join.text(parts, mode)
+        if mergedText == "" then return sel end
+        merged.text = extractLeadingTagBlocks(first.text) .. mergedText
+    end
     for _, index in ipairs(sel) do
         merged.start_time = math.min(merged.start_time, subs[index].start_time)
         merged.end_time = math.max(merged.end_time, subs[index].end_time)
     end
-    local leadTags = extractLeadingTagBlocks(first.text)
-    local mergedText = TimingOperations.Join.text(parts, mode)
-    merged.text = leadTags .. mergedText
-    if mode == "second" or mode == "last" then merged.text = subs[sel[mode == "second" and 2 or #sel]].text end
     subs[sel[1]] = merged
     for k = #sel, 2, -1 do subs.delete(sel[k]) end
     return { sel[1] }
@@ -4116,6 +4209,29 @@ local function addFlag(flags, flag) flags[flag] = true end
 local terminals, closers = sentenceSplitChars, closingPunctuation
 local whitespace = isWhitespaceChar
 local hasText = hasVisibleSegmentText
+Split.abbreviations = {sr=true, sra=true, srta=true, dr=true, dra=true, prof=true, ud=true, uds=true, etc=true}
+
+local function internalPunctuation(chars, i)
+    local ch = chars[i]
+    if (ch == "." or ch == "," or ch == ":") and (chars[i-1] or ""):match("%d") and (chars[i+1] or ""):match("%d") then
+        return true
+    end
+    if ch ~= "." or chars[i+1] == "." then return false end
+    local from = i
+    while from > 1 and isLetter(chars[from-1]) do from = from - 1 end
+    local word = joinRange(chars, from, i-1)
+    if Split.abbreviations[unicodeLower(word)] then return true end
+    if word:match("^[A-Z][A-Z]?$") then
+        local before = joinRange(chars, math.max(1, from-4), from-1)
+        local after = joinRange(chars, i+1, math.min(i+4, #chars))
+        return before:match("%u%u?%.%s*$") or after:match("^%s*%u%u?%.")
+    end
+    return false
+end
+
+function Split.inheritedTags(block)
+    return LineOps.removeTagCalls(block, {"k", "kf", "ko", "kt"})
+end
 
 function Split.sentences(text, comma)
     local chars, output, part, history = splitUtf8Chars(text), {}, {}, {}
@@ -4141,17 +4257,20 @@ function Split.sentences(text, comma)
             until i > #chars
             block = table.concat(block)
             part[#part+1] = block
-            if block:match("^%{%s*\\") then history[#history+1] = block end
+            if isOverrideBlock(block) then history[#history+1] = Split.inheritedTags(block) end
         else
             local ch = chars[i]
             part[#part+1] = ch
             local split = terminals[ch] or (comma and commaSplitChars[ch]) or (ch == "-" and chars[i-1] == " " and chars[i+1] == " ")
+            if split and internalPunctuation(chars, i) then split = false end
             i = i + 1
             if split then
                 while terminals[chars[i]] or (comma and commaSplitChars[chars[i]]) do part[#part+1] = chars[i]; i = i+1 end
                 while closers[chars[i]] do part[#part+1] = chars[i]; i = i+1 end
                 flush()
-                while whitespace(chars[i]) do i = i+1 end
+                while whitespace(chars[i]) or (chars[i] == "\\" and (chars[i+1] == "N" or chars[i+1] == "n")) do
+                    i = i + (chars[i] == "\\" and 2 or 1)
+                end
             end
         end
     end
@@ -4463,6 +4582,7 @@ function Split.planLine(line,wave,mode)
             addFlag(flags,"ESTIMATED"); addFlag(flags,reason)
         end
         local new=LineOps.copy(line)
+        MarkerOperations.retainFoldEdge(new, i, #phrases)
         new.text,new.start_time,new.end_time=text,a,b
         local names={}
         for flag in pairs(flags) do names[#names+1]=flag end
@@ -4481,6 +4601,7 @@ end
 local function skipReason(line)
     if line.class~="dialogue" or line.comment then return "COMMENT" end
     if LineOps.hasDrawing(line.text) then return "DRAWING" end
+    if reservedEffect(line.effect) then return "FX" end
     local effect=tostring(line.effect or ""):lower()
     if effect:find("template",1,true) or effect:find("karaoke",1,true) or effect:match("^code") then return "FX" end
     for _,call in ipairs(LineOps.tagCalls(line.text)) do
@@ -4601,7 +4722,7 @@ do
     function Join.onePhrase(text)
         local chars, output = splitUtf8Chars(text), {}
         local lower, index = false, 1
-        local abbreviations = {sr=true, sra=true, srta=true, dr=true, dra=true, prof=true, ud=true, uds=true, etc=true}
+        local abbreviations = SmartOperations.Split.abbreviations
         while index <= #chars do
             local char = chars[index]
             if char == "." and chars[index-1] ~= "." and chars[index+1] ~= "." and isWhitespaceChar(chars[index+1]) then
@@ -4628,7 +4749,7 @@ do
     function Join.text(parts, mode)
         local values, previous = {}, nil
         for _, part in ipairs(parts) do
-            local value = trimText(Kite.LineOps.visibleText(part)):gsub("%s+", " ")
+            local value = trimText(part):gsub("[ \t-\r]+", " ")
             if value ~= "" then
                 if previous and Join.continues(previous) then value = changeFirstLetter(value, false) end
                 values[#values+1], previous = value, value
@@ -4639,7 +4760,7 @@ do
             local ending = text:match("(%.%.%.+)$") or (endsWith(text, horizontalEllipsis) and horizontalEllipsis)
                 or (endsWith(text, twoDotLeader) and twoDotLeader) or ""
             if ending ~= "" then text = text:sub(1, #text - #ending) end
-            text = trimText(text:gsub(horizontalEllipsis, " "):gsub(twoDotLeader, " "):gsub("%.%.%.+", " ")):gsub("%s+", " ") .. ending
+            text = trimText(text:gsub(horizontalEllipsis, " "):gsub(twoDotLeader, " "):gsub("%.%.%.+", " ")):gsub("[ \t-\r]+", " ") .. ending
         elseif mode == "phrase" then text = Join.onePhrase(text) end
         return text
     end
@@ -4671,114 +4792,125 @@ function TimingOperations.joinDialog(subs, sel)
     end)
 end
 
-function TimingOperations.shiftFollowing(subs, sel, active)
-    if not active or active < 1 or active >= #subs or not isDialogue(subs[active]) then return sel, active end
-    local indices = {}
-    for index = active + 1, #subs do
-        if isDialogue(subs[index]) then indices[#indices+1] = index end
-    end
-    if #indices == 0 then return sel, active end
-    local delta = subs[active].end_time + 100 - subs[indices[1]].start_time
-    if delta == 0 then return sel, active end
+function TimingOperations.shiftBlock(subs, indices, delta, undoName)
+    if delta == 0 then return end
     for _, index in ipairs(indices) do
         Kite.LineOps.checkCancelled()
         local line = subs[index]
         if line.start_time + delta < 0 or line.end_time + delta < 0 then
-            showMsg("Shift Following Lines: a lower row would start or end before 0 ms.")
-            return sel, active
+            showMsg(({en="Cannot shift the block. A time would fall before 0 ms.",
+                es="No se puede desplazar el bloque. Un tiempo quedaría antes de 0 ms.",
+                pt="Não é possível deslocar o bloco. Um tempo ficaria antes de 0 ms."})[currentLang])
+            return
         end
     end
-    return Kite.LineOps.transaction(subs, "Chrono Suite - Shift Following Lines", function()
+    Kite.LineOps.transaction(subs, undoName, function()
         for _, index in ipairs(indices) do
             Kite.LineOps.checkCancelled()
             local line = subs[index]
             line.start_time, line.end_time = line.start_time + delta, line.end_time + delta
             subs[index] = line
         end
-        return sel, active
     end)
 end
 
-local function splitTextByPunctuation(text, comma)
-    local segments = SmartOperations.Split.sentences(text, comma)
-    if #segments >= 2 then return segments end
-end
-
-local function splitLineByPunctuationFallback(subs, i, comma)
-    local l = subs[i]
-    if not isEditableDialogue(l) or not validateDuration(l) then return 0 end
-    local segments = splitTextByPunctuation(l.text, comma); if not segments then return 0 end
-    local weights = {}; for k, s in ipairs(segments) do weights[k] = countCharacters(s) end
-    local durations = allocateDurationsByWeights(weights, l.end_time - l.start_time); if not durations then return 0 end
-    local cur = l.start_time
-    for k, seg in ipairs(segments) do
-        local nl = cloneLine(l); nl.text = seg
-        nl.start_time = cur; nl.end_time = cur + durations[k]
-        if k == 1 then subs[i] = nl else subs.insert(i + k - 1, nl) end
-        cur = nl.end_time
+function TimingOperations.shiftFollowing(subs, sel, active)
+    if not active or active < 1 or active >= #subs or not isDialogue(subs[active]) then return sel, active end
+    local indices = {}
+    for index = active + 1, #subs do
+        if isDialogue(subs[index]) then indices[#indices+1] = index end
     end
-    return #segments - 1
+    if #indices > 0 then
+        local delta = subs[active].end_time + 100 - subs[indices[1]].start_time
+        TimingOperations.shiftBlock(subs, indices, delta, "Chrono Suite - Shift Following Lines")
+    end
+    return sel, active
 end
 
-local function splitLineByPunctuation(subs, sel, comma)
-    table.sort(sel, function(a, b) return a > b end)
+local function linebreakSegments(text)
+    local segments, inherited, pending = {}, "", ""
+    for _, part in ipairs(splitTextAtLinebreaks(text)) do
+        local value = pending .. trimText(part)
+        if hasVisibleSegmentText(value) then
+            segments[#segments+1] = ensureInheritedTags(value, inherited)
+            for block in value:gmatch("%b{}") do
+                if isOverrideBlock(block) then inherited = inherited .. SmartOperations.Split.inheritedTags(block) end
+            end
+            pending = ""
+        else
+            pending = value
+        end
+    end
+    if #segments > 0 then segments[#segments] = segments[#segments] .. pending end
+    return segments
+end
+
+local function splitSelectedLines(subs, sel, split, comma)
+    table.sort(sel)
     local inserted = {}
-    for _, i in ipairs(sel) do inserted[i] = splitLineByPunctuationFallback(subs, i, comma) end
+    Kite.LineOps.transaction(subs, function()
+        for pos = #sel, 1, -1 do
+            Kite.LineOps.checkCancelled()
+            local i = sel[pos]
+            local line = subs[i]
+            if isEditableDialogue(line) and validateDuration(line) then
+                local parts = split(line.text, comma)
+                local durations = #parts >= 2 and allocateTimeDuration(parts, line.end_time - line.start_time)
+                if durations then
+                    local start = line.start_time
+                    for k, text in ipairs(parts) do
+                        local new = cloneLine(line)
+                        MarkerOperations.retainFoldEdge(new, k, #parts)
+                        new.text, new.start_time, new.end_time = text, start, start + durations[k]
+                        if k == 1 then subs[i] = new else subs.insert(i + k - 1, new) end
+                        start = new.end_time
+                    end
+                    inserted[i] = #parts - 1
+                end
+            end
+        end
+    end)
     return remapSelectionAfterInsertion(sel, inserted)
 end
 
-function TimingOperations.splitBySentence(subs, sel) return splitLineByPunctuation(subs, sel, false) end
-function TimingOperations.splitByComma(subs, sel)    return splitLineByPunctuation(subs, sel, true) end
-
-local function countWordsBeforeLinebreak(text)
-    local before = normalizeString(text)
-    local nPos = before:find("\\[Nn]")
-    if not nPos then return nil end
-    before = before:sub(1, nPos - 1)
-    local count, inWord, depth = 0, false, 0
-    for _, ch in ipairs(splitUtf8Chars(before)) do
-        if ch == "{" then depth = depth + 1; inWord = false
-        elseif ch == "}" then depth = math.max(0, depth - 1); inWord = false
-        elseif depth > 0 then
-        elseif isWhitespaceChar(ch) then inWord = false
-        elseif not inWord then count = count + 1; inWord = true end
-    end
-    return count
-end
+function TimingOperations.splitBySentence(subs, sel) return splitSelectedLines(subs, sel, SmartOperations.Split.sentences, false) end
+function TimingOperations.splitByComma(subs, sel)    return splitSelectedLines(subs, sel, SmartOperations.Split.sentences, true) end
+function TimingOperations.splitByLinebreak(subs, sel) return splitSelectedLines(subs, sel, linebreakSegments) end
 
 local function pivotLinebreakText(text)
-    local beforeCount = countWordsBeforeLinebreak(text)
-    if not beforeCount then return text, false end
-    local clean = normalizeString(text):gsub("\\[Nn]", " ")
-    clean = clean:gsub("[ \t]+", " ")
-    clean = trimText(clean)
-    local chars = splitUtf8Chars(clean)
-    local words, inWord, depth = {}, false, 0
-    for idx, ch in ipairs(chars) do
-        if ch == "{" then
-            if inWord then words[#words].finish = idx - 1; inWord = false end
-            depth = depth + 1
-        elseif ch == "}" then
-            depth = math.max(0, depth - 1)
-        elseif depth == 0 and isWhitespaceChar(ch) then
-            if inWord then words[#words].finish = idx - 1; inWord = false end
-        elseif depth == 0 and not inWord then
-            words[#words+1] = { start = idx, finish = idx }
-            inWord = true
-        elseif depth == 0 and inWord then
-            words[#words].finish = idx
+    local parts = splitTextAtLinebreaks(text)
+    if #parts < 2 then return text, false end
+    local output, gaps = {}, {}
+    local seen, gap, before
+    local function space()
+        if seen and not gap then
+            output[#output+1] = " "
+            gap = #output
         end
     end
-    if #words < 2 then return text, false end
-    local candidateCount = #words - 1
-    local target = beforeCount + 1
-    if target > candidateCount then target = 1 end
-    if target < 1 then target = 1 end
-    local splitAt = words[target].finish
-    local left, right = {}, {}
-    for idx = 1, splitAt do left[#left+1] = chars[idx] end
-    for idx = splitAt + 1, #chars do right[#right+1] = chars[idx] end
-    return trimText(table.concat(left)) .. " \\N" .. trimText(table.concat(right)), true
+    for i, part in ipairs(parts) do
+        if i > 1 then
+            before = before or (seen and #gaps+1 or 0)
+            space()
+        end
+        for _, section in ipairs(Kite.LineOps.scanSections(part)) do
+            if section.type == "text" then
+                for spaces, word in section.text:gmatch("([ \t]*)([^ \t]*)") do
+                    if spaces ~= "" then space() end
+                    if word ~= "" then
+                        if gap then gaps[#gaps+1] = gap end
+                        seen, gap = true, nil
+                        output[#output+1] = word
+                    end
+                end
+            else
+                output[#output+1] = part:sub(section.start, section.finish)
+            end
+        end
+    end
+    if #gaps == 0 then return text, false end
+    output[gaps[before+1] or gaps[1]] = " \\N"
+    return trimText(table.concat(output)), true
 end
 
 function TimingOperations.pivotLinebreak(subs, sel)
@@ -4792,38 +4924,6 @@ function TimingOperations.pivotLinebreak(subs, sel)
     end
 end
 
-function TimingOperations.splitByLinebreak(subs, sel)
-    table.sort(sel, function(a, b) return a > b end)
-    local inserted = {}
-    for _, i in ipairs(sel) do
-        local l = subs[i]
-        if isEditableDialogue(l) and normalizeString(l.text):find("\\[Nn]") and validateDuration(l) then
-            local parts = splitTextAtLinebreaks(l.text)
-            if #parts >= 2 then
-                local inherited = extractLeadingTagBlocks(l.text)
-                local final = {}
-                for _, p in ipairs(parts) do
-                    local seg = ensureInheritedTags(p, inherited)
-                    if hasVisibleSegmentText(seg) then final[#final+1] = seg end
-                end
-                if #final >= 2 then
-                    local alloc = allocateTimeDuration(final, l.end_time - l.start_time)
-                    if alloc then
-                        local first = cloneLine(l); first.text = final[1]; first.end_time = first.start_time + alloc[1]
-                        subs[i] = first; local cur = first.end_time
-                        for p = 2, #final do
-                            local nl = cloneLine(l); nl.text = final[p]
-                            nl.start_time = cur; nl.end_time = cur + alloc[p]
-                            subs.insert(i + p - 1, nl); cur = nl.end_time
-                        end
-                        inserted[i] = #final - 1
-                    end
-                end
-            end
-        end
-    end
-    return remapSelectionAfterInsertion(sel, inserted)
-end
 
 function TimingOperations.smartLineBreak(subs, sel)
     local meta, styles
@@ -4966,7 +5066,7 @@ function TimingOperations.smartLineBreak(subs, sel)
     end
     local function breakWords(text)
         local words = {}
-        for word, finish in text:gmatch("(%S+)()") do
+        for word, finish in text:gmatch("([^ \t-\r]+)()") do
             local tail = word
             while closingPunctuation[unicodeSub(tail, -1)] do tail = unicodeSub(tail, 1, -2) end
             local punctuation = unicodeSub(tail, -1)
@@ -5116,29 +5216,9 @@ end
 
 end
 
-local trimWS = trimText
-
-local function parseTime(t)
-    t = trimWS(t)
-    local h, m, s, frac = t:match("^(%d+):(%d+):(%d+)%.(%d+)$")
-    if h then return clockToMs(h, m, s, frac) end
-    local h2, m2, s2 = t:match("^(%d+):(%d+):(%d+)$")
-    if h2 then return clockToMs(h2, m2, s2, nil) end
-    return nil
-end
-
 local function timeInt(s1, e1, s2, e2)
     local s, e = math.max(s1, s2), math.min(e1, e2)
     return s < e and (e - s) or 0
-end
-
-local function parseDialogue(l)
-    l = trimWS(l); if not l:match("^Dialogue:") then return nil end
-    local _, fields = splitEventLine(l)
-    if not fields then return nil end
-    local f = {}
-    for i = 1, 10 do f[i] = trimWS(fields[i]) end
-    return f
 end
 
 local function sameLayerMatch(line, src, sameLayers)
@@ -5146,101 +5226,7 @@ local function sameLayerMatch(line, src, sameLayers)
     return (tonumber(line.layer) or 0) == (tonumber(src.layer) or 0)
 end
 
-local function antEffects(subs, sel, raw, sameLayers)
-    local src = {}
-    for l in raw:gmatch("[^\r\n]+") do
-        local f = parseDialogue(l)
-        if f then
-            local s, e, ef, ly = parseTime(f[2]), parseTime(f[3]), f[9], tonumber(f[1]) or 0
-            if s and e and ef ~= "" then table.insert(src, { start = s, end_time = e, effect = ef, layer = ly }) end
-        end
-    end
-    if #src == 0 then return 0 end
-    local mod = 0
-    for _, i in ipairs(sel) do
-        local l = subs[i]; local add = {}
-        for _, s in ipairs(src) do
-            if sameLayerMatch(l, s, sameLayers) and timeInt(l.start_time, l.end_time, s.start, s.end_time) > 0 then table.insert(add, s.effect) end
-        end
-        if #add > 0 then
-            if l.effect ~= "" then table.insert(add, 1, l.effect) end
-            l.effect = table.concat(add, "; "); mod = mod + 1
-        end
-        subs[i] = l
-    end
-    return mod
-end
-
-local function antLines(subs, sel, raw, comm, sameLayers)
-    local src = {}
-    for l in raw:gmatch("[^\r\n]+") do
-        local f = parseDialogue(l)
-        if f then
-            local s, e, tx, ly = parseTime(f[2]), parseTime(f[3]), f[10], tonumber(f[1]) or 0
-            if s and e and tx ~= "" and not tx:match("^{=%d+}$") then
-                table.insert(src, { start = s, end_time = e, text = tx, layer = ly })
-            end
-        end
-    end
-    if #src == 0 then return 0 end
-    local mod = 0
-    for _, i in ipairs(sel) do
-        local l = subs[i]; local add = ""
-        for _, s in ipairs(src) do
-            if sameLayerMatch(l, s, sameLayers) and timeInt(l.start_time, l.end_time, s.start, s.end_time) > 0 then
-                local t = comm and ("{" .. s.text .. "}") or s.text
-                add = (add == "" and t or add .. " " .. t)
-            end
-        end
-        if add ~= "" then l.text = l.text .. " " .. add; mod = mod + 1 end
-        subs[i] = l
-    end
-    return mod
-end
-
-local function antActor(subs, sel, raw, sameLayers)
-    local src = {}
-    for l in raw:gmatch("[^\r\n]+") do
-        local f = parseDialogue(l)
-        if f then
-            local s, e, ac, ly = parseTime(f[2]), parseTime(f[3]), f[5], tonumber(f[1]) or 0
-            if s and e and ac ~= "" then table.insert(src, { start = s, end_time = e, actor = ac, layer = ly }) end
-        end
-    end
-    if #src == 0 then return 0 end
-    local mod = 0
-    for _, i in ipairs(sel) do
-        local l = subs[i]; local ba, bd = nil, 0
-        for _, s in ipairs(src) do
-            if sameLayerMatch(l, s, sameLayers) then
-                local d = timeInt(l.start_time, l.end_time, s.start, s.end_time)
-                if d > bd then bd, ba = d, s.actor end
-            end
-        end
-        if ba then l.actor = ba; mod = mod + 1 end
-        subs[i] = l
-    end
-    return mod
-end
-
-local DataImportOps = {}
-function DataImportOps.importLines(subs, sel, raw)
-    local source = {}
-    for row in normalizeString(raw):gmatch("[^\r\n]+") do
-        Kite.LineOps.checkCancelled()
-        if trimWS(row) ~= "" then
-            local kind, fields = splitEventLine(row:gsub("^%s+", ""))
-            if not kind or not parseTime(fields[2]) or not parseTime(fields[3]) then
-                error("Import Lines: invalid ASS row " .. (#source + 1) .. ". Copy complete subtitle rows.", 0)
-            end
-            source[#source+1] = {
-                class="dialogue", comment=kind=="Comment", layer=tonumber(fields[1]) or 0,
-                style=fields[4], actor=fields[5], margin_l=tonumber(fields[6]) or 0,
-                margin_r=tonumber(fields[7]) or 0, margin_t=tonumber(fields[8]) or 0,
-                effect=fields[9], text=fields[10],
-            }
-        end
-    end
+function DataImportOps.importLines(subs, sel, source)
     if #source == 0 then return sel end
     local indices = Kite.LineOps.normalizeIndices(subs, sel, isEditableDialogue)
     if #indices == 0 then return sel end
@@ -5252,6 +5238,9 @@ function DataImportOps.importLines(subs, sel, raw)
                 Kite.LineOps.checkCancelled()
                 local line = Kite.Core.copy(source[k])
                 line.start_time, line.end_time = target.start_time, target.end_time
+                if k == 1 then line.extra = target.extra
+                elseif k == #source then line.extra = {_aegi_folddata=target.extra and target.extra._aegi_folddata} end
+                MarkerOperations.retainFoldEdge(line, k, #source)
                 if k == 1 then subs[index] = line else subs.insert(index+1,line) end
             end
         end
@@ -5293,105 +5282,99 @@ function DataImportOps.mergeInitialTags(text, importedInner)
     return merged, merged ~= normalizeString(text)
 end
 
-function DataImportOps.importTags(subs, sel, raw, sameLayers)
+function DataImportOps.importOverlap(subs, sel, raw, mode, sameLayers, comment)
     local sources = {}
-    for row in normalizeString(raw):gmatch("[^\r\n]+") do
-        local fields = parseDialogue(row)
-        if fields then
-            local first, last = parseTime(fields[2]), parseTime(fields[3])
-            if first and last and last > first then
-                local _, tags = DataImportOps.splitInitial(fields[10])
-                sources[#sources + 1] = {start=first, end_time=last, layer=tonumber(fields[1]) or 0, tags=tags}
+    for _, line in ipairs(raw) do
+        if not line.comment and line.end_time > line.start_time then
+            local value
+            if mode == "Import Tags" then
+                local _, tags = DataImportOps.splitInitial(line.text)
+                value = tags
+            elseif mode == "Import Actor" then value = trimText(line.actor)
+            elseif mode == "Import Effects" then value = trimText(line.effect)
+            elseif mode == "Import Text" and trimText(line.text) ~= "" and not isVectorDrawing(line) then
+                value = comment and DataImportOps.importComment(line.text) or trimText(line.text)
+            end
+            if value and (value ~= "" or mode == "Import Tags") then
+                if mode == "Import Tags" then line.drawing = isVectorDrawing(line) end
+                line.value = value
+                sources[#sources+1] = line
             end
         end
     end
-    local changes = 0
-    for _, index in ipairs(Kite.LineOps.normalizeIndices(subs, sel, isDialogue)) do
-        Kite.LineOps.checkCancelled()
-        local line, best, overlap = subs[index], nil, 0
-        for _, source in ipairs(sources) do
-            if sameLayerMatch(line, source, sameLayers) then
-                local shared = timeInt(line.start_time, line.end_time, source.start, source.end_time)
-                if shared > overlap then best, overlap = source, shared end
+    if #sources == 0 then return 0 end
+    return Kite.LineOps.transaction(subs, function()
+        local changes = 0
+        local targets = mode == "Import Text" and collectEditableTextSelection(subs, sel) or collectEditableSelection(subs, sel)
+        for _, index in ipairs(targets) do
+            Kite.LineOps.checkCancelled()
+            local line, best, overlap, additions = subs[index], nil, 0, {}
+            local drawing = mode == "Import Tags" and isVectorDrawing(line)
+            for _, source in ipairs(sources) do
+                if sameLayerMatch(line, source, sameLayers) and (mode ~= "Import Tags" or drawing == source.drawing) then
+                    local shared = timeInt(line.start_time, line.end_time, source.start_time, source.end_time)
+                    if shared > 0 then
+                        if mode == "Import Effects" or mode == "Import Text" then
+                            additions[#additions+1] = source.value
+                        elseif shared > overlap then best, overlap = source.value, shared end
+                    end
+                end
             end
-        end
-        if best then
-            local text, changed = DataImportOps.mergeInitialTags(line.text, best.tags)
-            if changed then
-                line.text = text
+            local key, value
+            if best then
+                if mode == "Import Tags" then key, value = "text", DataImportOps.mergeInitialTags(line.text, best)
+                else key, value = "actor", best end
+            elseif #additions > 0 then
+                key = mode == "Import Effects" and "effect" or "text"
+                if line[key] ~= "" then table.insert(additions, 1, line[key]) end
+                value = table.concat(additions, key == "effect" and "; " or " ")
+            end
+            if key and line[key] ~= value and not (key == "effect" and reservedEffect(line.effect)) then
+                line[key] = value
                 subs[index] = line
                 changes = changes + 1
             end
         end
-    end
-    return changes
+        return changes
+    end)
 end
 
-local function spParseDialogueLine(line)
-    line = trimWS(line)
-    local prefix, f = splitEventLine(line)
-    if not prefix then return nil end
-    return {
-        line_type = prefix == "Comment" and "comment" or "dialogue", layer = tonumber(f[1]) or 0,
-        start_time = f[2], end_time = f[3],
-        style = f[4], actor = f[5],
-        margin_l = tonumber(f[6]) or 0, margin_r = tonumber(f[7]) or 0, margin_t = tonumber(f[8]) or 0,
-        effect = f[9], text = f[10],
-    }
-end
-
-local function antSongs(subs, sel, raw)
+local function antSongs(subs, sel, group)
     if not sel or #sel == 0 then return 0 end
-    if not raw or raw:gsub("%s", "") == "" then return 0 end
-    local group, syncPoint = {}, nil
-    for rawLine in raw:gmatch("[^\r\n]+") do
-        local line = trimWS(rawLine)
-        if line ~= "" then
-            local p = spParseDialogueLine(line)
-            if p then
-                if p.line_type == "comment" and p.layer == 50 then
-                    local s = parseTime(p.start_time); if s then syncPoint = s end
-                end
-                table.insert(group, p)
+    local syncPoint, earliest = nil, math.huge
+    for _, line in ipairs(group) do
+        if line.comment and line.layer == 50 then
+            if syncPoint and syncPoint ~= line.start_time then
+                showMsg(UI.text("song_anchor"))
+                return 0
             end
+            syncPoint = line.start_time
+        end
+        earliest = math.min(earliest, line.start_time)
+    end
+    if not syncPoint then showMsg(L("err_no_sync_point")); return 0 end
+    for _, index in ipairs(sel) do
+        if earliest + subs[index].start_time < syncPoint then
+            showMsg(UI.text("song_negative"))
+            return 0
         end
     end
-    if not syncPoint then
-        showMsg(L("err_no_sync_point")); return 0
-    end
-    if #group == 0 then return 0 end
-    local linesAdded = 0
-    local insertPos = sel[#sel]
-    for idx = #sel, 1, -1 do
-        local target = subs[sel[idx]]
-        if target and target.start_time then
+    return Kite.LineOps.transaction(subs, function()
+        local insertPos = sel[#sel] + 1
+        for idx = #sel, 1, -1 do
+            local target = subs[sel[idx]]
             local shift = target.start_time - syncPoint
             local marker = target.effect or ""
             for i = #group, 1, -1 do
-                local p = group[i]
-                local s = parseTime(p.start_time); local e = parseTime(p.end_time)
-                if s and e then
-                    local ns, ne = s + shift, e + shift
-                    if ns >= 0 and ne >= 0 then
-                        local importedEffect = p.effect or ""
-                        if marker ~= "" then
-                            importedEffect = importedEffect ~= "" and (marker .. "; " .. importedEffect) or marker
-                        end
-                        local nl = {
-                            class = "dialogue", comment = (p.line_type == "comment"),
-                            layer = p.layer, start_time = ns, end_time = ne,
-                            style = p.style, actor = p.actor,
-                            margin_l = p.margin_l, margin_r = p.margin_r, margin_t = p.margin_t, margin_b = 0,
-                            effect = importedEffect, text = p.text,
-                        }
-                        subs.insert(insertPos + 1, nl)
-                        linesAdded = linesAdded + 1
-                    end
-                end
+                Kite.LineOps.checkCancelled()
+                local line = Kite.Core.copy(group[i])
+                line.start_time, line.end_time = line.start_time + shift, line.end_time + shift
+                if marker ~= "" and not reservedEffect(line.effect) then line.effect = line.effect ~= "" and (marker .. "; " .. line.effect) or marker end
+                subs.insert(insertPos, line)
             end
         end
-    end
-    return linesAdded
+        return #sel * #group
+    end)
 end
 
 local function toFrame(t)
@@ -5403,130 +5386,54 @@ end
 local function ktSnap(t) return toMs(toFrame(t)) end
 local function ktIsOnKf(tMs, kfs)
     local f = toFrame(tMs)
-    for _, k in ipairs(kfs) do if k == f then return true end; if k > f then break end end
-    return false
-end
-local function ktFindKfForward(orig, maxMs, kfs)
-    local f0, fl = toFrame(orig), toFrame(orig + maxMs)
-    for _, k in ipairs(kfs) do if k > f0 and k <= fl then return toMs(k) end; if k > fl then break end end
-end
-local function ktFindKfBackward(orig, maxMs, kfs)
-    local f0, fl = toFrame(orig), toFrame(orig - maxMs)
-    local best
-    for _, k in ipairs(kfs) do if k >= fl and k < f0 then best = k end; if k >= f0 then break end end
-    if best then return toMs(best) end
+    return kfs[TimingOperations.keyframeIndex(kfs, f)] == f
 end
 
-local function ktCalcLeadIn(origStart, boundary, kfs, cfg)
-    local hard = boundary or 0
-    local kf = ktFindKfBackward(origStart, cfg.kt_lead_in_max, kfs)
-    if kf and kf >= hard then return kf end
-    return ktSnap(math.max(origStart - cfg.kt_lead_in_base, hard))
-end
-local function ktCalcLeadOut(origEnd, boundary, kfs, cfg)
-    local kf = ktFindKfForward(origEnd, cfg.kt_lead_out_max, kfs)
-    if kf and (not boundary or kf <= boundary) then return kf end
-    local base = origEnd + cfg.kt_lead_out_base
-    if boundary then base = math.min(base, boundary) end
-    return ktSnap(base)
+local function ktCalcLeadIn(start, boundary, kfs, cfg)
+    if ktIsOnKf(start, kfs) then return start, true end
+    local hard = math.max(boundary or 0, start - cfg.kt_lead_in_max)
+    if hard >= start then return start end
+    local kf = TimingOperations.directionalKeyframeMs(start, kfs, cfg.kt_lead_in_max, "back")
+    if kf and kf >= hard then return kf, true end
+    if cfg.kt_lead_in_base == 0 then return start end
+    local base = math.max(start - cfg.kt_lead_in_base, hard)
+    return Kite.Core.clamp(ktSnap(base), hard, start)
 end
 
-local function kiteTimingOne(subs, si, kfs, cfg)
-    local cur = subs[si]
-    if not isEditableDialogue(cur) or not cur.start_time or not cur.end_time then return 0 end
-    local before = {
-        [si] = { start_time = cur.start_time, end_time = cur.end_time },
-    }
-    local prevIdx, nextIdx
-    for j = si - 1, 1, -1 do if isEditableDialogue(subs[j]) then prevIdx = j; break end end
-    for j = si + 1, #subs do if isEditableDialogue(subs[j]) then nextIdx = j; break end end
-    local newS, newE = cur.start_time, cur.end_time
-    local pendingNextStart
-    if not prevIdx and not ktIsOnKf(cur.start_time, kfs) then
-        newS = ktCalcLeadIn(cur.start_time, nil, kfs, cfg)
-    end
-    if nextIdx then
-        local nxt = subs[nextIdx]
-        if not nxt.start_time then return 0 end
-        before[nextIdx] = { start_time = nxt.start_time, end_time = nxt.end_time }
-        local origE1, origS2 = cur.end_time, nxt.start_time
-        local e1Locked = ktIsOnKf(origE1, kfs)
-        local s2Locked = ktIsOnKf(origS2, kfs)
-        local gap = origS2 - origE1
-        local newE1, newS2 = origE1, origS2
-        if e1Locked and s2Locked then
-        elseif e1Locked then
-            if gap > 0 then
-                if gap <= cfg.kt_lead_in_max and gap <= cfg.kt_chain_gap_max then newS2 = origE1
-                else newS2 = ktCalcLeadIn(origS2, origE1, kfs, cfg) end
-            elseif gap < 0 then
-                newS2 = ktCalcLeadIn(origS2, nil, kfs, cfg)
-                if newS2 < 0 then newS2 = 0 end
-            end
-        elseif s2Locked then
-            if gap > 0 then
-                local reach = origS2 - origE1
-                if reach >= 0 and reach <= cfg.kt_lead_out_chain and gap <= cfg.kt_chain_gap_max then newE1 = origS2
-                else newE1 = ktCalcLeadOut(origE1, origS2, kfs, cfg) end
-            elseif gap < 0 then
-                newE1 = ktCalcLeadOut(origE1, nil, kfs, cfg)
-            end
-        elseif gap > 0 then
-            local kf1 = ktFindKfForward(origE1, cfg.kt_lead_out_max, kfs)
-            if kf1 and kf1 > origS2 then kf1 = nil end
-            local kf2 = ktFindKfBackward(origS2, cfg.kt_lead_in_max, kfs)
-            if kf2 and kf2 < origE1 then kf2 = nil end
-            local baseE1 = ktSnap(math.min(origE1 + cfg.kt_lead_out_base, origS2))
-            local baseS2 = ktSnap(math.max(origS2 - cfg.kt_lead_in_base, origE1))
-            if kf1 and kf2 then
-                newE1 = kf1; newS2 = kf2
-                if newE1 > newS2 then local mid = ktSnap((newE1 + newS2) / 2); newE1 = mid; newS2 = mid end
-            elseif kf1 and not kf2 then
-                newE1 = kf1
-                local reach = origS2 - kf1
-                if reach >= 0 and reach <= cfg.kt_lead_in_max and gap <= cfg.kt_chain_gap_max then newS2 = kf1 else newS2 = baseS2 end
-            elseif not kf1 and kf2 then
-                newS2 = kf2
-                local reach = kf2 - origE1
-                if reach >= 0 and reach <= cfg.kt_lead_out_chain and gap <= cfg.kt_chain_gap_max then newE1 = kf2 else newE1 = baseE1 end
-            else
-                if gap <= cfg.kt_chain_gap_max and gap <= (cfg.kt_lead_out_chain + cfg.kt_lead_in_max) then
-                    newS2 = baseS2; newE1 = newS2
-                else
-                    newE1 = baseE1; newS2 = baseS2
-                    if newE1 > newS2 then local mid = ktSnap((newE1 + newS2) / 2); newE1 = mid; newS2 = mid end
-                end
-            end
-        elseif gap < 0 then
-            newE1 = ktCalcLeadOut(origE1, nil, kfs, cfg)
-            newS2 = ktCalcLeadIn(origS2, nil, kfs, cfg)
-            if newS2 < 0 then newS2 = 0 end
-        end
-        newE = newE1
-        pendingNextStart = newS2
+local function ktCalcLeadOut(finish, boundary, kfs, cfg)
+    if ktIsOnKf(finish, kfs) then return finish, true end
+    local hard = finish + cfg.kt_lead_out_max
+    if boundary then hard = math.min(hard, boundary) end
+    if hard <= finish then return finish end
+    local kf = TimingOperations.directionalKeyframeMs(finish, kfs, cfg.kt_lead_out_max, "forward")
+    if kf and kf <= hard then return kf, true end
+    if cfg.kt_lead_out_base == 0 then return finish end
+    local base = math.min(finish + cfg.kt_lead_out_base, hard)
+    return Kite.Core.clamp(ktSnap(base), finish, hard)
+end
+
+local function ktPair(finish, start, kfs, cfg)
+    local left, fixedLeft = ktCalcLeadOut(finish, start, kfs, cfg)
+    local right, fixedRight = ktCalcLeadIn(start, finish, kfs, cfg)
+    local chain = start - finish <= cfg.kt_chain_gap_max
+    if fixedLeft and fixedRight then
+        return left, right
+    elseif fixedLeft then
+        if right < left or (chain and start - left <= cfg.kt_lead_in_max) then right = left end
+    elseif fixedRight then
+        if left > right or (chain and right - finish <= cfg.kt_lead_out_chain) then left = right end
     else
-        if not ktIsOnKf(cur.end_time, kfs) then
-            newE = ktCalcLeadOut(cur.end_time, nil, kfs, cfg)
+        local low = math.max(finish, start - cfg.kt_lead_in_max)
+        local high = math.min(start, finish + cfg.kt_lead_out_chain)
+        if chain and low <= high then
+            right = Kite.Core.clamp(right, low, high)
+            left = right
+        elseif left > right then
+            right = Kite.Core.clamp(ktSnap((left + right) / 2), right, left)
+            left = right
         end
     end
-    if newE <= newS then return 0 end
-    if nextIdx and pendingNextStart then
-        local nxt = subs[nextIdx]
-        if not nxt or not nxt.end_time or pendingNextStart >= nxt.end_time then return 0 end
-    end
-    cur.start_time = newS; cur.end_time = newE; subs[si] = cur
-    if nextIdx and pendingNextStart then
-        local nxt = subs[nextIdx]
-        nxt.start_time = pendingNextStart
-        subs[nextIdx] = nxt
-    end
-
-    local changed = 0
-    for idx, old in pairs(before) do
-        local line = subs[idx]
-        if line and (line.start_time ~= old.start_time or line.end_time ~= old.end_time) then changed = changed + 1 end
-    end
-    return changed
+    return left, right
 end
 
 local function kiteTiming(subs, sel)
@@ -5534,13 +5441,34 @@ local function kiteTiming(subs, sel)
     if not msToFrame(0) or not frameToMs(0) then showMsg(L("err_no_video")); return end
     sel = collectEditableSelection(subs, sel or {})
     if #sel == 0 then showMsg(L("err_no_selection")); return end
-    table.sort(sel)
-    local kfs = getKeyframes() or {}
-    local cfg = currentConfig
-    local changed = 0
+    local kfs, cfg, selected = getKeyframes() or {}, currentConfig, {}
+    for _, i in ipairs(sel) do selected[i] = true end
+    local all = TimingOperations.timelineSnapshot(subs)
+    table.sort(all, function(a, b) return a.s < b.s or (a.s == b.s and a.i < b.i) end)
+    local changed, previousEnd = 0, 0
     Kite.LineOps.transaction(subs, function()
-        for _, si in ipairs(sel) do
-            changed = changed + kiteTimingOne(subs, si, kfs, cfg)
+        for pos, rec in ipairs(all) do
+            local prev, nextRow = all[pos-1], all[pos+1]
+            if selected[rec.i] then
+                Kite.LineOps.checkCancelled()
+                if not prev or not selected[prev.i] then
+                    rec.s = ktCalcLeadIn(rec.s, previousEnd, kfs, cfg)
+                end
+                if rec.e >= previousEnd and (not nextRow or rec.e < nextRow.s) then
+                    if nextRow and selected[nextRow.i] then
+                        rec.e, nextRow.s = ktPair(rec.e, nextRow.s, kfs, cfg)
+                    else
+                        rec.e = ktCalcLeadOut(rec.e, nextRow and nextRow.s, kfs, cfg)
+                    end
+                end
+                local line = subs[rec.i]
+                if line.start_time ~= rec.s or line.end_time ~= rec.e then
+                    line.start_time, line.end_time = rec.s, rec.e
+                    subs[rec.i] = line
+                    changed = changed + 1
+                end
+            end
+            previousEnd = math.max(previousEnd, rec.e)
         end
     end)
     showMsg(string.format(L("msg_kite_done"), changed, #sel))
@@ -5548,22 +5476,27 @@ end
 
 local function frameToEffect(subs, sel)
     local props = aegisub.project_properties()
-    if not props or not props.video_position then showMsg(L("err_no_video")); return end
+    if not props or not props.video_position or not msToFrame(0) then showMsg(L("err_no_video")); return end
     local frame = tostring(props.video_position)
     for _, i in ipairs(sel) do
         local l = subs[i]
-        if l.class == "dialogue" then
-            local effect = normalizeString(l.effect)
-            l.effect = (effect == "" and frame or (effect .. " " .. frame))
+        if isEditableDialogue(l) and not reservedEffect(l.effect) then
+            MarkerOperations.appendEffectText(l, frame)
             subs[i] = l
         end
     end
 end
 
 local function splitRomaji(w)
-    local t, pos, len = {}, 1, #w
-    local function peek(n) return pos + n - 1 <= len and w:sub(pos, pos + n - 1) or nil end
-    local function consume(n) local s = w:sub(pos, pos + n - 1); pos = pos + n; return s end
+    local chars, keys = Kite.LineOps.graphemes(w), {}
+    local vowels = { ["ā"]="a", ["ī"]="i", ["ū"]="u", ["ē"]="e", ["ō"]="o" }
+    for i, char in ipairs(chars) do
+        local lower = unicodeLower(char)
+        keys[i] = vowels[lower] or lower:sub(1, 1)
+    end
+    local key, t, pos, len, prefix = table.concat(keys), {}, 1, #chars, ""
+    local function peek(n) return pos + n - 1 <= len and key:sub(pos, pos + n - 1) or nil end
+    local function consume(n) local s = joinRange(chars, pos, pos + n - 1); pos = pos + n; return s end
     local function isVowel(c) return c and c:match("[aiueo]") end
     while pos <= len do
         local found = false
@@ -5584,7 +5517,7 @@ local function splitRomaji(w)
         end
         if not found and c2 then
             local p2 = { "ka","ki","ku","ke","ko","ga","gi","gu","ge","go","sa","si","su","se","so",
-                         "za","zi","zu","ze","zo","ta","ti","tu","te","to","da","di","du","de","do",
+                         "fu","ja","ji","ju","je","jo","za","zi","zu","ze","zo","ta","ti","tu","te","to","da","di","du","de","do",
                          "na","ni","nu","ne","no","ha","hi","hu","he","ho","ba","bi","bu","be","bo",
                          "pa","pi","pu","pe","po","ma","mi","mu","me","mo","ya","yu","yo",
                          "ra","ri","ru","re","ro","wa","wi","wu","we","wo","nn","n'",
@@ -5600,9 +5533,17 @@ local function splitRomaji(w)
         if not found and c1 then
             if c1:match("[aiueon]") then t[#t+1] = consume(1); found = true end
         end
-        if not found then t[#t+1] = consume(1) end
+        if not found then
+            local char = consume(1)
+            if isPunctuationChar(char) then
+                if #t > 0 then t[#t] = t[#t] .. char else prefix = prefix .. char end
+            else
+                t[#t+1] = char
+            end
+        end
     end
-    if #t == 0 then t[1] = w end
+    if #t == 0 then return nil end
+    t[1] = prefix .. t[1]
     return t
 end
 
@@ -5621,9 +5562,9 @@ local function romajiKara(subs, sel)
                     tokens[#tokens+1] = { raw = text:sub(i), syllables = splitRomaji(text:sub(i)) }
                     break
                 end
-            elseif first:match("%s") then
+            elseif first:match("[ \t-\r]") then
                 local j = i + 1
-                while j <= n and text:sub(j, j):match("%s") do j = j + 1 end
+                while j <= n and text:sub(j, j):match("[ \t-\r]") do j = j + 1 end
                 tokens[#tokens+1] = { raw = text:sub(i, j - 1) }
                 i = j
             elseif first == "\\" and text:sub(i + 1, i + 1):match("[Nnh]") then
@@ -5633,7 +5574,7 @@ local function romajiKara(subs, sel)
                 local j = i
                 while j <= n do
                     local char = text:sub(j, j)
-                    if char == "{" or char:match("%s") or (char == "\\" and text:sub(j + 1, j + 1):match("[Nnh]")) then break end
+                    if char == "{" or char:match("[ \t-\r]") or (char == "\\" and text:sub(j + 1, j + 1):match("[Nnh]")) then break end
                     j = j + 1
                 end
                 local raw = text:sub(i, j - 1)
@@ -5649,7 +5590,8 @@ local function romajiKara(subs, sel)
         aegisub.progress.set(idx / #sel * 100)
         Kite.LineOps.checkCancelled()
         local ln = subs[i]
-        local tokens = tokenize(normalizeString(ln.text))
+        local text = normalizeString(ln.text)
+        local tokens = (not hasOverridePattern(text, "\\[kK][fot]?%s*%d") and validateDuration(ln)) and tokenize(text) or {}
         local total = 0
         for _, token in ipairs(tokens) do total = total + (token.syllables and #token.syllables or 0) end
         if total > 0 then
@@ -5688,7 +5630,7 @@ local function foldCopy(subs, sel)
         if not side then return nil end
         return { side = tonumber(side), collapsed = tonumber(collapsed), id = tonumber(id) }
     end
-    local foldStack, newSelection, foldAroundLine = {}, {}
+    local foldStack, newSelection, foldAroundLine, closed = {}, {}
     for i = 1, #subs do
         if subs[i].class == "dialogue" then
             local line = subs[i]
@@ -5707,13 +5649,13 @@ local function foldCopy(subs, sel)
             end
             if fd and fd.side == 1 then
                 if #foldStack > 0 and foldStack[#foldStack].id == fd.id then
-                    table.remove(foldStack)
-                    if foldAroundLine and foldAroundLine.id == fd.id then break end
+                    local opening = table.remove(foldStack)
+                    if foldAroundLine == opening then closed = true; break end
                 end
             end
         end
     end
-    if not foldAroundLine or #newSelection == 0 then
+    if not closed or #newSelection == 0 then
         showMsg(L("err_no_fold_group")); return
     end
     local clipboard = {}
@@ -5752,7 +5694,7 @@ local function normalizeStutter(subs, sel)
         end
         local chars = {}
         for c in rest:gmatch(utf8CharPattern) do table.insert(chars, c) end
-        if #chars > 0 and chars[1]:match("[%a\128-\255]") then
+        if #chars > 0 and isLetter(chars[1]) then
             local first = chars[1]
             local base = unicodeUpper(first)
             local firstLower = unicodeLower(first)
@@ -5789,21 +5731,60 @@ local function remplacer(subs, sel)
     }
     local ret, res = aegisub.dialog.display(dlg, { L("btn_replace_all"), L("btn_cancel") }, { ok = L("btn_replace_all"), close = L("btn_cancel") })
     if ret ~= L("btn_replace_all") or not ret then return end
-    local origs = {}; for line in res.original:gmatch("[^\r\n]+") do table.insert(origs, line) end
-    local reps  = {}; for line in res.replacement:gmatch("[^\r\n]+") do table.insert(reps, line) end
-    if #origs ~= #reps or #origs == 0 then return end
-    local map = {}; for i, o in ipairs(origs) do map[o] = reps[i] end
+    local function rows(value)
+        value = value:gsub("\r\n", "\n"):gsub("\r", "\n"):gsub("\n$", "")
+        local result = {}
+        for row in (value .. "\n"):gmatch("(.-)\n") do result[#result+1] = row end
+        return result
+    end
+    local origs, reps = rows(res.original), rows(res.replacement)
+    local map = {}
+    if #origs ~= #reps then showMsg(L("lbl_replacer_help")); return end
+    for index, original in ipairs(origs) do
+        local replacement = reps[index]
+        if (original == "") ~= (replacement == "") or (map[original] and map[original] ~= replacement) then
+            showMsg(L("lbl_replacer_help")); return
+        end
+        if original ~= "" then map[original] = replacement end
+    end
+    local function replaceVisible(text)
+        local info = Kite.LineOps.analyzeText(text)
+        local repl = map[info.visible]
+        if not repl or repl == info.visible or info.has_drawing or info.visible ~= info.plain
+           or hasOverridePattern(text, "\\[kK][fot]?%s*%d") then return end
+        local first, last
+        for _, section in ipairs(info.sections) do
+            if section.type == "text" then
+                first = first or section.start
+                last = section.finish
+            end
+        end
+        if first and not text:sub(first, last):find("%b{}") and not info.visible_raw:find("\\[Nnh]") then
+            return text:sub(1, first-1) .. repl .. text:sub(last+1)
+        end
+        local words, index = {}, 0
+        for word in repl:gmatch("[^ \t-\r]+") do words[#words+1] = word end
+        local replaced = mutateTextOutsideBlocks(text, function(value)
+            return value:gsub("(\\?)([^ \t-\r\\]+)", function(escape, word)
+                local prefix = ""
+                if escape ~= "" then
+                    if #word == 1 or not word:find("^[Nnh]") then return end
+                    prefix, word = escape .. word:sub(1,1), word:sub(2)
+                end
+                index = index + 1
+                return prefix .. (words[index] or word)
+            end)
+        end)
+        if index == #words and visibleText(replaced) == repl then return replaced end
+    end
     local mod = 0
     for _, i in ipairs(sel) do
         local line = subs[i]
-        if isDialogue(line) then
-            local text = normalizeString(line.text)
-            local vis = visibleText(text)
-            local repl = map[vis]
-            if repl then
-                local tags = splitLeadingBraceBlocks(text)
-                line.text = tags .. repl
-                addEffectMarker(line, "[REPLACED]")
+        if isEditableDialogue(line) and not isVectorDrawing(line) then
+            local replaced = replaceVisible(normalizeString(line.text))
+            if replaced then
+                line.text = replaced
+                if not reservedEffect(line.effect) then addEffectMarker(line, "[REPLACED]") end
                 subs[i] = line; mod = mod + 1
             end
         end
@@ -5819,26 +5800,11 @@ local function shiftToFirst(subs, sel)
         showMsg(L("err_shift_first_two"))
         return
     end
-    local delta = line1.start_time - line2.start_time
-    if delta == 0 then return end
+    local indices = {}
     for k = 2, #sel do
-        local idx = sel[k]
-        local cur = subs[idx]
-        if isDialogue(cur) then
-            local new_start = cur.start_time + delta
-            local new_end = cur.end_time + delta
-            if new_start < 0 then
-                local dur = cur.end_time - cur.start_time
-                new_start = 0
-                new_end = dur
-                if new_end < 0 then new_end = 0 end
-            end
-            if new_end < new_start then new_end = new_start end
-            cur.start_time = new_start
-            cur.end_time = new_end
-            subs[idx] = cur
-        end
+        if isDialogue(subs[sel[k]]) then indices[#indices+1] = sel[k] end
     end
+    TimingOperations.shiftBlock(subs, indices, line1.start_time - line2.start_time)
 end
 
 local utilitySections = {
@@ -5980,11 +5946,12 @@ local function findUtilityEntry(sectionId, name)
 end
 
 local function runUtilityEntry(entry, subs, sel, active)
-    if not entry or not entry.func then return sel end
+    if not entry or not entry.func or #sel == 0 then return sel end
     local target
     if entry.includeComments then target = collectDialogueSelection(subs, sel)
     elseif entry.includeVector   then target = collectEditableSelection(subs, sel)
     else                          target = collectEditableTextSelection(subs, sel) end
+    if #target == 0 then return sel end
     local result = entry.func(subs, target, active)
     if entry.returnsSelection and type(result) == "table" then return result end
     return sel
@@ -6023,17 +5990,18 @@ function MarkerOperations.splitQcComment(comment)
     local suggestions = {}
     local observation = normalizeString(comment):gsub("%b{}", function(block)
         local inner = trimText(block:sub(2, -2))
+        if inner:find("[{}\\]") then return (block:gsub("{", "("):gsub("}", ")")) end
         if inner ~= "" then suggestions[#suggestions+1] = "{" .. inner .. "}" end
         return " "
     end)
-    observation = trimText(observation:gsub("%s+", " "))
+    observation = trimText(observation:gsub("[ \t-\r]+", " "))
     return observation, suggestions
 end
 
 function MarkerOperations.addQcSuggestion(line, suggestion)
     local text = normalizeString(line.text)
     if suggestion ~= "" and not text:find(escapeLuaPattern(suggestion), 1) then
-        line.text = trimText(text .. " " .. suggestion)
+        line.text = text .. (text == "" and "" or " ") .. suggestion
     end
 end
 
@@ -6061,20 +6029,23 @@ local function mpvQcTool(subs, sel)
                 showMsg(L("err_no_mpvqc_comments"))
             else
                 local modified = 0
-                for _, i in ipairs(sel) do
+                for _, i in ipairs(collectEditableSelection(subs, sel)) do
+                    Kite.LineOps.checkCancelled()
                     local line = subs[i]
-                    if isDialogue(line) and validateDuration(line) then
-                        local changed = false
+                    if validateDuration(line) and not reservedEffect(line.effect) then
+                        local effect, text = line.effect, line.text
                         for _, qc in ipairs(comments) do
-                            if timeInt(line.start_time, line.end_time, qc.start_time, qc.end_time) > 0 then
+                            if (tolerance == 0 and line.start_time <= qc.time and qc.time < line.end_time)
+                                or timeInt(line.start_time, line.end_time, qc.start_time, qc.end_time) > 0 then
                                 local observation, suggestions = MarkerOperations.splitQcComment(qc.comment)
                                 if observation == "" then observation = qc.kind ~= "" and qc.kind or "Observation" end
-                                addEffectMarker(line, "[QC: " .. observation .. "]")
-                                for _, suggestion in ipairs(suggestions) do MarkerOperations.addQcSuggestion(line, suggestion) end
-                                changed = true
+                                addEffectMarker(line, "[QC: " .. observation:gsub(",", ";") .. "]")
+                                if not isVectorDrawing(line) then
+                                    for _, suggestion in ipairs(suggestions) do MarkerOperations.addQcSuggestion(line, suggestion) end
+                                end
                             end
                         end
-                        if changed then subs[i] = line; modified = modified + 1 end
+                        if line.effect ~= effect or line.text ~= text then subs[i] = line; modified = modified + 1 end
                     end
                 end
                 showMsg(string.format(L("msg_mpvqc_done"), modified))
@@ -6102,9 +6073,10 @@ function RemoverOps.removeVisibleSet(value, set)
 end
 
 function RemoverOps.removeStutterText(value)
-    local chars, out, i = splitUtf8Chars(normalizeString(value)), {}, 1
+    local chars, out, i = Kite.LineOps.graphemes(normalizeString(value)), {}, 1
     while i <= #chars do
-        if i + 2 <= #chars and isLetter(chars[i]) and chars[i + 1] == "-"
+        if i + 2 <= #chars and (not isLetter(chars[i-1]) or chars[i-1]:match("^\\[Nnh]$"))
+           and isLetter(chars[i]) and not chars[i]:match("^\\[Nnh]$") and chars[i + 1] == "-"
            and isLetter(chars[i + 2]) and unicodeLower(chars[i]) == unicodeLower(chars[i + 2]) then
             i = i + 2
         else
@@ -6120,24 +6092,25 @@ RemoverOps.removeLeadingEllipsisText = stripLeadingEllipsisText
 
 function RemoverOps.cleanTextSection(value, opts)
     local t = normalizeString(value)
-    if opts.rem_n then t = t:gsub("\\[Nn]", " ") end
-    if opts.rem_h then t = t:gsub("\\h", " "):gsub(NBSP, " ") end
+    if opts.rem_n then t = t:gsub("[ \t]*\\[Nn][ \t]*", " ") end
+    if opts.rem_h then t = t:gsub("[ \t]*\\h[ \t]*", " "):gsub("[ \t]*" .. NBSP .. "[ \t]*", " ") end
     if opts.rem_combo then
+        t = t:gsub(invExclamation .. invQuestion, ""):gsub(invQuestion .. invExclamation, "")
+        for _, q in ipairs({"?", fullwidthQuestion}) do
+            for _, ex in ipairs({"!", fullwidthExclamation}) do
+                t = t:gsub("%" .. q .. ex, ""):gsub(ex .. "%" .. q, "")
+            end
+        end
+    end
+    if opts.rem_excl then
         t = RemoverOps.removeVisibleSet(t, {
             [invExclamation]=true, ["!"]=true, [fullwidthExclamation]=true,
+        })
+    end
+    if opts.rem_quest then
+        t = RemoverOps.removeVisibleSet(t, {
             [invQuestion]=true, ["?"]=true, [fullwidthQuestion]=true,
         })
-    else
-        if opts.rem_excl then
-            t = RemoverOps.removeVisibleSet(t, {
-                [invExclamation]=true, ["!"]=true, [fullwidthExclamation]=true,
-            })
-        end
-        if opts.rem_quest then
-            t = RemoverOps.removeVisibleSet(t, {
-                [invQuestion]=true, ["?"]=true, [fullwidthQuestion]=true,
-            })
-        end
     end
     if opts.rem_all_commas then t = RemoverOps.removeVisibleSet(t, { [","]=true, [cjkComma]=true, [fullwidthComma]=true }) end
     if opts.rem_quotes then
@@ -6160,16 +6133,15 @@ function RemoverOps.cleanTextSection(value, opts)
     end
     if opts.rem_stutter then t = RemoverOps.removeStutterText(t) end
     if opts.rem_dup_letters then t = RemoverOps.removeDuplicateLettersText(t) end
-    if opts.rem_leading_ellipsis then t = RemoverOps.removeLeadingEllipsisText(t) end
     if opts.rem_ellipsis then
         t = t:gsub(horizontalEllipsis, ""):gsub(twoDotLeader, ""):gsub("%.%.%.+", "")
     end
-    if opts.rem_n or opts.rem_h or opts.rem_double_space then t = t:gsub("[ \t][ \t]+", " ") end
+    if opts.rem_double_space then t = t:gsub("[ \t][ \t]+", " ") end
     return t
 end
 
 function RemoverOps.trimVisibleEdges(text)
-    local leading, body = splitLeadingTagBlocks(text)
+    local leading, body = splitLeadingBraceBlocks(text)
     local core, trailing = splitTrailingTagBlocks(body)
     core = core:gsub("^[ \t]+", ""):gsub("[ \t]+$", "")
     return leading .. core .. trailing
@@ -6181,11 +6153,11 @@ function RemoverOps.removeOneFinalComma(text)
     while cursor <= #text do
         local s, e = text:find("%b{}", cursor)
         if not s then
-            for _, c in ipairs(splitUtf8Chars(text:sub(cursor))) do tokens[#tokens+1] = { c, true } end
+            for _, c in ipairs(Kite.LineOps.graphemes(text:sub(cursor))) do tokens[#tokens+1] = { c, true } end
             break
         end
         if s > cursor then
-            for _, c in ipairs(splitUtf8Chars(text:sub(cursor, s - 1))) do tokens[#tokens+1] = { c, true } end
+            for _, c in ipairs(Kite.LineOps.graphemes(text:sub(cursor, s - 1))) do tokens[#tokens+1] = { c, true } end
         end
         tokens[#tokens+1] = { text:sub(s, e), false }
         cursor = e + 1
@@ -6193,7 +6165,7 @@ function RemoverOps.removeOneFinalComma(text)
     for i = #tokens, 1, -1 do
         if tokens[i][2] then
             local c = tokens[i][1]
-            if isWhitespaceChar(c) or closingPunctuation[c] then
+            if isWhitespaceChar(c) or c:match("^\\[Nnh]$") or closingPunctuation[c] then
             elseif c == "," or c == cjkComma or c == fullwidthComma then
                 table.remove(tokens, i)
                 local out = {}
@@ -6222,6 +6194,10 @@ function RemoverOps.cleanLine(line, opts)
     if opts.rem_italic_tags then line.text = removeOverridePattern(line.text, "\\i[01]") end
     if opts.rem_q_tags then line.text = removeOverridePattern(line.text, "\\q%d") end
     if opts.rem_an8 then line.text = removeOverridePattern(line.text, "\\an8") end
+    if opts.rem_leading_ellipsis then
+        local leading, rest = splitLeadingBraceBlocks(line.text)
+        line.text = leading .. RemoverOps.removeLeadingEllipsisText(rest)
+    end
     mutateTextSections(line, function(value) return RemoverOps.cleanTextSection(value, opts) end)
     if opts.rem_final_commas then line.text = RemoverOps.removeFinalComma(line.text) end
     if opts.rem_edge_space then line.text = RemoverOps.trimVisibleEdges(line.text) end
@@ -6488,7 +6464,7 @@ local function rowMasterGui(subs, sel, active)
                         local sectionActive = (r.sec_case ~= "" or r.sec_punct ~= "" or r.sec_tags ~= ""
                             or r.sec_smart ~= "" or r.sec_split ~= "" or r.sec_time ~= "" or r.sec_kara ~= "")
                         local importActive = (r.mr and r.mr:gsub("%s", "") ~= "")
-                        local auditActive = (r.preset ~= "" or r.single_marker ~= "" or r.kf_seal
+                        local auditActive = (r.preset ~= "" or r.single_marker ~= "" or r.kf_seal or r.gap_mark_continuous
                             or twinVal > 0 or missVal > 0 or ovVal > 0
                             or (tonumber(r.short_ms) or 0) > 0 or (tonumber(r.long_ms) or 0) > 0
                             or (tonumber(r.min_cps) or 0) > 0 or (tonumber(r.max_cps) or 0) > 0
@@ -6516,6 +6492,22 @@ local function rowMasterGui(subs, sel, active)
                                 return
                             end
 
+                            if r.sec_kara == "Shift Following Lines" then
+                                local found = false
+                                for _, index in ipairs(tsel) do if index == active then found = true end end
+                                local unstable = false
+                                for _, id in ipairs({"tags", "smart", "split", "time"}) do
+                                    local entry = findUtilityEntry(id, r["sec_" .. id])
+                                    if entry and (entry.returnsSelection or entry.name:match("^Sort ") or entry.name:match(" to Top$") or entry.name:match(" to Bottom$")) then
+                                        unstable = true
+                                    end
+                                end
+                                if not found or unstable then
+                                    showMsg(UI.text("shift_active"))
+                                    return
+                                end
+                            end
+                            local source = importActive and DataImportOps.splitImportLines(r.mr)
                             local currentSel = tsel
                             local returnsSelection = false
                             local mutated = importActive or auditActive
@@ -6539,16 +6531,13 @@ local function rowMasterGui(subs, sel, active)
                                 end
                             end
 
-                            if importActive then
-                                if     r.mm == "Import Effects" then antEffects(subs, currentSel, r.mr, r.same_layers)
-                                elseif r.mm == "Import Text"   then antLines(subs,   currentSel, r.mr, r.mc, r.same_layers)
-                                elseif r.mm == "Import Actor"   then antActor(subs,   currentSel, r.mr, r.same_layers)
-                                elseif r.mm == "Import Tags"    then DataImportOps.importTags(subs, currentSel, r.mr, r.same_layers)
-                                elseif r.mm == "Import Lines" then currentSel = DataImportOps.importLines(subs, currentSel, r.mr); returnsSelection = true
-                                elseif r.mm == "Song Sync"   then antSongs(subs,   currentSel, r.mr) end
+                            if importActive and #currentSel > 0 then
+                                if r.mm == "Import Lines" then currentSel = DataImportOps.importLines(subs, currentSel, source); returnsSelection = true
+                                elseif r.mm == "Song Sync" then antSongs(subs, currentSel, source)
+                                else DataImportOps.importOverlap(subs, currentSel, source, r.mm, r.same_layers, r.mc) end
                             end
 
-                            if auditActive then
+                            if auditActive and #currentSel > 0 then
                                 local auditCfg = {
                                     short_ms = tonumber(r.short_ms) or 0,
                                     long_ms = tonumber(r.long_ms) or 0,

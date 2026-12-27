@@ -27,7 +27,7 @@ Elige una tarea, selecciona el archivo y la pista de origen, indica la carpeta e
 | Tarea | Resultado y opciones |
 | --- | --- |
 | Waveform | Exporta la pista completa con **Full audio**, un intervalo con **Selected span** o un archivo por evento seleccionado con **Each line**. |
-| Separate vocals | Elige **Fast** o **Quality** y guarda las voces en **Opus** o **WAV**. Instala primero el perfil de separación correspondiente. |
+| Separate vocals | Elige **Fast** o **Quality** y guarda las voces en **Opus** o **WAV**. Fast viene incluido. Para Quality, importa los pesos originales de BS-RoFormer 317 en **Settings → Import model**. |
 | Signals | Genera señales de voz y energía para Busy. Audio incluye Silero VAD. |
 | Keyframes | Selecciona la pista de vídeo abierta en Aegisub y exporta un registro v1 de los cambios de escena. |
 | All files | Incluye forma de onda, señales, voces y fotogramas clave. Selecciona el audio, el vídeo y un perfil de separación de voces. |
