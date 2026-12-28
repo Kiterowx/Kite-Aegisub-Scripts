@@ -23,7 +23,7 @@ This table includes direct declarations and dependencies inherited through Kite 
 | [Zheus Color](Zheus.md) | **aka.command** |
 | [Hephaestus](Hephaestus.md) | The [offline package](HephaestusInstall.md) includes its private dependencies. |
 
-For [AddTexture](AddTexture.md), install **Rhea Signs**. Rhea 3.1.0 requires **ArchMath** 0.1.10 or later and **ZF main** 2.3.0 or later.
+For [AddTexture](AddTexture.md), install **Rhea Signs**. Rhea 3.1.1 requires **ArchMath** 0.1.10 or later and **ZF main** 2.3.0 or later.
 
 Aegisub supplies `karaskel`, `utils`, `aegisub.*`, LPeg and MoonScript. The bundled DependencyControl provides `json` through `l0.dkjson`. Only add a separate JSON module if this alias is unavailable. The `Yutils` alias points to `tstools.Yutils` when no other loader has registered it. **ASSFoundation** uses **SubInspector**. Gradient Row needs it for **Refit Gradient**.
 

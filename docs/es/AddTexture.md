@@ -31,6 +31,6 @@ Usa trazados cerrados con `m`, `l` y `b`. Los dibujos pegados admiten escala, gi
 
 ## Pasar de la macro independiente a Rhea
 
-Instala o actualiza **Rhea Signs** con DependencyControl y recarga Automation. Rhea 3.1.0 migra los atajos y favoritos de AddTexture que reconoce. Si aún no has configurado una opción en Rhea, la macro toma el valor que guardaste en AddTexture.
+Instala o actualiza **Rhea Signs** con DependencyControl y recarga Automation. Desde la versión 3.1.0, Rhea migra los atajos y favoritos de AddTexture que reconoce. Si aún no has configurado una opción en Rhea, la macro toma el valor que guardaste en AddTexture.
 
 Después de probar el comando, retira **AddTexture** desde **DependencyControl → Uninstall Script**. Si la instalaste a mano y no figura en la lista, cierra Aegisub y mueve `kite.AddTexture.moon` fuera de `autoload`. Reinicia Aegisub y revisa los atajos personalizados.

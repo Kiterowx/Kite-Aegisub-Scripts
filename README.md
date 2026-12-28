@@ -9,7 +9,7 @@ I develop these tools for typesetting, text editing, timing and media export in 
 | Script                               | Version | Purpose                                                                                                     |
 | ------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------- |
 | [Allure](docs/Allure.md)             | 1.2.10   | Sign library, movement and animation.                                                                       |
-| [Chrono Suite](docs/ChronoSuite.md)  | 1.8.5   | Audit, text utilities, Import Lines, Cleanup, Joinator and Final Data.                                      |
+| [Chrono Suite](docs/ChronoSuite.md)  | 1.8.6   | Audit, text utilities, Import Lines, Cleanup, Joinator and Final Data.                                      |
 | [Cliptomaniac](docs/Cliptomaniac.md) | 0.5.1   | Edit clips, complete quadrilaterals and follow moving text.                                                 |
 | [Gradient Row](docs/GradientRow.md)  | 2.0.1   | Apply gradients by color channel and refit strips after editing text.                                       |
 | [Hotkeys](docs/Hotkeys.md)           | 2.0.6   | Shortcuts, favorites and shared preferences.                                                                |

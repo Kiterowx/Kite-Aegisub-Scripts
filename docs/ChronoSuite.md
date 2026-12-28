@@ -1,4 +1,4 @@
-# Chrono Suite 1.8.5
+# Chrono Suite 1.8.6
 
 
 English | [Español](es/ChronoSuite.md) | [Index](../README.md#documentation)
@@ -39,6 +39,10 @@ An empty dropdown skips its section during execution.
 - **By Effect:** keeps lines whose Effect contains the filter text (partial match).
 - **By Layer:** keeps lines whose Layer equals the number written in Filter.
 
+Gap and overlap checks use only the lines that pass the filter. Chrono compares consecutive lines by start time, even if unselected rows sit between them in the grid. A single selected line has no gap to check.
+
+**Copy Fold** and **Select Time Range** can expand the selection returned to Aegisub. Other checks and edits in the same **Execute** keep their original scope.
+
 ## Audit presets
 
 Each preset applies the thresholds defined in Config → Audit Presets and writes its markers to the Effect field.
@@ -70,7 +74,9 @@ Each preset applies the thresholds defined in Config → Audit Presets and write
 - **Keyframe Seal:** independent option that writes START-ON-KF or END-ON-KF when an edge lands on a keyframe.
 - **Mark continuous (0 ms):** includes zero-millisecond gaps in the check.
 - **Ignore gap on KF:** skips gaps whose edge lands on a keyframe.
-- **Clear previous markers:** removes existing markers before writing new ones.
+- **Clear previous markers** removes earlier audit markers and keeps other text in Effect.
+
+**Twin KF** and **Miss KF** skip the keyframe at the opposite edge of the same line. For a line from 1000 to 1200 ms, **Ends Only** ignores the keyframe at 1000 ms. **Start Only** ignores the one at 1200 ms. The search continues in the chosen direction within the preset or manual range. **Keyframe Seal** still reports exact matches.
 
 ## Single Marker
 
@@ -256,6 +262,11 @@ Global configuration persisted between sessions.
 - **Kite Timing:** base and maximum lead-in, base and maximum lead-out, chain out, and maximum chain gap.
 - **Bidirectional Snapping:** frame range for the bidirectional snap, and directional range in milliseconds for the Start/End Snap tools.
 - **Audit Presets:** Twin/Miss pairs for Start, End, and Full; Short/Long thresholds; maximum CPS; Short, Large, and Both gap presets; overtime; maximum width.
+
+Both options under **Audit Markers** are off by default. They apply to **Execute** with an active audit and to the **Audit Markers** shortcut.
+
+- **Clear Effect before marking** clears the entire field once after filtering, before utilities, imports and checks. This removes notes, identifiers, karaoke commands, Banner and Scroll, even on rows that receive no marker. Values added during the same run stay in Effect.
+- **Move marked lines to the top by start time** puts matches from the current audit first in the filtered selection. Ties and unmarked lines keep their original order. Rows outside the selection stay in place.
 
 ## Support
 

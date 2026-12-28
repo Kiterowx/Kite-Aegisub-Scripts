@@ -18,6 +18,8 @@ For a separate folder, open **Automation → Auto-load path** in Aegisub prefere
 
 Open **Automation → Hephaestus → Automata**. Use **Manage → Check** to inspect the installation. The program stores settings and optional models inside `Hephaestus`. Aegisub keeps its own profile.
 
+If you only see **Install**, check that the folder where you copied `automation` also contains `Hephaestus/native.json`. On Linux, [check the portable copy from a terminal](https://github.com/Kiterowx/Hephaestus#check-a-portable-copy-on-linux) to identify missing libraries.
+
 ## Install or update selected tools
 
 Close Aegisub and open `Hephaestus.exe`, `Hephaestus` or `Hephaestus.app` from a fresh copy of the full package. Select **Install → Choose Aegisub folder** and check the destination. Select the tools you need or use **Install all**. For an update, use **Update installed** or **Update all** in the same destination. Run **Check → Check installed**.

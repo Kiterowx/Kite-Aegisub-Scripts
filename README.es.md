@@ -9,7 +9,7 @@ Desarrollo estas herramientas para trabajar con carteles, texto, timing y export
 | Script                                  | Versión | Función                                                                                                            |
 | --------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
 | [Allure](docs/es/Allure.md)             | 1.2.10   | Biblioteca de carteles, movimiento y animación.                                                                    |
-| [Chrono Suite](docs/es/ChronoSuite.md)  | 1.8.5   | Revisión, utilidades de texto, Import Lines, Cleanup, Joinator y Final Data.                                       |
+| [Chrono Suite](docs/es/ChronoSuite.md)  | 1.8.6   | Revisión, utilidades de texto, Import Lines, Cleanup, Joinator y Final Data.                                       |
 | [Cliptomaniac](docs/es/Cliptomaniac.md) | 0.5.1   | Editar clips, completar cuadriláteros y seguir el movimiento del texto.                                            |
 | [Gradient Row](docs/es/GradientRow.md)  | 2.0.1   | Crea degradados por canal de color y ajusta las franjas al editar el texto.                                        |
 | [Hotkeys](docs/es/Hotkeys.md)           | 2.0.6   | Atajos, favoritos y preferencias compartidas.                                                                      |

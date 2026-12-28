@@ -31,6 +31,6 @@ Use closed paths with `m`, `l` and `b`. Pasted drawings can include scale, rotat
 
 ## Moving from the standalone macro
 
-Install or update **Rhea Signs** through DependencyControl and reload Automation. Rhea 3.1.0 transfers recognized AddTexture shortcuts and favorites. It uses saved AddTexture options for settings you have yet to set in Rhea.
+Install or update **Rhea Signs** through DependencyControl and reload Automation. Since version 3.1.0, Rhea transfers recognized AddTexture shortcuts and favorites. It uses saved AddTexture options for settings you have yet to set in Rhea.
 
 After checking the new command, use **DependencyControl → Uninstall Script** to remove **AddTexture**. If you installed it manually and it is missing from the list, close Aegisub and move `kite.AddTexture.moon` out of `autoload`. Restart Aegisub and check any custom shortcuts.

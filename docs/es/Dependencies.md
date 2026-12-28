@@ -23,7 +23,7 @@ La tabla incluye las dependencias declaradas directamente y las que llegan a tra
 | [Zheus Color](Zheus.md) | **aka.command** |
 | [Hephaestus](Hephaestus.md) | El [paquete sin conexión](HephaestusInstall.md) incluye sus dependencias privadas. |
 
-Para [AddTexture](AddTexture.md), instala **Rhea Signs**. Rhea 3.1.0 requiere **ArchMath** 0.1.10 y **ZF main** 2.3.0 como mínimo.
+Para [AddTexture](AddTexture.md), instala **Rhea Signs**. Rhea 3.1.1 requiere **ArchMath** 0.1.10 y **ZF main** 2.3.0 como mínimo.
 
 Aegisub incluye `karaskel`, `utils`, `aegisub.*`, LPeg y MoonScript. DependencyControl incluido en el ZIP resuelve `json` mediante `l0.dkjson`. Otra biblioteca JSON solo hace falta si falta ese alias. El alias `Yutils` apunta a `tstools.Yutils` cuando ningún otro cargador lo ha registrado. **ASSFoundation** usa **SubInspector**. Gradient Row lo necesita para **Refit Gradient**.
 

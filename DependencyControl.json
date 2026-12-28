@@ -83,15 +83,15 @@
       "url": "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
       "channels": {
         "main": {
-          "version": "1.8.5",
-          "released": "2026-12-27",
+          "version": "1.8.6",
+          "released": "2026-12-30",
           "default": true,
           "files": [
             {
               "name": ".lua",
               "url": "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/automation/autoload/kite.ChronoSuite.lua",
               "localFilePath": "automation/autoload/kite.ChronoSuite.lua",
-              "sha1": "30DB168B5AE3FD340CA8DFBC6DBF9D092A9BE580"
+              "sha1": "F477A609F552EC39DBE10A52C5607ED307DD2297"
             }
           ],
           "requiredModules": [

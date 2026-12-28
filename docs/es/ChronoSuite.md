@@ -1,4 +1,4 @@
-# Chrono Suite 1.8.5
+# Chrono Suite 1.8.6
 
 
 [English](../ChronoSuite.md) | Español | [Índice](../../README.es.md#documentación)
@@ -32,6 +32,10 @@ Pasa el puntero por **Keyframe seal** para consultar los códigos de las marcas.
 | By Effect | Effect contiene el texto de Filter. |
 | By Layer | Capa igual al número de Filter. |
 
+Chrono revisa los huecos y solapes solo entre las líneas que pasan el filtro. Compara las líneas consecutivas por tiempo de inicio, aunque en la cuadrícula haya filas sin seleccionar entre ellas. Si seleccionas una sola línea, no hay huecos que revisar.
+
+**Copy Fold** y **Select Time Range** pueden ampliar la selección que recibe Aegisub al terminar. Las demás operaciones de ese mismo **Execute** conservan su alcance original.
+
 ## Preajustes de revisión
 
 Los umbrales se definen en **Config > Audit Presets** y las marcas se escriben en Effect.
@@ -55,7 +59,9 @@ Los umbrales se definen en **Config > Audit Presets** y las marcas se escriben e
 - **Keyframe Seal**: añade `START-ON-KF` o `END-ON-KF` si el borde coincide.
 - **Mark continuous (0 ms)**: incluye huecos de cero milisegundos.
 - **Ignore gap on KF**: omite huecos cuyo borde coincide con un fotograma clave.
-- **Clear previous markers**: retira las marcas anteriores antes de escribir otras.
+- **Clear previous markers** quita las marcas de auditoría anteriores y conserva el resto de Effect.
+
+**Twin KF** y **Miss KF** omiten el fotograma clave del extremo opuesto de la misma línea. En una línea de 1000 a 1200 ms, **Ends Only** ignora el fotograma clave de 1000 ms y **Start Only** ignora el de 1200 ms. La búsqueda continúa en la dirección elegida dentro del rango del preajuste o del que escribas en milisegundos. **Keyframe Seal** sigue indicando las coincidencias exactas.
 
 ## Single Marker
 
@@ -215,6 +221,11 @@ Para **Import Lines** (**Importar líneas**), pega filas ASS completas. Las casi
 ## Config
 
 Guarda idioma (`en`, `es`, `pt`), pasos Lead-In/Lead-Out, distancias Chain, parámetros Kite Timing y alcances de ajuste a fotogramas clave. Audit Presets guarda umbrales Twin/Miss, duración, CPS, huecos, overtime y ancho.
+
+Las dos casillas de **Marcadores de auditoría** vienen desactivadas. Se aplican al pulsar **Ejecutar** con una revisión activa y al usar el atajo **Audit Markers**.
+
+- **Vaciar Effect antes de marcar** limpia todo el campo una sola vez después de filtrar, antes de ejecutar las utilidades, importar datos y revisar las líneas. Borra notas, identificadores, instrucciones de karaoke, Banner y Scroll, incluso en las filas que no reciban marcas. Conserva los valores añadidos durante la misma ejecución.
+- **Subir las líneas marcadas por tiempo de inicio** coloca las coincidencias de la revisión actual al principio de la selección filtrada. Las líneas con el mismo inicio mantienen su orden relativo, al igual que las que no recibieron marcas. Las filas fuera de la selección permanecen en su sitio.
 
 ## Final Data
 

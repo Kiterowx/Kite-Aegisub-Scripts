@@ -2,7 +2,7 @@ local function initializeScript()
 script_name        = "Chrono Suite"
 script_description = "Subtitle timing, quality checks and text editing"
 script_author      = "Kiterow"
-script_version     = "1.8.5"
+script_version     = "1.8.6"
 script_namespace   = "kite.ChronoSuite"
 
 include("karaskel.lua")
@@ -131,6 +131,8 @@ local defaultConfig = {
     preset_gap_short_ms = 300,
     preset_gap_large_ms = 800,
     preset_overtime_ms = 5500,
+    audit_clear_effect = false,
+    audit_marked_first = false,
 }
 
 local currentConfig = {}
@@ -178,6 +180,15 @@ UI.labels.pt.song_negative = "Song Sync deixaria uma linha antes de 0 ms."
 UI.labels.en.shift_active = "Run Shift Following Lines separately with the active line selected."
 UI.labels.es.shift_active = "Ejecuta Shift Following Lines por separado con la línea activa seleccionada."
 UI.labels.pt.shift_active = "Execute Shift Following Lines separadamente com a linha ativa selecionada."
+UI.labels.en.audit_clear_effect = "Clear Effect before marking"
+UI.labels.es.audit_clear_effect = "Vaciar Effect antes de marcar"
+UI.labels.pt.audit_clear_effect = "Limpar Effect antes de marcar"
+UI.labels.en.audit_clear_hint = "Clears the entire Effect field, including karaoke commands, Banner and Scroll, once per audit."
+UI.labels.es.audit_clear_hint = "Borra todo el contenido de Effect una vez por revisión, incluidas las instrucciones de karaoke, Banner y Scroll."
+UI.labels.pt.audit_clear_hint = "Apaga todo o conteúdo de Effect uma vez por revisão, inclusive os comandos de karaokê, Banner e Scroll."
+UI.labels.en.audit_marked_first = "Move marked lines to the top by start time"
+UI.labels.es.audit_marked_first = "Subir las líneas marcadas por tiempo de inicio"
+UI.labels.pt.audit_marked_first = "Linhas marcadas no topo, por ordem de início"
 
 local function resolveConfig()
     currentLang = currentConfig.language or currentLang or "en"
@@ -263,8 +274,9 @@ and writes its markers to the Effect field.
         threshold.
    3.7. Large Gaps: checks line-to-line gaps against the Large gap
         threshold.
-   3.8. Both Gaps: runs both gap checks. Markers are written on both
-        adjacent lines and include the detected millisecond value.
+   3.8. Both Gaps runs both checks. All gap checks compare consecutive
+        lines by start time within the filtered selection. Both lines
+        receive the gap in milliseconds.
    3.9. Overtime: marks lines that exceed the configured maximum
         duration.
 
@@ -295,8 +307,18 @@ ______________________________
    5.4. Mark continuous (0 ms): includes zero-millisecond gaps in the
         check.
    5.5. Ignore gap on KF: skips gaps whose edge lands on a keyframe.
-   5.6. Clear previous markers: removes existing markers before
-        writing new ones.
+   5.6. Clear previous markers removes only previous audit markers.
+
+Twin KF and Miss KF ignore the keyframe at the other end of the
+same line. This applies to presets and custom ranges in milliseconds.
+
+Config → Audit Markers has two options, both off by default.
+   - Clear Effect before marking clears the entire field once,
+     before utilities and imports. This also removes karaoke
+     commands, Banner and Scroll, even on lines without issues.
+   - Move marked lines to the top by start time puts the current
+     matches first within the filtered selection. Other lines keep
+     their relative order.
 
 
 6. SINGLE MARKER
@@ -644,9 +666,9 @@ auditoría e inscribe sus marcadores en el campo Effect.
         de Gap corto.
    3.7. Gaps largos: revisa los espacios entre líneas contra el umbral
         de Gap largo.
-   3.8. Ambos gaps: ejecuta ambas revisiones de gaps. Los marcadores
-        se inscriben en ambas líneas adyacentes con los milisegundos
-        detectados.
+   3.8. Ambos gaps combina las dos revisiones. Para medir los huecos,
+        Chrono compara líneas consecutivas por tiempo de inicio dentro
+        de la selección filtrada. Marca ambas con el valor en ms.
    3.9. Sobretiempo: marca las líneas que superan la duración máxima
         configurada.
 
@@ -679,8 +701,19 @@ _______________________________
         en la revisión.
    5.5. Ignorar gap en KF: omite los gaps cuyo borde coincide con un
         keyframe.
-   5.6. Limpiar marcadores previos: elimina los marcadores existentes
-        antes de inscribir los nuevos.
+   5.6. Limpiar marcadores previos quita solo las marcas de auditoría.
+
+Twin KF y Miss KF ignoran el fotograma clave del otro extremo de
+la misma línea, tanto en los presets como en los rangos manuales.
+
+Config → Marcadores de auditoría ofrece dos opciones desactivadas
+por defecto.
+   - Vaciar Effect antes de marcar borra todo el campo una sola vez,
+     antes de las utilidades y la importación. También elimina las
+     instrucciones de karaoke, Banner y Scroll en líneas sin marcas.
+   - Subir las líneas marcadas por tiempo de inicio coloca primero
+     las coincidencias de esta revisión dentro de la selección
+     filtrada. Las demás conservan su orden relativo.
 
 
 6. MARCADOR ÚNICO
@@ -1050,9 +1083,9 @@ auditoria e inscreve seus marcadores no campo Effect.
         de Gap curto.
    3.7. Gaps longos: verifica os espaços entre linhas contra o limite
         de Gap longo.
-   3.8. Ambos gaps: executa ambas as revisões de gaps. Os marcadores
-        são inscritos em ambas as linhas adjacentes com os milissegundos
-        detectados.
+   3.8. Ambos gaps combina as duas verificações. Para medir os
+        intervalos, o Chrono compara linhas consecutivas por tempo
+        de início na seleção filtrada. Marca as duas com o valor em ms.
    3.9. Sobretempo: marca as linhas que ultrapassam a duração máxima
         configurada.
 
@@ -1085,8 +1118,18 @@ _____________________________
         na revisão.
    5.5. Ignorar gap em KF: descarta os gaps cuja borda coincide com
         um keyframe.
-   5.6. Limpar marcadores prévios: remove os marcadores existentes
-        antes de inscrever os novos.
+   5.6. Limpar marcadores anteriores remove apenas as marcas de auditoria.
+
+Twin KF e Miss KF ignoram o quadro-chave da outra extremidade da
+mesma linha, tanto nos presets quanto nos intervalos manuais.
+
+Config → Marcadores de auditoria tem duas opções desativadas por padrão.
+   - Limpar Effect antes de marcar apaga todo o campo uma única vez,
+     antes dos utilitários e da importação. Também remove os comandos
+     de karaokê, Banner e Scroll, mesmo nas linhas sem marcas.
+   - Linhas marcadas no topo, por ordem de início coloca as linhas
+     marcadas nesta revisão no início da seleção filtrada.
+     As demais mantêm a ordem relativa.
 
 
 6. MARCADOR ÚNICO
@@ -1407,6 +1450,11 @@ local function showConfigDialog()
         { class="intedit", name="bidir_snap_f", value=currentConfig.bidir_snap_f, x=2, y=7, width=1, min=0 },
         { class="label", label=L("cfg_lbl_snap_protect"), x=0, y=8, width=2, height=1 },
         { class="intedit", name="edge_snap_protect_ms", value=currentConfig.edge_snap_protect_ms, x=2, y=8, width=1, min=0 },
+        { class="label", label=L("title_markers"), x=0, y=9, width=4, height=1 },
+        { class="checkbox", name="audit_clear_effect", label=UI.text("audit_clear_effect"), hint=UI.text("audit_clear_hint"),
+          value=currentConfig.audit_clear_effect, x=0, y=10, width=4, height=1 },
+        { class="checkbox", name="audit_marked_first", label=UI.text("audit_marked_first"),
+          value=currentConfig.audit_marked_first, x=0, y=11, width=4, height=1 },
         { class="label", label=L("cfg_lbl_presets"), x=4, y=1, width=4, height=1 },
         { class="label", label=L("cfg_lbl_preset_start"), x=4, y=2, width=2, height=1 },
         { class="intedit", name="preset_start_twin_ms", value=currentConfig.preset_start_twin_ms, x=6, y=2, width=1, min=0 },
@@ -1819,7 +1867,7 @@ local function stripLeadingEllipsisText(value)
     return rest == original and value or prefix .. rest
 end
 
-local auditLines, applyPreset, singleMarkerItems
+local auditLines, applyPreset, singleMarkerItems, writeMarkers, clearEffects
 local TextOperations, TagOperations, SmartOperations, TimingOperations, MarkerOperations
 
 local function getKeyframes()
@@ -1832,17 +1880,20 @@ end
 
 local msToFrame, frameToMs = Kite.Media.frameFromMs, Kite.Media.msFromFrame
 
-local function keyframeNeighbors(ms, kfs)
-    local frame = msToFrame(ms)
+local function keyframeNeighbors(frame, kfs, opposite)
     if not frame then return false end
     local lo, hi = 1, #kfs + 1
     while lo < hi do
         local mid = math.floor((lo + hi) / 2)
         if kfs[mid] < frame then lo = mid + 1 else hi = mid end
     end
-    local prev, hit = kfs[lo-1], kfs[lo] == frame
+    local prev, hit = lo - 1, kfs[lo] == frame
     while kfs[lo] == frame do lo = lo + 1 end
-    return hit, prev, kfs[lo]
+    if opposite then
+        while kfs[prev] == opposite do prev = prev - 1 end
+        while kfs[lo] == opposite do lo = lo + 1 end
+    end
+    return hit, kfs[prev], kfs[lo]
 end
 
 local function reservedEffect(effect)
@@ -2224,20 +2275,20 @@ local function preprocLine(subs, meta, styles, line)
     end
 end
 
+local function byStartTime(a, b)
+    if a.line.start_time == b.line.start_time then return a.index < b.index end
+    return (a.line.start_time or 0) < (b.line.start_time or 0)
+end
+
 local function buildAdjacentSelection(subs, sel)
-    local selected = {}
-    for _, i in ipairs(sel) do selected[i] = true end
     local items = {}
-    for i = 1, #subs do
+    for _, i in ipairs(sel) do
         local l = subs[i]
         if isEditableDialogue(l) and validateDuration(l) then
-            items[#items+1] = { index = i, line = l, selected = selected[i] == true }
+            items[#items+1] = { index = i, line = l }
         end
     end
-    table.sort(items, function(a, b)
-        if a.line.start_time == b.line.start_time then return a.index < b.index end
-        return (a.line.start_time or 0) < (b.line.start_time or 0)
-    end)
+    table.sort(items, byStartTime)
     return items
 end
 
@@ -2347,6 +2398,33 @@ function applyPreset(result, preset)
     return result
 end
 
+function clearEffects(subs, sel)
+    if not currentConfig.audit_clear_effect then return end
+    for _, index in ipairs(sel) do
+        local line = subs[index]
+        if isDialogue(line) and line.effect ~= "" then
+            line.effect = ""
+            subs[index] = line
+        end
+    end
+end
+
+function writeMarkers(subs, sel, apply)
+    local marked = currentConfig.audit_marked_first and {}
+    for _, index in ipairs(sel) do
+        local line = subs[index]
+        if isDialogue(line) and not reservedEffect(line.effect) then
+            local before = line.effect
+            local hit = apply(line, index)
+            if marked and hit then marked[index] = true end
+            if line.effect ~= before then subs[index] = line end
+        end
+    end
+    if marked and next(marked) then
+        MarkerOperations.moveMatchingLines(subs, sel, function(_, i) return marked[i] end, true, byStartTime)
+    end
+end
+
 function auditLines(subs, sel, config)
     config = config or {}
     if config.single_marker == "Number Effects" then
@@ -2363,7 +2441,7 @@ function auditLines(subs, sel, config)
     config.max_cps     = tonumber(config.max_cps)     or 0
     config.min_cps     = tonumber(config.min_cps)     or 0
     config.max_width   = tonumber(config.max_width)   or 0
-    config.clear_old   = config.clear_old ~= false
+    config.clear_old   = config.clear_old ~= false and not currentConfig.audit_clear_effect
     config.overtime_ms = tonumber(config.overtime_ms) or 0
     config.twin_kf_ms  = tonumber(config.twin_kf_ms)  or 0
     config.miss_kf_ms  = tonumber(config.miss_kf_ms)  or 0
@@ -2380,20 +2458,15 @@ function auditLines(subs, sel, config)
 
     local meta, styles = collectHead(subs)
     local activeKfMode = config.kf_mode ~= "" and config.kf_mode or ((config.kf_seal or config.twin_kf_ms > 0 or config.miss_kf_ms > 0) and "Both" or "")
-    local kfs = (activeKfMode ~= "" or config.gap_ignore_kf) and getKeyframes()
-    if config.keyframes_only and (not kfs or #kfs == 0 or not msToFrame(0)) then
-        showMsg(L("err_no_keyframes"))
-        return
-    end
+    local kfs = config.keyframes or ((activeKfMode ~= "" or config.gap_ignore_kf) and getKeyframes())
     local activeKfDir = config.kf_dir ~= "" and config.kf_dir or "KF Back"
     local checkEnd   = (activeKfMode == "End Only"   or activeKfMode == "Both")
     local checkStart = (activeKfMode == "Start Only" or activeKfMode == "Both")
     local stats, linesWithIssues = {}, 0
-    local selectedSet, issueMap = {}, {}
-    for _, index in ipairs(sel) do selectedSet[index] = true; issueMap[index] = {} end
-    local function auditEdge(ms, enabled)
+    local issueMap = {}
+    local function auditEdge(ms, frame, opposite, enabled)
         if not enabled then return false end
-        local hit, prev, following = keyframeNeighbors(ms, kfs)
+        local hit, prev, following = keyframeNeighbors(frame, kfs, opposite)
         local range = hit and config.twin_kf_ms or config.miss_kf_ms
         if range <= 0 then return hit end
         local function near(frame)
@@ -2402,25 +2475,16 @@ function auditLines(subs, sel, config)
         end
         return hit, (activeKfDir ~= "KF Forward" and near(prev)) or (activeKfDir ~= "KF Back" and near(following))
     end
-    local function queueIssue(index, marker)
-        if selectedSet[index] then
-            issueMap[index] = issueMap[index] or {}
-            issueMap[index][#issueMap[index]+1] = marker
-        end
-    end
-    local function queueIssues(index, issues)
-        for _, marker in ipairs(issues) do queueIssue(index, marker) end
-    end
 
     for _, index in ipairs(sel) do
         local line = subs[index]
         if isDialogue(line) then
             local issues = {}
+            issueMap[index] = issues
             local duration = (tonumber(line.end_time) or 0) - (tonumber(line.start_time) or 0)
 
             if line.comment then
                 if config.check_empty ~= false then addIssue(issues, "[COMMENT]") end
-                queueIssues(index, issues)
             else
                 local drawing = isVectorDrawing(line)
                 local analysis = not drawing and Kite.LineOps.analyzeText(line.text)
@@ -2441,9 +2505,10 @@ function auditLines(subs, sel, config)
                     end
                 end
 
-                if kfs then
-                    local endHit, endNear = auditEdge(line.end_time, checkEnd)
-                    local startHit, startNear = auditEdge(line.start_time, checkStart)
+                if kfs and (checkEnd or checkStart) then
+                    local startFrame, endFrame = msToFrame(line.start_time), msToFrame(line.end_time)
+                    local endHit, endNear = auditEdge(line.end_time, endFrame, startFrame, checkEnd)
+                    local startHit, startNear = auditEdge(line.start_time, startFrame, endFrame, checkStart)
                     if endHit and config.kf_seal then addIssue(issues, "[END-ON-KF]") end
                     if startHit and config.kf_seal then addIssue(issues, "[START-ON-KF]") end
                     if endHit and endNear then addIssue(issues, "[NEAR-END-KF]") end
@@ -2526,8 +2591,6 @@ function auditLines(subs, sel, config)
                     if config.check_semicolon       and hasSemicolon(line.text)     then addIssue(issues, "[SEMICOLON]") end
                     if config.check_stutter         and hasStutter(clean)           then addIssue(issues, "[STUTTER]") end
                 end
-
-                queueIssues(index, issues)
             end
         end
     end
@@ -2537,41 +2600,34 @@ function auditLines(subs, sel, config)
     if config.check_overlap ~= false then
         local latest, overlapSet = nil, {}
         for _, item in ipairs(adjacent) do
-            if item.selected then
-                if latest and item.line.start_time < latest.line.end_time then
-                    overlapSet[latest.index], overlapSet[item.index] = true, true
-                end
-                if not latest or item.line.end_time > latest.line.end_time then latest = item end
+            if latest and item.line.start_time < latest.line.end_time then
+                overlapSet[latest.index], overlapSet[item.index] = true, true
             end
+            if not latest or item.line.end_time > latest.line.end_time then latest = item end
         end
-        for index in pairs(overlapSet) do queueIssue(index, "[OVERLAP]") end
+        for index in pairs(overlapSet) do addIssue(issueMap[index], "[OVERLAP]") end
     end
     for i = 1, checkGaps and #adjacent - 1 or 0 do
         local prev, line = adjacent[i], adjacent[i + 1]
-        if prev.selected or line.selected then
-            local gap = line.line.start_time - prev.line.end_time
-            local short = (gap == 0 and config.gap_mark_continuous) or (gap > 0 and gap <= config.gap_ms)
-            local large = config.large_gap_ms > 0 and gap > config.large_gap_ms
-            if (short or large) and not (config.gap_ignore_kf and kfs
-                and (keyframeNeighbors(prev.line.end_time, kfs) or keyframeNeighbors(line.line.start_time, kfs))) then
-                local marker = gapMarker(short and "SHORT-GAP" or "LARGE-GAP", gap)
-                queueIssue(prev.index, marker)
-                queueIssue(line.index, marker)
-            end
+        local gap = line.line.start_time - prev.line.end_time
+        local short = (gap == 0 and config.gap_mark_continuous) or (gap > 0 and gap <= config.gap_ms)
+        local large = config.large_gap_ms > 0 and gap > config.large_gap_ms
+        if (short or large) and not (config.gap_ignore_kf and kfs
+            and (keyframeNeighbors(msToFrame(prev.line.end_time), kfs) or keyframeNeighbors(msToFrame(line.line.start_time), kfs))) then
+            local marker = gapMarker(short and "SHORT-GAP" or "LARGE-GAP", gap)
+            addIssue(issueMap[prev.index], marker)
+            addIssue(issueMap[line.index], marker)
         end
     end
 
-    for _, index in ipairs(sel) do
+    writeMarkers(subs, sel, function(line, index)
         local issues = issueMap[index] or {}
-        local line = subs[index]
-        if (#issues > 0 or config.clear_old) and isDialogue(line) and not reservedEffect(line.effect) then
-            if #issues > 0 then linesWithIssues = linesWithIssues + 1 end
-            for _, iss in ipairs(issues) do stats[iss] = (stats[iss] or 0) + 1 end
-            local before = line.effect
-            applyIssues(line, issues, config.clear_old)
-            if line.effect ~= before then subs[index] = line end
-        end
-    end
+        if #issues > 0 or config.clear_old then applyIssues(line, issues, config.clear_old) end
+        if #issues == 0 then return false end
+        linesWithIssues = linesWithIssues + 1
+        for _, iss in ipairs(issues) do stats[iss] = (stats[iss] or 0) + 1 end
+        return true
+    end)
 
     local statList = {}
     for marker, count in pairs(stats) do table.insert(statList, marker .. ": " .. count) end
@@ -3035,18 +3091,12 @@ function TagOperations.reinsertTags(subs, sel)
 end
 
 function MarkerOperations.numberEffects(subs, sel)
-    local sorted = {}
-    for _, i in ipairs(sel) do sorted[#sorted+1] = i end
-    table.sort(sorted)
-    local n = 1
-    for _, i in ipairs(sorted) do
-        local l = subs[i]
-        if isDialogue(l) and not reservedEffect(l.effect) then
-            MarkerOperations.appendEffectText(l, tostring(n))
-            subs[i] = l
-            n = n + 1
-        end
-    end
+    local n = 0
+    writeMarkers(subs, collectDialogueSelection(subs, sel), function(line)
+        n = n + 1
+        MarkerOperations.appendEffectText(line, tostring(n))
+        return true
+    end)
 end
 
 function MarkerOperations.collectRandomNumbers(subs)
@@ -3074,13 +3124,10 @@ function MarkerOperations.randomEffects(subs, sel)
     math.randomseed(os.time() + math.floor(os.clock() * 1000000) + (#sel * 7919))
     math.random(); math.random(); math.random()
     local used = MarkerOperations.collectRandomNumbers(subs)
-    for _, i in ipairs(sel) do
-        local l = subs[i]
-        if isDialogue(l) and not reservedEffect(l.effect) then
-            MarkerOperations.appendEffectText(l, MarkerOperations.makeRandomNumber(used))
-            subs[i] = l
-        end
-    end
+    writeMarkers(subs, sel, function(line)
+        MarkerOperations.appendEffectText(line, MarkerOperations.makeRandomNumber(used))
+        return true
+    end)
 end
 
 function MarkerOperations.collectFoldIds(subs)
@@ -3528,25 +3575,28 @@ function SmartOperations.deleteCommentLines(subs, sel)
     return remapSelectionAfterDeletion(subs, sel, deleteSet)
 end
 
-local function moveMatchingLines(subs, sel, predicate, toStart)
+function MarkerOperations.moveMatchingLines(subs, sel, predicate, toStart, compare)
     local selected, matching, other = {}, {}, {}
     for _, i in ipairs(sel) do selected[#selected+1] = { index = i, line = cloneLine(subs[i]) } end
     table.sort(selected, function(a, b) return a.index < b.index end)
     for _, item in ipairs(selected) do
-        local target = predicate(item.line) and matching or other
-        target[#target+1] = item.line
+        local target = predicate(item.line, item.index) and matching or other
+        target[#target+1] = item
     end
+    if compare then table.sort(matching, compare) end
     local first, second = toStart and matching or other, toStart and other or matching
-    for _, line in ipairs(second) do first[#first+1] = line end
-    for position, item in ipairs(selected) do subs[item.index] = first[position] end
+    for _, item in ipairs(second) do first[#first+1] = item end
+    for position, item in ipairs(selected) do
+        if item.index ~= first[position].index then subs[item.index] = first[position].line end
+    end
 end
 local function moveCommentLines(subs, sel, toStart)
-    moveMatchingLines(subs, sel, function(line) return isDialogue(line) and line.comment end, toStart)
+    MarkerOperations.moveMatchingLines(subs, sel, function(line) return isDialogue(line) and line.comment end, toStart)
 end
 function SmartOperations.commentsToTop(subs, sel) moveCommentLines(subs, sel, true) end
 function SmartOperations.commentsToBottom(subs, sel) moveCommentLines(subs, sel, false) end
 function TagOperations.effectsToTop(subs, sel)
-    moveMatchingLines(subs, sel, function(line) return isDialogue(line) and trimText(line.effect) ~= "" end, true)
+    MarkerOperations.moveMatchingLines(subs, sel, function(line) return isDialogue(line) and trimText(line.effect) ~= "" end, true)
 end
 
 function TimingOperations.keyframeIndex(kfs, frame)
@@ -6464,12 +6514,12 @@ local function rowMasterGui(subs, sel, active)
                         local sectionActive = (r.sec_case ~= "" or r.sec_punct ~= "" or r.sec_tags ~= ""
                             or r.sec_smart ~= "" or r.sec_split ~= "" or r.sec_time ~= "" or r.sec_kara ~= "")
                         local importActive = (r.mr and r.mr:gsub("%s", "") ~= "")
-                        local auditActive = (r.preset ~= "" or r.single_marker ~= "" or r.kf_seal or r.gap_mark_continuous
-                            or twinVal > 0 or missVal > 0 or ovVal > 0
+                        local otherChecks = (r.gap_mark_continuous or ovVal > 0
                             or (tonumber(r.short_ms) or 0) > 0 or (tonumber(r.long_ms) or 0) > 0
                             or (tonumber(r.min_cps) or 0) > 0 or (tonumber(r.max_cps) or 0) > 0
                             or (tonumber(r.gap_ms) or 0) > 0 or (tonumber(r.large_gap_ms) or 0) > 0
                             or (tonumber(r.max_width) or 0) > 0)
+                        local auditActive = r.preset ~= "" or r.single_marker ~= "" or r.kf_seal or twinVal > 0 or missVal > 0 or otherChecks
 
                         if not (toolActive or sectionActive or importActive or auditActive) then return end
 
@@ -6509,36 +6559,10 @@ local function rowMasterGui(subs, sel, active)
                             end
                             local source = importActive and DataImportOps.splitImportLines(r.mr)
                             local currentSel = tsel
-                            local returnsSelection = false
-                            local mutated = importActive or auditActive
-                            if sectionActive then
-                                local sectionDd = {
-                                    { id = "case",  pick = r.sec_case  },
-                                    { id = "punct", pick = r.sec_punct },
-                                    { id = "tags",  pick = r.sec_tags  },
-                                    { id = "smart", pick = r.sec_smart },
-                                    { id = "split", pick = r.sec_split },
-                                    { id = "time",  pick = r.sec_time  },
-                                    { id = "kara",  pick = r.sec_kara  },
-                                }
-                                for _, s in ipairs(sectionDd) do
-                                    if s.pick and s.pick ~= "" then
-                                        local entry = findUtilityEntry(s.id, s.pick)
-                                        if entry and entry.returnsSelection then returnsSelection = true end
-                                        if entry and entry.mutates ~= false then mutated = true end
-                                        currentSel = runUtilityEntry(entry, subs, currentSel, active)
-                                    end
-                                end
-                            end
-
-                            if importActive and #currentSel > 0 then
-                                if r.mm == "Import Lines" then currentSel = DataImportOps.importLines(subs, currentSel, source); returnsSelection = true
-                                elseif r.mm == "Song Sync" then antSongs(subs, currentSel, source)
-                                else DataImportOps.importOverlap(subs, currentSel, source, r.mm, r.same_layers, r.mc) end
-                            end
-
-                            if auditActive and #currentSel > 0 then
-                                local auditCfg = {
+                            local returnedSel
+                            local auditCfg
+                            if auditActive then
+                                auditCfg = {
                                     short_ms = tonumber(r.short_ms) or 0,
                                     long_ms = tonumber(r.long_ms) or 0,
                                     twin_kf_ms = twinVal, miss_kf_ms = missVal, overtime_ms = ovVal,
@@ -6551,6 +6575,7 @@ local function rowMasterGui(subs, sel, active)
                                     gap_mark_continuous = r.gap_mark_continuous,
                                     gap_ignore_kf = r.gap_ignore_kf,
                                     clear_old = r.clear_old,
+                                    keyframes_only = r.single_marker == "" and not otherChecks,
                                     single_marker = r.single_marker,
                                     check_uppercase=false, check_3liner=false, check_missing_punct=false,
                                     check_punct_balance=false, check_orphan_word=false, check_orphan_tag=false,
@@ -6566,12 +6591,50 @@ local function rowMasterGui(subs, sel, active)
                                     auditCfg = applyPreset(auditCfg, r.preset)
                                     if r.kf_dir and r.kf_dir ~= "" then auditCfg.kf_dir = r.kf_dir end
                                 end
-                                auditLines(subs, currentSel, auditCfg)
+                                if auditCfg.keyframes_only then
+                                    auditCfg.keyframes = getKeyframes()
+                                    if not auditCfg.keyframes or #auditCfg.keyframes == 0 or not msToFrame(0) then
+                                        showMsg(L("err_no_keyframes"))
+                                        return
+                                    end
+                                end
+                                clearEffects(subs, currentSel)
                             end
 
+                            local mutated = importActive or auditActive
+                            if sectionActive then
+                                local sectionDd = {
+                                    { id = "case",  pick = r.sec_case  },
+                                    { id = "punct", pick = r.sec_punct },
+                                    { id = "tags",  pick = r.sec_tags  },
+                                    { id = "smart", pick = r.sec_smart },
+                                    { id = "split", pick = r.sec_split },
+                                    { id = "time",  pick = r.sec_time  },
+                                    { id = "kara",  pick = r.sec_kara  },
+                                }
+                                for _, s in ipairs(sectionDd) do
+                                    if s.pick and s.pick ~= "" then
+                                        local entry = findUtilityEntry(s.id, s.pick)
+                                        if entry and entry.mutates ~= false then mutated = true end
+                                        local result = runUtilityEntry(entry, subs, currentSel, active)
+                                        if entry and entry.returnsSelection then
+                                            returnedSel = result
+                                            if entry.mutates ~= false then currentSel = result end
+                                        end
+                                    end
+                                end
+                            end
+
+                            if importActive and #currentSel > 0 then
+                                if r.mm == "Import Lines" then currentSel = DataImportOps.importLines(subs, currentSel, source); returnedSel = currentSel
+                                elseif r.mm == "Song Sync" then antSongs(subs, currentSel, source)
+                                else DataImportOps.importOverlap(subs, currentSel, source, r.mm, r.same_layers, r.mc) end
+                            end
+
+                            if auditCfg and #currentSel > 0 then auditLines(subs, currentSel, auditCfg) end
+
                             if mutated then aegisub.set_undo_point("Chrono Suite - Executed") end
-                            if returnsSelection then return currentSel end
-                            return
+                            return returnedSel
                         end
                     end
                 end
@@ -6606,6 +6669,7 @@ local macros = {
 
     { macroPath("Audit/Markers"),       "Run audit markers with current config", function(subs, sel)
             resolveConfig()
+            clearEffects(subs, sel)
             auditLines(subs, sel, applyPreset({}, "Full Audit"))
             aegisub.set_undo_point("Chrono Suite - Audit/Markers")
         end, hotkeyName = "Audit Markers" },
